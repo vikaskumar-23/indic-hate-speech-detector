@@ -7,6 +7,8 @@ const HINTS: Record<string, string> = {
   COMMENTS_DISABLED: 'Try a different video; this one does not allow comments.',
   QUOTA_EXCEEDED: 'You can still check single comments in the Text tab.',
   YOUTUBE_NOT_CONFIGURED: 'You can still check single comments in the Text tab.',
+  RATE_LIMITED: 'You can still check single comments in the Text tab.',
+  SERVER_BUSY: 'Wait a few seconds and send the request again.',
 }
 
 export function ErrorNotice({ error }: { error: unknown }) {
