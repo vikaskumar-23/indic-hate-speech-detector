@@ -1,0 +1,297 @@
+"""Export the fine-tuned model to ONNX, quantize it to INT8 and check parity.
+
+    uv run python -m indic_hate_ml.export_onnx --run muril-v2
+
+Writes the serving bundle to ``ml/artifacts/serving/`` (INT8 ``model.onnx``,
+``tokenizer.json``, ``model_meta.json``) and ``ml/reports/parity.json``: label
+agreement and F1 per language for PyTorch fp32, ONNX fp32 and ONNX INT8, file
+sizes, and CPU latency at batch 1 and 64. Latency uses 2 threads to approximate
+the free Hugging Face Space CPU, on the same pre-tokenized inputs for every
+variant; the laptop is shared, so expect some noise.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import shutil
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+import pandas as pd
+import torch
+from onnxruntime.quantization import QuantType, quantize_dynamic
+from tokenizers import Tokenizer
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+from indic_hate_ml.inference import batched_probs
+from indic_hate_ml.metrics import binary_report, sliced_reports, tune_threshold
+from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR, SERVING_DIR
+from indic_hate_ml.predictions import load_split
+
+THREADS = 2
+MAX_LEN = 128
+INPUT_NAMES = ["input_ids", "attention_mask", "token_type_ids"]
+Batch = dict[str, np.ndarray]
+
+
+class LogitsOnly(torch.nn.Module):
+    def __init__(self, model: torch.nn.Module) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(
+        self, input_ids: torch.Tensor, attention_mask: torch.Tensor, token_type_ids: torch.Tensor
+    ) -> torch.Tensor:
+        return self.model(
+            input_ids=input_ids, attention_mask=attention_mask, token_type_ids=token_type_ids
+        ).logits
+
+
+def export_fp32(model: torch.nn.Module, tokenizer: AutoTokenizer, path: Path) -> None:
+    sample = tokenizer(["a short example", "another example text"], return_tensors="pt")
+    args = tuple(sample[name] for name in INPUT_NAMES)
+    dims = {0: torch.export.Dim.DYNAMIC, 1: torch.export.Dim.DYNAMIC}
+    torch.onnx.export(
+        LogitsOnly(model).eval(),
+        args,
+        str(path),
+        input_names=INPUT_NAMES,
+        output_names=["logits"],
+        dynamic_shapes={name: dims for name in INPUT_NAMES},
+        dynamo=True,
+        external_data=False,
+    )
+
+
+def session(path: Path) -> ort.InferenceSession:
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = THREADS
+    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+
+def serving_tokenizer(path: Path, pad_id: int, pad_token: str) -> Tokenizer:
+    """The tokenizer exactly as the API configures it (api/app/model.py)."""
+    tokenizer = Tokenizer.from_file(str(path))
+    tokenizer.enable_truncation(max_length=MAX_LEN)
+    tokenizer.enable_padding(pad_id=pad_id, pad_token=pad_token)
+    return tokenizer
+
+
+def encode(tokenizer: Tokenizer, texts: list[str]) -> Batch:
+    encodings = tokenizer.encode_batch(texts)
+    return {
+        "input_ids": np.array([e.ids for e in encodings], dtype=np.int64),
+        "attention_mask": np.array([e.attention_mask for e in encodings], dtype=np.int64),
+        "token_type_ids": np.array([e.type_ids for e in encodings], dtype=np.int64),
+    }
+
+
+def softmax_hate(logits: np.ndarray) -> np.ndarray:
+    shifted = np.exp(logits - logits.max(axis=1, keepdims=True))
+    return shifted[:, 1] / shifted.sum(axis=1)
+
+
+def onnx_probs(sess: ort.InferenceSession, tokenizer: Tokenizer, texts: list[str]) -> np.ndarray:
+    order = np.argsort([len(t) for t in texts])
+    probs = np.empty(len(texts), dtype=np.float32)
+    for start in range(0, len(texts), 64):
+        index = order[start : start + 64]
+        logits = sess.run(["logits"], encode(tokenizer, [texts[i] for i in index]))[0]
+        probs[index] = softmax_hate(logits)
+    return probs
+
+
+def latency(run_batch: Callable[[Batch], object], batches: list[Batch]) -> dict:
+    for batch in batches[:5]:
+        run_batch(batch)
+    times = []
+    for batch in batches:
+        started = time.perf_counter()
+        run_batch(batch)
+        times.append((time.perf_counter() - started) * 1000)
+    rows = sum(len(b["input_ids"]) for b in batches)
+    return {
+        "p50": round(float(np.percentile(times, 50)), 2),
+        "p95": round(float(np.percentile(times, 95)), 2),
+        "comments_per_second": round(rows / (sum(times) / 1000), 1),
+    }
+
+
+def file_mb(path: Path) -> float:
+    return round(path.stat().st_size / 1e6, 1)
+
+
+def cpu_name() -> str:
+    try:
+        import winreg  # Windows-only lookup for a readable CPU name
+
+        key = winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+        )
+        return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+    except (ImportError, OSError):
+        return platform.processor() or platform.machine()
+
+
+def run(run_name: str) -> None:
+    metrics = json.loads((REPORTS_DIR / "metrics.json").read_text("utf-8"))
+    entry = metrics["models"][run_name]
+    threshold, data = entry["threshold"], entry["data_version"]
+    model_dir = MODELS_DIR / run_name
+    tokenizer = AutoTokenizer.from_pretrained(model_dir)
+    model = AutoModelForSequenceClassification.from_pretrained(model_dir, use_kernels=False).eval()
+    torch.set_num_threads(THREADS)
+
+    work = ARTIFACTS_DIR / "onnx" / run_name
+    work.mkdir(parents=True, exist_ok=True)
+    fp32_path, int8_path = work / "model_fp32.onnx", work / "model_int8.onnx"
+    export_fp32(model, tokenizer, fp32_path)
+    quantize_dynamic(fp32_path, int8_path, weight_type=QuantType.QInt8)
+    sessions = {"onnx_fp32": session(fp32_path), "onnx_int8": session(int8_path)}
+    tok = serving_tokenizer(
+        model_dir / "tokenizer.json", tokenizer.pad_token_id, tokenizer.pad_token
+    )
+
+    # Quantization shifts probabilities, so the deployed INT8 model gets its own threshold,
+    # tuned on validation like every other model.
+    val = load_split(data, "val")
+    int8_val = onnx_probs(sessions["onnx_int8"], tok, val["text"].tolist())
+    thresholds = {
+        "pytorch_fp32": threshold,
+        "onnx_fp32": threshold,
+        "onnx_int8": tune_threshold(val["label"].to_numpy(), int8_val),
+    }
+
+    test = load_split(data, "test")
+    texts = test["text"].tolist()
+    probs = {
+        "pytorch_fp32": batched_probs(model, tokenizer, texts, batch_size=64, max_len=MAX_LEN),
+        **{name: onnx_probs(sess, tok, texts) for name, sess in sessions.items()},
+    }
+
+    rng = np.random.default_rng(0)
+    single = [encode(tok, [texts[i]]) for i in rng.choice(len(texts), 200, replace=False)]
+    batched = [
+        encode(tok, [texts[i] for i in rng.choice(len(texts), 64, replace=False)])
+        for _ in range(30)
+    ]
+
+    def torch_runner(batch: Batch) -> object:
+        with torch.inference_mode():
+            return model(**{k: torch.from_numpy(v) for k, v in batch.items()}).logits
+
+    runners: dict[str, Callable[[Batch], object]] = {
+        "pytorch_fp32": torch_runner,
+        **{
+            name: (lambda batch, s=sess: s.run(["logits"], batch))
+            for name, sess in sessions.items()
+        },
+    }
+    sizes = {
+        "pytorch_fp32": file_mb(model_dir / "model.safetensors"),
+        "onnx_fp32": file_mb(fp32_path),
+        "onnx_int8": file_mb(int8_path),
+    }
+    variants = {}
+    for name, runner in runners.items():
+        one, many = latency(runner, single), latency(runner, batched)
+        scored = test.assign(prob=probs[name])
+        cut = thresholds[name]
+        report = binary_report(test["label"].to_numpy(), probs[name], cut)
+        variants[name] = {
+            "size_mb": sizes[name],
+            "latency_ms": {
+                "batch_1": {"p50": one["p50"], "p95": one["p95"]},
+                "batch_64": {"p50": many["p50"], "p95": many["p95"]},
+            },
+            "comments_per_second": many["comments_per_second"],
+            "test_macro_f1": report["macro_f1"],
+            "test_macro_f1_by_language": {
+                lang: r["macro_f1"] for lang, r in sliced_reports(scored, cut, "language").items()
+            },
+        }
+        print(f"{name}: {sizes[name]} MB, batch-1 p50 {one['p50']} ms, F1 {report['macro_f1']:.4f}")
+
+    reference = probs["pytorch_fp32"]
+    agreement = {
+        f"{name}_vs_pytorch": {
+            "label_agreement_pct": round(
+                100 * float(np.mean((probs[name] >= thresholds[name]) == (reference >= threshold))),
+                3,
+            ),
+            "max_abs_prob_diff": round(float(np.max(np.abs(probs[name] - reference))), 5),
+            "mean_abs_prob_diff": round(float(np.mean(np.abs(probs[name] - reference))), 6),
+        }
+        for name in sessions
+    }
+    int8 = variants["onnx_int8"]
+    base = variants["pytorch_fp32"]
+    parity = {
+        "generated_by": f"uv run python -m indic_hate_ml.export_onnx --run {run_name}",
+        "model": run_name,
+        "thresholds": {name: round(value, 6) for name, value in thresholds.items()},
+        "threshold_note": "PyTorch and ONNX fp32 use the threshold from metrics.json; INT8 uses "
+        "its own, tuned on the validation split. Label agreement compares deployed decisions.",
+        "test_rows": len(test),
+        "variants": variants,
+        "agreement": agreement,
+        "int8_vs_pytorch": {
+            "size_reduction_x": round(base["size_mb"] / int8["size_mb"], 2),
+            "batch_1_p95_speedup_x": round(
+                base["latency_ms"]["batch_1"]["p95"] / int8["latency_ms"]["batch_1"]["p95"], 2
+            ),
+            "macro_f1_delta": round(int8["test_macro_f1"] - base["test_macro_f1"], 4),
+            "macro_f1_delta_by_language": {
+                lang: round(int8["test_macro_f1_by_language"][lang] - f1, 4)
+                for lang, f1 in base["test_macro_f1_by_language"].items()
+            },
+        },
+        "hardware": {
+            "cpu": cpu_name(),
+            "threads": THREADS,
+            "logical_cpus": os.cpu_count(),
+            "onnxruntime": ort.__version__,
+            "torch": torch.__version__,
+        },
+    }
+    (REPORTS_DIR / "parity.json").write_text(json.dumps(parity, indent=2) + "\n", "utf-8")
+    write_bundle(run_name, int8_path, model_dir, tokenizer, thresholds["onnx_int8"])
+    pd.DataFrame({"id": test["id"], **probs}).to_parquet(work / "parity_probs.parquet")
+
+
+def write_bundle(
+    run_name: str, onnx_path: Path, model_dir: Path, tokenizer: AutoTokenizer, threshold: float
+) -> None:
+    SERVING_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(onnx_path, SERVING_DIR / "model.onnx")
+    shutil.copy2(model_dir / "tokenizer.json", SERVING_DIR / "tokenizer.json")
+    digest = hashlib.sha256((SERVING_DIR / "model.onnx").read_bytes()).hexdigest()[:8]
+    meta = {
+        "version": f"{run_name}-int8-{digest}",
+        "threshold": threshold,
+        "max_len": MAX_LEN,
+        "pad_id": tokenizer.pad_token_id,
+        "pad_token": tokenizer.pad_token,
+        "labels": ["not_hate", "hate"],
+    }
+    (SERVING_DIR / "model_meta.json").write_text(json.dumps(meta, indent=2) + "\n", "utf-8")
+    print(f"serving bundle written to {SERVING_DIR} ({meta['version']})")
+
+
+def main() -> None:
+    # The ONNX exporter prints emoji progress marks that a cp1252 Windows console cannot encode.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--run", default="muril-v2")
+    run(parser.parse_args().run)
+
+
+if __name__ == "__main__":
+    main()
