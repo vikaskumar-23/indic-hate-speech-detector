@@ -68,3 +68,38 @@ def test_predict_without_a_model_returns_503(settings) -> None:
         response = client.post("/api/predict", json={"texts": ["hello"]})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "MODEL_UNAVAILABLE"
+
+
+def test_web_app_routes(settings, tmp_path) -> None:
+    from app.main import create_app
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>")
+    (dist / "favicon.svg").write_text("<svg/>")
+    app = create_app(settings.model_copy(update={"web_dist_dir": dist}))
+    with TestClient(app) as client:
+        assert client.get("/model-card").text == "<div id=root></div>"
+        assert client.get("/favicon.svg").text == "<svg/>"
+        assert client.get("/..%2f..%2fetc%2fpasswd").text == "<div id=root></div>"
+        assert client.get("/%00").status_code == 200
+        missing = client.get("/api/nope")
+        assert missing.status_code == 404
+        assert missing.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_predict_reports_busy_when_inference_slots_are_taken(
+    make_client: Callable[..., TestClient], monkeypatch
+) -> None:
+    from app import service
+
+    monkeypatch.setattr(service, "SLOT_WAIT_SECONDS", 0.01)
+    for _ in range(service.INFERENCE_SLOTS):
+        service._slots.acquire()
+    try:
+        response = make_client().post("/api/predict", json={"texts": ["hello"]})
+    finally:
+        for _ in range(service.INFERENCE_SLOTS):
+            service._slots.release()
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVER_BUSY"

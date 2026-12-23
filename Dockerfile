@@ -25,14 +25,17 @@ COPY api/app api/app
 RUN uv sync --frozen --no-dev --no-editable --package indic-hate-api
 
 ARG MODEL_REPO=""
+ARG MODEL_REVISION="main"
 COPY deploy/fetch_model.py /tmp/fetch_model.py
 RUN --mount=type=secret,id=HF_TOKEN,mode=0444,required=false \
-    MODEL_REPO="${MODEL_REPO}" /app/.venv/bin/python /tmp/fetch_model.py /app/model
+    MODEL_REPO="${MODEL_REPO}" MODEL_REVISION="${MODEL_REVISION}" \
+    /app/.venv/bin/python /tmp/fetch_model.py /app/model
 
 COPY ml/reports/ /app/reports/
 COPY --from=web /web/dist /app/web/dist
 
 ENV PATH="/app/.venv/bin:${PATH}" \
+    ONNX_THREADS=2 \
     MODEL_DIR=/app/model \
     REPORTS_DIR=/app/reports \
     WEB_DIST_DIR=/app/web/dist
