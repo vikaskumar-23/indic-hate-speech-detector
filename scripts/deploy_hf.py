@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -36,7 +37,7 @@ SPACE_PATHS = (
     "deploy/fetch_model.py",
     "web",
 )
-SKIP = {"node_modules", "dist", "tests", "__pycache__", ".pytest_cache"}
+SKIP_PARTS = {"tests"}
 
 
 def load_secrets(path: Path | None) -> dict[str, str]:
@@ -92,17 +93,19 @@ Hindi and Marathi typed in Latin letters, sarcasm and dialects are weak spots.
 
 
 def stage_space(target: Path) -> None:
-    for relative in SPACE_PATHS:
-        source = REPO / relative
-        if source.is_dir():
-            shutil.copytree(
-                source,
-                target / relative,
-                ignore=lambda _dir, names: [n for n in names if n in SKIP],
-            )
-        else:
-            (target / relative).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target / relative)
+    """Copy only git-tracked serving files, so local files such as .env never reach the Space."""
+    tracked = subprocess.run(
+        ["git", "ls-files", "--", *SPACE_PATHS],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    for relative in tracked:
+        if SKIP_PARTS & set(Path(relative).parts):
+            continue
+        (target / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO / relative, target / relative)
     shutil.copy2(REPO / "deploy/space/README.md", target / "README.md")
 
 
@@ -125,12 +128,15 @@ def main() -> None:
         for name in ("metrics.json", "parity.json"):
             shutil.copy2(REPO / "ml/reports" / name, staging / name)
         (staging / "README.md").write_text(model_card(user), "utf-8")
-        api.upload_folder(repo_id=model_repo, folder_path=staging, commit_message="Upload model")
-    print(f"model: https://huggingface.co/{model_repo}")
+        commit = api.upload_folder(
+            repo_id=model_repo, folder_path=staging, commit_message="Upload model"
+        )
+    print(f"model: https://huggingface.co/{model_repo} (revision {commit.oid[:8]})")
 
     space_repo = f"{user}/{SPACE_NAME}"
     api.create_repo(space_repo, repo_type="space", space_sdk="docker", private=False, exist_ok=True)
     api.add_space_variable(space_repo, "MODEL_REPO", model_repo)
+    api.add_space_variable(space_repo, "MODEL_REVISION", commit.oid)
     if secrets["YOUTUBE_API_KEY"]:
         api.add_space_secret(space_repo, "YOUTUBE_API_KEY", secrets["YOUTUBE_API_KEY"])
     else:
