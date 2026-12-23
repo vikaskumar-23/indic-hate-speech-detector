@@ -80,3 +80,20 @@ def test_naive_split_leakage_counts_test_rows_seen_in_train() -> None:
     assert leak["test_rows"] > 0
     assert leak["exact_in_train"] >= 1
     assert leak["exact_in_train"] + leak["normalised_in_train"] <= leak["test_rows"]
+
+
+def test_build_splits_keeps_every_copy_of_a_text_in_one_split() -> None:
+    from indic_hate_ml.prepare_data import build_splits
+
+    rows = []
+    for i in range(300):
+        text = f"comment {'x' * (i % 97)} number {chr(97 + i % 26)}{chr(97 + i // 26 % 26)}"
+        rows += [(text, i % 2, "en", "s"), (text.upper() + "!!", i % 2, "en", "s")]
+    rows += [("12345 !!", 1, "en", "s"), ("https://only.a/link", 0, "en", "s")]
+    df = pd.DataFrame(rows, columns=["raw", "label", "language", "source"])
+    out, report = build_splits(df)
+    assert report["empty_after_cleaning"] == {"en": 2}
+    assert out["key"].is_unique
+    assert out["id"].is_unique
+    assert set(out["split"]) <= {"train", "val", "test"}
+    assert report["duplicates"]["normalised_duplicate_rows"] > 0
