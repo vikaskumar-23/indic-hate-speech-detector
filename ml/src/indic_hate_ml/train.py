@@ -74,7 +74,12 @@ def train(args: argparse.Namespace) -> None:
         for split, df in frames.items()
     }
     model = AutoModelForSequenceClassification.from_pretrained(
-        model_name, num_labels=2, id2label=ID2LABEL, label2id={v: k for k, v in ID2LABEL.items()}
+        model_name,
+        num_labels=2,
+        id2label=ID2LABEL,
+        label2id={v: k for k, v in ID2LABEL.items()},
+        # Transformers 5 swaps in Hub kernels when available; keep the stock modules.
+        use_kernels=False,
     )
     # The token embedding matrix is most of each model's parameters (151M of 237M
     # for MuRIL); freezing it saves ~2 GB of gradient and Adam state on a 6 GB GPU.
