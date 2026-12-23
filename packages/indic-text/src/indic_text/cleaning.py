@@ -36,9 +36,10 @@ def clean_text(text: str) -> str:
     ZWJ/ZWNJ, caps runs of a repeated character at three and collapses
     whitespace. May return an empty string.
     """
-    text = unicodedata.normalize("NFKC", html.unescape(text))
+    # Invisible characters go first so they cannot hide a link or a mention.
+    text = _drop_invisible(unicodedata.normalize("NFKC", html.unescape(text)))
     text = _MENTION.sub(" ", _URL.sub(" ", text))
-    text = _CHAR_RUN.sub(r"\1\1\1", _drop_invisible(text))
+    text = _CHAR_RUN.sub(r"\1\1\1", text)
     return _WHITESPACE.sub(" ", text).strip()
 
 

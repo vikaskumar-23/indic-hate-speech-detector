@@ -70,3 +70,7 @@ def test_match_key_matches_digit_stripped_copy_of_a_post() -> None:
     original = "देश के 8 प्रमुख सेक्टर्स में से 7 में गिरावट #News https://t.co/x"
     stripped = "देश के  प्रमुख सेक्टर्स में से  में गिरावट News"
     assert match_key(original) == match_key(stripped)
+
+
+def test_invisible_characters_cannot_hide_links_or_mentions() -> None:
+    assert clean_text("@\u200buser h\u200bttps://x.co/a नमस्ते") == "नमस्ते"
