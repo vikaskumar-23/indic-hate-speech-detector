@@ -845,7 +845,7 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=18" },
     { name = "scikit-learn", specifier = ">=1.6" },
     { name = "torch", marker = "extra == 'train'", specifier = ">=2.9", index = "https://download.pytorch.org/whl/cu130" },
-    { name = "transformers", marker = "extra == 'train'", specifier = ">=4.48" },
+    { name = "transformers", marker = "extra == 'train'", specifier = ">=5.0" },
 ]
 provides-extras = ["train"]
 
