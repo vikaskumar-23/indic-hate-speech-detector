@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # Base packages only: the GPU training extra (PyTorch, Transformers) is never installed in CI.
+      - run: uv sync --frozen --all-packages
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - name: Metric gate (blocks a model whose test F1 drops)
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          git show "$BASE_REF:ml/reports/metrics.json" > /tmp/base_metrics.json 2>/dev/null || rm -f /tmp/base_metrics.json
+          uv run python -m indic_hate_ml.metric_gate /tmp/base_metrics.json ml/reports/metrics.json
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [python, web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Space image without the model
+        run: docker build --build-arg MODEL_REPO= -t indic-hate-speech-detector .
+      - name: Serve the app and the API from the container
+        run: |
+          docker run -d --name app -p 7860:7860 indic-hate-speech-detector
+          for attempt in $(seq 1 30); do curl -fsS localhost:7860/health && break; sleep 2; done
+          curl -fsS localhost:7860/health | grep -q '"status":"degraded"'
+          curl -fsS localhost:7860/ | grep -q '<div id="root">'
+          curl -fsS localhost:7860/api/model-card | grep -q '"metrics"'
+      - if: failure()
+        run: docker logs app

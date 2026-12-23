@@ -24,7 +24,7 @@ MODEL_ID = "Hate-speech-CNERG/indic-abusive-allInOne-MuRIL"
 def run(data: str, model_path: str) -> None:
     name = f"cnerg-{data}"
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModelForSequenceClassification.from_pretrained(model_path)
+    model = AutoModelForSequenceClassification.from_pretrained(model_path, use_kernels=False)
     # The checkpoint ships only label2id, which Transformers 5 replaces with LABEL_i names.
     abusive = PretrainedConfig.get_config_dict(model_path)[0]["label2id"]["Abusive"]
     frames = eval_splits(data)

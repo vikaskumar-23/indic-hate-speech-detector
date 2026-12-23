@@ -118,7 +118,8 @@ def score_version(version: str) -> dict:
     rows = pool.loc[judged["row"]]
     if (rows["raw"].map(text_sha1).to_numpy() != judged["text_sha1"].to_numpy()).any():
         raise ValueError(f"{version} judgements do not match the raw file; was it changed?")
-    judged = judged.assign(given=rows["label"].to_numpy(), origin=provenance(rows).to_numpy())
+    origin = provenance(rows) if version == "v1" else rows["source"]
+    judged = judged.assign(given=rows["label"].to_numpy(), origin=origin.to_numpy())
     wrong = judged["given"] != judged["my_label"]
     clear = judged["borderline"] == 0
     result = {

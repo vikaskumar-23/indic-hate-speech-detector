@@ -1,0 +1,43 @@
+import { Link, NavLink, Outlet } from 'react-router'
+
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-sm px-1 pb-1 border-b-[3px] transition-colors ${
+    isActive ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
+  }`
+
+export function Layout() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <a
+        href="#main"
+        className="sr-only rounded bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
+      <header className="border-b-4 border-ink">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 pt-6 pb-2">
+          <Link to="/" className="stretch-wide text-xl font-bold tracking-tight">
+            Indic Hate Speech Detector
+          </Link>
+          <nav aria-label="Main" className="flex gap-6 text-lg font-medium">
+            <NavLink to="/" end className={navClass}>
+              Analyze
+            </NavLink>
+            <NavLink to="/model-card" className={navClass}>
+              Model card
+            </NavLink>
+          </nav>
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:py-14">
+        <Outlet />
+      </main>
+      <footer className="border-t border-rule">
+        <p className="mx-auto max-w-6xl px-5 py-6 text-sm text-muted">
+          Built by Vikas Kumar. Scores help human moderators decide what to review first; they are
+          not verdicts about people.
+        </p>
+      </footer>
+    </div>
+  )
+}
