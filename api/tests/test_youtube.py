@@ -213,3 +213,18 @@ def test_scans_are_rate_limited_per_client(make_client: Callable[..., TestClient
     assert statuses[:10] == [200] * 10
     assert statuses[10:] == [429, 429]
     assert client.post("/api/youtube", json={"url": VIDEO, "max_comments": 1}).status_code == 200
+
+
+def test_fetch_parses_a_recorded_live_response() -> None:
+    # Recorded from the live API on 2026-12-23; author fields removed and texts replaced.
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/videos"):
+            return httpx.Response(200, json=fixture_json("video.json"))
+        page = fixture_json("comment_threads_recorded.json")
+        if request.url.params.get("pageToken"):
+            page.pop("nextPageToken")
+        return httpx.Response(200, json=page)
+
+    result = youtube_client(handler).fetch(VIDEO, max_comments=500)
+    assert result.comments[:3] == [f"recorded comment {i} (text replaced)" for i in range(3)]
+    assert len(result.comments) == 6
