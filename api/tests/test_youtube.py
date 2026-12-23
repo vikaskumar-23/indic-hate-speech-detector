@@ -40,6 +40,8 @@ def test_extract_video_id_accepts_common_link_forms(url: str) -> None:
         "https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw",
         f"https://evil.example/watch?v={VIDEO}",
         f"https://youtube.com.evil.example/watch?v={VIDEO}",
+        "http://[x",
+        "https://[::1]x/",
     ],
 )
 def test_extract_video_id_rejects_other_links(url: str) -> None:
@@ -170,3 +172,44 @@ def test_repeated_scans_are_served_from_cache(make_client: Callable[..., TestCli
     assert first["cached"] is False
     assert second["cached"] is True
     assert len(seen) == 2
+
+
+def test_fetch_stops_on_a_repeating_page_token() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path.endswith("/videos"):
+            return httpx.Response(200, json=fixture_json("video.json"))
+        return httpx.Response(200, json=comment_page([], next_token="same"))
+
+    result = youtube_client(handler).fetch(VIDEO, max_comments=500)
+    assert result.comments == []
+    assert len([r for r in seen if r.url.path.endswith("/commentThreads")]) == 1
+
+
+def test_fetch_maps_non_json_success_to_upstream_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>captive portal</html>")
+
+    with pytest.raises(ApiError) as caught:
+        youtube_client(handler).fetch(VIDEO, 100)
+    assert caught.value.code == "UPSTREAM_ERROR"
+
+
+def test_api_key_is_sent_as_a_header_not_in_the_url() -> None:
+    seen: list[httpx.Request] = []
+    youtube_client(_paged_handler([comment_page(["hi"])], seen)).fetch(VIDEO, 100)
+    assert all(r.headers["X-Goog-Api-Key"] == "test-key" for r in seen)
+    assert all("key" not in r.url.params for r in seen)
+
+
+def test_scans_are_rate_limited_per_client(make_client: Callable[..., TestClient]) -> None:
+    client = make_client(_paged_handler([comment_page(["hello"])], []))
+    statuses = [
+        client.post("/api/youtube", json={"url": VIDEO, "max_comments": n}).status_code
+        for n in range(1, 13)
+    ]
+    assert statuses[:10] == [200] * 10
+    assert statuses[10:] == [429, 429]
+    assert client.post("/api/youtube", json={"url": VIDEO, "max_comments": 1}).status_code == 200
