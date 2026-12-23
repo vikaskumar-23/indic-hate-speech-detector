@@ -1,0 +1,135 @@
+# Indic Hate Speech Detector
+
+A hate and offensive speech classifier for **English, Hindi, Marathi and Bengali**, fine-tuned from
+Google's MuRIL. It is compared against three baselines, measured separately for every language,
+compressed to INT8 ONNX for CPU serving, and deployed as a web app that scores single comments or
+scans the comments of a YouTube video.
+
+<!-- links -->
+
+![Analyze page with a scanned YouTube video](docs/images/analyze-youtube.png)
+
+## What it does
+
+- **Text check:** paste a comment and get a label, a hate score with the decision threshold marked,
+  and the script it is written in (Latin, Devanagari or Bengali).
+- **YouTube scan:** paste a video link; up to 500 top comments are fetched with the YouTube Data API
+  and scored, with a summary (share flagged, comments by script) and a table you can filter by label
+  and script and sort by score.
+- **Model card:** overall and per-language scores, the baseline comparison, the Hindi before/after
+  result, the confusion matrix and the compression trade-off, all read from committed reports.
+
+## Results
+
+<!-- results:comparison -->
+<!-- /results:comparison -->
+
+### Fixing Hindi
+
+The earlier version of this work scored 0.58 F1 on Hindi. Tracing the Hindi file back to its sources
+showed why: it mixed HateCheckHIn test templates (27.7% carrying the opposite of the suite's own
+gold label), CONSTRAINT-2021 posts whose labels were unrelated to the official annotations, and a
+third of rows of unknown origin. The Hindi data was rebuilt from the original releases with their
+official labels ([SOURCES.md](ml/data/raw/SOURCES.md), [decision 1](docs/decisions.md)).
+
+<!-- results:hindi -->
+<!-- /results:hindi -->
+
+### Compression for CPU serving
+
+<!-- results:compression -->
+<!-- /results:compression -->
+
+### Data
+
+<!-- results:data -->
+<!-- /results:data -->
+
+Every number above comes from a script in `ml/` whose output is committed under `ml/reports/`, and
+`scripts/render_results.py` writes these tables from those files (CI checks they match).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Offline["Offline (laptop GPU)"]
+    D[("Raw data")] --> P["prepare_data<br/>clean, dedupe, split"]
+    P --> T["train MuRIL / XLM-R<br/>+ TF-IDF, CNERG"]
+    T --> E["evaluate<br/>threshold on val"]
+    E --> X["export ONNX INT8<br/>parity check"]
+    E --> R[("ml/reports/*.json")]
+    X --> R
+  end
+  X --> H[("Hugging Face Hub<br/>model bundle")]
+  subgraph Space["Hugging Face Docker Space (CPU)"]
+    UI["React app"] --> API["FastAPI"]
+    API --> M["ONNX Runtime"]
+    API --> YT["YouTube Data API"]
+  end
+  H --> M
+  R --> API
+```
+
+More detail, including the request flow of a YouTube scan, is in
+[docs/architecture.md](docs/architecture.md).
+
+## Key decisions
+
+Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
+
+- **One cleaning function that never strips punctuation.** `[^\w\s]` deletes Devanagari and Bengali
+  vowel signs; `indic_text.clean_text` is shared by training and serving and tested on all four
+  languages.
+- **Splits from a hash of the normalised text**, so copies of a comment can never sit in both train
+  and test, and the Hindi before/after comparison uses identical test rows.
+- **Threshold tuned on validation only**, maximising hate-class F1, one value for all languages
+  because serving cannot know the language.
+- **Script tags instead of language detection:** Hindi and Marathi share Devanagari.
+- **No hand-written word list** overriding the model.
+- **INT8 ONNX for serving**, with its own validation-tuned threshold and a parity report.
+
+## Limitations
+
+- Built to help human moderators prioritise, not to ban or hide content automatically.
+- The label merges what different datasets call hate, offensive, abusive and profane.
+- Accuracy differs by language (see the table above).
+- Romanised Hindi/Marathi, sarcasm, reclaimed slurs and dialects are weak spots; the test set
+  barely contains romanised text, so that weakness is not measured.
+- Labels inherit the source datasets' annotator choices; several datasets are licensed for
+  non-commercial use only, so the model is too.
+
+The [model card](docs/model-card.md) has the full list and the error analysis.
+
+## Run it locally
+
+```bash
+uv sync --all-packages                      # Python 3.12 environment (no PyTorch)
+uv run uvicorn app.main:create_app --factory --port 8102
+cd web && npm ci && npm run dev             # http://localhost:5182
+```
+
+The API needs a serving bundle in `ml/artifacts/serving/` (build it with the pipeline below or
+download `model.onnx`, `tokenizer.json` and `model_meta.json` from the Hub model repo) and, for the
+YouTube tab, `YOUTUBE_API_KEY` in `.env`.
+
+To reproduce the results (GPU needed for training), see
+[docs/development.md](docs/development.md): one command per step, from data download to ONNX export.
+
+## Repository layout
+
+```
+packages/indic-text/   shared text cleaning and script detection (no dependencies)
+ml/                    data pipeline, audit, training, evaluation, export, metric gate
+  data/raw/SOURCES.md  origin, licence and label mapping of every dataset
+  reports/             committed JSON reports and figures (the source of every number)
+api/                   FastAPI service (ONNX Runtime, YouTube client)
+web/                   React + Vite + TypeScript + Tailwind app
+deploy/, Dockerfile    Hugging Face Space image
+scripts/               deployment, results rendering, scan benchmark
+docs/                  architecture, decisions, development, API, model card
+```
+
+## Licence
+
+Code: MIT ([LICENSE](LICENSE)). Model weights: CC BY-NC-SA 4.0, because of the training data
+licences listed in [SOURCES.md](ml/data/raw/SOURCES.md).

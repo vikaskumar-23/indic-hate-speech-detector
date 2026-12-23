@@ -17,3 +17,6 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5182"]
     onnx_threads: int = 0
     scan_cache_seconds: int = 600
+    scans_per_client: int = 10
+    scan_window_seconds: int = 600
+    scans_per_day: int = 1500

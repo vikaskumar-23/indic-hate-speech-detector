@@ -5,7 +5,6 @@ uv run uvicorn app.main:create_app --factory --port 8102
 
 import json
 import logging
-import threading
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -22,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import Settings
 from app.errors import ApiError
 from app.model import Classifier, OnnxClassifier
+from app.scan_limits import ScanBudget, ScanCache
 from app.schemas import (
     HealthResponse,
     PredictRequest,
@@ -33,29 +33,6 @@ from app.service import classify, scan_response
 from app.youtube import YouTubeClient, extract_video_id
 
 logger = logging.getLogger("indic_hate_api")
-CACHE_MAX_ENTRIES = 256
-
-
-class ScanCache:
-    """Keeps recent scan results so repeated scans of a video cost no quota."""
-
-    def __init__(self, ttl_seconds: int) -> None:
-        self.ttl = ttl_seconds
-        self._items: dict[tuple, tuple[float, YouTubeResponse]] = {}
-        self._lock = threading.Lock()
-
-    def get(self, key: tuple) -> YouTubeResponse | None:
-        with self._lock:
-            hit = self._items.get(key)
-            return hit[1] if hit and hit[0] > time.monotonic() else None
-
-    def put(self, key: tuple, value: YouTubeResponse) -> None:
-        now = time.monotonic()
-        with self._lock:
-            self._items = {k: v for k, v in self._items.items() if v[0] > now}
-            if len(self._items) >= CACHE_MAX_ENTRIES:
-                self._items.pop(next(iter(self._items)))
-            self._items[key] = (now + self.ttl, value)
 
 
 def _load_classifier(settings: Settings) -> Classifier | None:
@@ -90,14 +67,28 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
-        file = (dist / path).resolve()
+        if path == "api" or path.startswith("api/"):
+            raise ApiError("NOT_FOUND")
+        try:
+            file = (dist / path).resolve()
+        except (OSError, ValueError):  # e.g. a NUL byte in the path
+            return FileResponse(index)
         if path and file.is_file() and file.is_relative_to(dist.resolve()):
             return FileResponse(file)
         return FileResponse(index)
 
 
+def _client_id(request: Request) -> str:
+    # shortcut: trusts the first X-Forwarded-For hop (set by the Hugging Face proxy) and
+    # can be spoofed; the daily cap in ScanBudget is the hard limit on quota use.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "unknown")
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -114,6 +105,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.classifier = _load_classifier(settings)
     app.state.http = httpx.Client()
     app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
+    app.state.scan_budget = ScanBudget(
+        settings.scans_per_client, settings.scan_window_seconds, settings.scans_per_day
+    )
     reports = settings.reports_dir
     app.state.model_card = {
         "metrics": _read_json(reports / "metrics.json"),
@@ -140,7 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(ApiError("INVALID_REQUEST", details).body(), status_code=422)
 
     @app.get("/health")
-    def health(request: Request) -> HealthResponse:
+    async def health(request: Request) -> HealthResponse:
         classifier = request.app.state.classifier
         return HealthResponse(
             status="ok" if classifier else "degraded",
@@ -164,6 +158,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         key = (video_id, body.max_comments, classifier.version)
         if cached := cache.get(key):
             return cached.model_copy(update={"cached": True})
+        request.app.state.scan_budget.spend(_client_id(request))
         started = time.perf_counter()
         video = client.fetch(video_id, body.max_comments)
         response = scan_response(video, classifier, round((time.perf_counter() - started) * 1000))

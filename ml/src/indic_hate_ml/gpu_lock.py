@@ -1,7 +1,9 @@
 """Cooperative lock for the single GPU shared by several projects on this machine.
 
 ``mkdir`` is atomic, so whoever creates the lock directory owns the GPU until it
-is removed. Set ``GPU_LOCK_DIR`` to override the default location.
+is removed. Set ``GPU_LOCK_DIR`` to override the default location. A lock left
+behind by a crash (power loss, killed process) must be removed by hand after
+checking that the pid in ``owner.txt`` is no longer running.
 """
 
 import os
@@ -27,8 +29,10 @@ def gpu_lock(
             lock_dir.mkdir()
             break
         except FileExistsError:
-            holder = lock_dir / "owner.txt"
-            who = holder.read_text().strip() if holder.exists() else "unknown"
+            try:
+                who = (lock_dir / "owner.txt").read_text().strip()
+            except OSError:  # released, or not written yet, between mkdir and read
+                who = "unknown"
             print(f"GPU busy ({who}); retrying in {poll_seconds:.0f}s", flush=True)
             time.sleep(poll_seconds)
     started = datetime.now().isoformat(timespec="seconds")

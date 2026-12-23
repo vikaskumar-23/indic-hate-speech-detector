@@ -40,18 +40,22 @@ def _with_probs(rows: pd.DataFrame, probs: pd.DataFrame) -> pd.DataFrame:
     return merged
 
 
-def _test_block(test: pd.DataFrame, threshold: float) -> dict:
-    clean = test[~test["near_dup"]]
-    return {
+def _test_block(test: pd.DataFrame, threshold: float, own_version: bool = True) -> dict:
+    """Test metrics. Near-duplicate flags refer to the split's own training data, so the
+    near-duplicate-free score is only reported for a model's own data version."""
+    block = {
         "overall": binary_report(test["label"].to_numpy(), test["prob"].to_numpy(), threshold),
         "overall_at_0.5": binary_report(test["label"].to_numpy(), test["prob"].to_numpy(), 0.5),
         "by_language": sliced_reports(test, threshold, "language"),
         "by_source": sliced_reports(test, threshold, "source"),
         "by_script": sliced_reports(test, threshold, "script"),
-        "excluding_near_duplicates": binary_report(
-            clean["label"].to_numpy(), clean["prob"].to_numpy(), threshold
-        ),
     }
+    if own_version:
+        clean = test[~test["near_dup"]]
+        block["excluding_near_duplicates"] = binary_report(
+            clean["label"].to_numpy(), clean["prob"].to_numpy(), threshold
+        )
+    return block
 
 
 def evaluate_run(run: str) -> tuple[dict, dict[str, pd.DataFrame]]:
@@ -70,7 +74,9 @@ def evaluate_run(run: str) -> tuple[dict, dict[str, pd.DataFrame]]:
         "test": _test_block(tests[data], threshold),
     }
     if data != COMPARISON_VERSION and COMPARISON_VERSION in tests:
-        result[f"test_{COMPARISON_VERSION}"] = _test_block(tests[COMPARISON_VERSION], threshold)
+        result[f"test_{COMPARISON_VERSION}"] = _test_block(
+            tests[COMPARISON_VERSION], threshold, own_version=False
+        )
     return result, {version: df.assign(threshold=threshold) for version, df in tests.items()}
 
 

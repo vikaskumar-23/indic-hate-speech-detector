@@ -1,21 +1,37 @@
 """Turning raw comments into predictions, shared by the predict and YouTube routes."""
 
+import threading
 import time
 from collections import Counter
 from collections.abc import Sequence
 
 from indic_text import clean_text, detect_script
 
+from app.errors import ApiError
 from app.model import Classifier
 from app.schemas import Prediction, ScanSummary, YouTubeResponse
 from app.youtube import VideoComments
+
+# Two concurrent inferences, each on ONNX_THREADS threads, keep a 2-vCPU host responsive.
+INFERENCE_SLOTS = 2
+SLOT_WAIT_SECONDS = 30.0
+_slots = threading.BoundedSemaphore(INFERENCE_SLOTS)
+
+
+def _predict(texts: list[str], classifier: Classifier) -> list[float]:
+    if not _slots.acquire(timeout=SLOT_WAIT_SECONDS):
+        raise ApiError("SERVER_BUSY")
+    try:
+        return classifier.predict_proba(texts)
+    finally:
+        _slots.release()
 
 
 def classify(texts: Sequence[str], classifier: Classifier) -> list[Prediction]:
     """Clean with the same function used in training, score, then apply the
     validation-tuned threshold."""
     cleaned = [clean_text(text) for text in texts]
-    probs = classifier.predict_proba(cleaned) if cleaned else []
+    probs = _predict(cleaned, classifier) if cleaned else []
     results = []
     for text, clean, prob in zip(texts, cleaned, probs, strict=True):
         is_hate = prob >= classifier.threshold
