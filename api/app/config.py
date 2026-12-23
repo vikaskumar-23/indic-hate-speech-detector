@@ -1,0 +1,19 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """Read from environment variables (or a local ``.env``); see ``.env.example``."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", protected_namespaces=())
+
+    model_dir: Path = REPO_DIR / "ml" / "artifacts" / "serving"
+    reports_dir: Path = REPO_DIR / "ml" / "reports"
+    web_dist_dir: Path | None = REPO_DIR / "web" / "dist"
+    youtube_api_key: str = ""
+    cors_origins: list[str] = ["http://localhost:5182"]
+    onnx_threads: int = 0
+    scan_cache_seconds: int = 600

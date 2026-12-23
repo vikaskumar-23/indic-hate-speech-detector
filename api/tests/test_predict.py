@@ -1,0 +1,70 @@
+from collections.abc import Callable
+
+from fastapi.testclient import TestClient
+
+
+def test_health_reports_missing_model(make_client: Callable[..., TestClient]) -> None:
+    response = make_client().get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "degraded", "model_version": None}
+
+
+def test_predict_returns_label_confidence_and_script(
+    make_client: Callable[..., TestClient],
+) -> None:
+    texts = ["I hate you all", "तुम बहुत अच्छे हो", "আমি তোমাকে ভালোবাসি"]
+    response = make_client().post("/api/predict", json={"texts": texts})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_version"] == "stub-1"
+    assert body["threshold"] == 0.4
+    assert [r["label"] for r in body["results"]] == ["hate", "not_hate", "not_hate"]
+    assert [r["script"] for r in body["results"]] == ["Latin", "Devanagari", "Bengali"]
+    assert body["results"][0]["confidence"] == 0.9
+    assert body["results"][1]["confidence"] == 0.9
+    assert body["results"][1]["hate_probability"] == 0.1
+    assert body["results"][0]["text"] == "I hate you all"
+
+
+def test_predict_cleans_text_before_scoring(make_client: Callable[..., TestClient]) -> None:
+    # The stub sees cleaned text: the URL holding the word "hate" is removed first.
+    response = make_client().post("/api/predict", json={"texts": ["look https://x.co/hate"]})
+    assert response.json()["results"][0]["label"] == "not_hate"
+
+
+def test_predict_accepts_empty_emoji_only_and_very_long_text(
+    make_client: Callable[..., TestClient],
+) -> None:
+    texts = ["", "😂😂😂", "hate " * 1000]
+    response = make_client().post("/api/predict", json={"texts": texts})
+    assert response.status_code == 200
+    scripts = [r["script"] for r in response.json()["results"]]
+    assert scripts == ["Other", "Other", "Latin"]
+
+
+def test_predict_rejects_more_than_100_texts(make_client: Callable[..., TestClient]) -> None:
+    response = make_client().post("/api/predict", json={"texts": ["a"] * 101})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_predict_rejects_an_empty_list(make_client: Callable[..., TestClient]) -> None:
+    response = make_client().post("/api/predict", json={"texts": []})
+    assert response.status_code == 422
+
+
+def test_model_card_returns_committed_reports(make_client: Callable[..., TestClient]) -> None:
+    response = make_client().get("/api/model-card")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["metrics"] == {"primary_model": "muril-v2"}
+    assert body["parity"] is None
+
+
+def test_predict_without_a_model_returns_503(settings) -> None:
+    from app.main import create_app
+
+    with TestClient(create_app(settings)) as client:
+        response = client.post("/api/predict", json={"texts": ["hello"]})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "MODEL_UNAVAILABLE"
