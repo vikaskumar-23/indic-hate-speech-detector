@@ -151,8 +151,12 @@ def run(run_name: str) -> None:
     work = ARTIFACTS_DIR / "onnx" / run_name
     work.mkdir(parents=True, exist_ok=True)
     fp32_path, int8_path = work / "model_fp32.onnx", work / "model_int8.onnx"
-    export_fp32(model, tokenizer, fp32_path)
-    quantize_dynamic(fp32_path, int8_path, weight_type=QuantType.QInt8)
+    weights = model_dir / "model.safetensors"
+    # Reuse files from an interrupted run if they are newer than the model they came from.
+    if not fp32_path.exists() or fp32_path.stat().st_mtime < weights.stat().st_mtime:
+        export_fp32(model, tokenizer, fp32_path)
+    if not int8_path.exists() or int8_path.stat().st_mtime < fp32_path.stat().st_mtime:
+        quantize_dynamic(fp32_path, int8_path, weight_type=QuantType.QInt8)
     sessions = {"onnx_fp32": session(fp32_path), "onnx_int8": session(int8_path)}
     tok = serving_tokenizer(
         model_dir / "tokenizer.json", tokenizer.pad_token_id, tokenizer.pad_token
