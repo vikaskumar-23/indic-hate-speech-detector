@@ -60,7 +60,7 @@ export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
               type="button"
               lang={example.lang}
               onClick={() => setText(example.text)}
-              className="rounded-full px-3 py-1 text-sm text-accent ring-1 ring-accent/40 ring-inset hover:bg-accent-wash"
+              className="min-h-8 rounded-full px-3 py-1.5 text-sm text-accent transition-colors ring-1 ring-accent/40 ring-inset hover:bg-accent-wash"
             >
               {example.language}
             </button>
