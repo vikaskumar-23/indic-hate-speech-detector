@@ -29,7 +29,7 @@ from transformers import (
 from indic_hate_ml.gpu_lock import gpu_lock
 from indic_hate_ml.metrics import binary_report
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR
-from indic_hate_ml.predictions import load_split, save_predictions
+from indic_hate_ml.predictions import eval_splits, load_split, save_predictions
 from indic_hate_ml.tracking import setup_mlflow
 
 MODELS = {"muril": "google/muril-base-cased", "xlmr": "FacebookAI/xlm-roberta-base"}
@@ -65,7 +65,7 @@ def train(args: argparse.Namespace) -> None:
     set_seed(args.seed)
     model_name = MODELS[args.model]
     tokenizer = AutoTokenizer.from_pretrained(model_name)
-    frames = {split: load_split(args.data, split) for split in ("train", "val", "test")}
+    frames = {"train": load_split(args.data, "train"), **eval_splits(args.data)}
     datasets = {
         split: EncodedDataset(
             dict(tokenizer(df["text"].tolist(), truncation=True, max_length=args.max_len)),
@@ -132,7 +132,8 @@ def train(args: argparse.Namespace) -> None:
                 split: frames[split][["id"]].assign(
                     prob=hate_probability(trainer.predict(datasets[split]).predictions)
                 )
-                for split in ("val", "test")
+                for split in frames
+                if split != "train"
             }
             trainer.save_model(str(MODELS_DIR / run))
             peak_gb = torch.cuda.max_memory_allocated() / 1e9

@@ -30,3 +30,4 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PT"]
 [tool.pytest.ini_options]
 testpaths = ["packages/indic-text/tests", "ml/tests", "api/tests"]
 addopts = "--import-mode=importlib"
+pythonpath = ["api"]
