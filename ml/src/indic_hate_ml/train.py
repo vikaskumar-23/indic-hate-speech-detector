@@ -1,0 +1,173 @@
+"""Fine-tune a multilingual encoder as a binary hate/offensive classifier.
+
+    uv run python -m indic_hate_ml.train --model muril --data v2
+
+Keeps the checkpoint with the best validation macro-F1, logs the run to MLflow,
+saves the model to ``ml/artifacts/models/<run>/`` and writes validation and test
+probabilities for ``evaluate.py``.
+"""
+
+import argparse
+import math
+import shutil
+import time
+
+import mlflow
+import numpy as np
+import torch
+from torch.utils.data import Dataset
+from transformers import (
+    AutoModelForSequenceClassification,
+    AutoTokenizer,
+    DataCollatorWithPadding,
+    EvalPrediction,
+    Trainer,
+    TrainingArguments,
+    set_seed,
+)
+
+from indic_hate_ml.gpu_lock import gpu_lock
+from indic_hate_ml.metrics import binary_report
+from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR
+from indic_hate_ml.predictions import load_split, save_predictions
+from indic_hate_ml.tracking import setup_mlflow
+
+MODELS = {"muril": "google/muril-base-cased", "xlmr": "FacebookAI/xlm-roberta-base"}
+ID2LABEL = {0: "not_hate", 1: "hate"}
+
+
+class EncodedDataset(Dataset):
+    def __init__(self, encodings: dict[str, list[list[int]]], labels: list[int]) -> None:
+        self.encodings = encodings
+        self.labels = labels
+
+    def __len__(self) -> int:
+        return len(self.labels)
+
+    def __getitem__(self, index: int) -> dict[str, list[int] | int]:
+        item: dict[str, list[int] | int] = {k: v[index] for k, v in self.encodings.items()}
+        item["labels"] = self.labels[index]
+        return item
+
+
+def hate_probability(logits: np.ndarray) -> np.ndarray:
+    shifted = np.exp(logits - logits.max(axis=1, keepdims=True))
+    return shifted[:, 1] / shifted.sum(axis=1)
+
+
+def compute_metrics(prediction: EvalPrediction) -> dict[str, float]:
+    report = binary_report(prediction.label_ids, hate_probability(prediction.predictions), 0.5)
+    return {"macro_f1": report["macro_f1"], "hate_f1": report["hate_f1"]}
+
+
+def train(args: argparse.Namespace) -> None:
+    run = f"{args.model}-{args.data}"
+    set_seed(args.seed)
+    model_name = MODELS[args.model]
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    frames = {split: load_split(args.data, split) for split in ("train", "val", "test")}
+    datasets = {
+        split: EncodedDataset(
+            dict(tokenizer(df["text"].tolist(), truncation=True, max_length=args.max_len)),
+            df["label"].tolist(),
+        )
+        for split, df in frames.items()
+    }
+    model = AutoModelForSequenceClassification.from_pretrained(
+        model_name, num_labels=2, id2label=ID2LABEL, label2id={v: k for k, v in ID2LABEL.items()}
+    )
+    # The token embedding matrix is most of each model's parameters (151M of 237M
+    # for MuRIL); freezing it saves ~2 GB of gradient and Adam state on a 6 GB GPU.
+    model.base_model.embeddings.word_embeddings.weight.requires_grad_(False)
+    steps_per_epoch = math.ceil(len(datasets["train"]) / (args.batch_size * args.grad_accum))
+    checkpoint_dir = ARTIFACTS_DIR / "checkpoints" / run
+    training_args = TrainingArguments(
+        output_dir=str(checkpoint_dir),
+        num_train_epochs=args.epochs,
+        learning_rate=args.lr,
+        weight_decay=0.01,
+        warmup_steps=0.06,
+        per_device_train_batch_size=args.batch_size,
+        per_device_eval_batch_size=64,
+        gradient_accumulation_steps=args.grad_accum,
+        fp16=True,
+        train_sampling_strategy="group_by_length",
+        eval_strategy="steps",
+        eval_steps=steps_per_epoch // 2,
+        save_strategy="best",
+        save_only_model=True,
+        metric_for_best_model="macro_f1",
+        greater_is_better=True,
+        load_best_model_at_end=True,
+        logging_steps=100,
+        report_to=["mlflow"],
+        run_name=run,
+        seed=args.seed,
+        dataloader_num_workers=0,
+    )
+    # Downloads and tokenisation happen above, so the shared GPU is held only while training.
+    with gpu_lock():
+        setup_mlflow()
+        with mlflow.start_run(run_name=run) as active_run:
+            mlflow.log_params(
+                {
+                    "model_name": model_name,
+                    "data_version": args.data,
+                    "frozen_word_embeddings": True,
+                }
+            )
+            trainer = Trainer(
+                model=model,
+                args=training_args,
+                train_dataset=datasets["train"],
+                eval_dataset=datasets["val"],
+                processing_class=tokenizer,
+                data_collator=DataCollatorWithPadding(tokenizer, pad_to_multiple_of=8),
+                compute_metrics=compute_metrics,
+            )
+            started = time.monotonic()
+            trainer.train()
+            train_seconds = time.monotonic() - started
+            probs = {
+                split: frames[split][["id"]].assign(
+                    prob=hate_probability(trainer.predict(datasets[split]).predictions)
+                )
+                for split in ("val", "test")
+            }
+            trainer.save_model(str(MODELS_DIR / run))
+            peak_gb = torch.cuda.max_memory_allocated() / 1e9
+            mlflow.log_metrics({"train_seconds": train_seconds, "peak_gpu_memory_gb": peak_gb})
+            save_predictions(
+                run,
+                {
+                    "run": run,
+                    "kind": "transformer",
+                    "model": model_name,
+                    "data_version": args.data,
+                    "mlflow_run_id": active_run.info.run_id,
+                    "best_val_macro_f1_at_0.5": trainer.state.best_metric,
+                    "train_seconds": round(train_seconds),
+                    "peak_gpu_memory_gb": round(peak_gb, 2),
+                    "params": {k: v for k, v in vars(args).items() if k not in ("model", "data")},
+                    "gpu": torch.cuda.get_device_name(0),
+                },
+                probs,
+            )
+        shutil.rmtree(checkpoint_dir, ignore_errors=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--model", choices=sorted(MODELS), required=True)
+    parser.add_argument("--data", choices=["v1", "v2"], required=True)
+    parser.add_argument("--epochs", type=float, default=3)
+    parser.add_argument("--lr", type=float, default=3e-5)
+    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--grad-accum", type=int, default=2)
+    parser.add_argument("--max-len", type=int, default=128)
+    parser.add_argument("--seed", type=int, default=42)
+    train(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()
