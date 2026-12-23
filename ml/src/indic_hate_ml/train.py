@@ -99,8 +99,11 @@ def train(args: argparse.Namespace) -> None:
         train_sampling_strategy="group_by_length",
         eval_strategy="steps",
         eval_steps=steps_per_epoch // 2,
-        save_strategy="best",
-        save_only_model=True,
+        # Full checkpoints (with optimizer state) at every evaluation, keeping the best and the
+        # latest, so a run cut off by a restart resumes where it stopped.
+        save_strategy="steps",
+        save_steps=steps_per_epoch // 2,
+        save_total_limit=2,
         metric_for_best_model="macro_f1",
         greater_is_better=True,
         load_best_model_at_end=True,
@@ -131,7 +134,8 @@ def train(args: argparse.Namespace) -> None:
                 compute_metrics=compute_metrics,
             )
             started = time.monotonic()
-            trainer.train()
+            resume = any(checkpoint_dir.glob("checkpoint-*/trainer_state.json"))
+            trainer.train(resume_from_checkpoint=resume or None)
             train_seconds = time.monotonic() - started
             probs = {
                 split: frames[split][["id"]].assign(
