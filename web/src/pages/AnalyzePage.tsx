@@ -73,7 +73,7 @@ function Explain({ threshold }: { threshold: number | null }) {
       {served && (
         <div className="rounded-xl border border-rule bg-surface p-5">
           <h2 className="font-semibold">Normal comments wrongly flagged</h2>
-          <ul className="mt-3 space-y-1.5 text-sm">
+          <ul className="mt-3 space-y-2 text-sm">
             {LANGUAGES.map(([code, name]) => (
               <li key={code} className="flex justify-between gap-4">
                 <span>{name}</span>

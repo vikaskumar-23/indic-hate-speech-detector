@@ -19,7 +19,7 @@ export function Layout() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 pt-6 pb-2">
           <Link
             to="/"
-            className="stretch-wide flex items-center gap-2 text-xl font-bold tracking-tight"
+            className="stretch-wide flex items-center gap-2 text-xl font-semibold tracking-tight"
           >
             <img src="/favicon.svg" alt="" width="28" height="28" />
             Indic Hate Speech Detector
