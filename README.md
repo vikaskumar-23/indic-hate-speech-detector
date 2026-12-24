@@ -47,7 +47,7 @@ official labels ([SOURCES.md](ml/data/raw/SOURCES.md), [decision 1](docs/decisio
 | TF-IDF + LR | 0.562 | **0.849** | 0.618 |
 
 Hindi test macro-F1 on the same 3,851 rebuilt Hindi test comments (official labels) for the first two columns. The last column is what the old setup would have reported on its own, mislabelled test split.
-Hand audit: 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
+Label review (an assisted first pass, still to be repeated by the author): 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
 <!-- /results:hindi -->
 
 ### Compression for CPU serving

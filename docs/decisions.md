@@ -13,9 +13,9 @@ from the committed reports in `ml/reports/`.
 - **Evidence** (`ml/reports/data/hindi_audit.json`). The file mixes 3,689 HateCheckHIn template rows
   (27.7% carry the opposite of the suite's gold label), 2,642 CONSTRAINT-2021 posts whose labels are
   unrelated to the official ones (43.6% of non-hostile and 43.7% of hate/offensive posts are labelled
-  1), and 3,436 rows of unknown origin. A hand check of 200 rows found 40% wrong. Relabelling ~10k
+  1), and 3,436 rows of unknown origin. An assisted first-pass review of 200 random rows (still to be repeated by the author) found 40% wrong. Relabelling ~10k
   rows by hand was not feasible, so v2 Hindi is CONSTRAINT-2021 (official tags, fake/defamation-only
-  posts dropped) plus MACD Hindi (official labels). A hand check of 100 rebuilt rows found 10% wrong,
+  posts dropped) plus MACD Hindi (official labels). The same review of 100 rebuilt rows found 10% wrong,
   all on the over-flagging side. The before/after result is in decision 9.
 
 ## 2. One label: "hateful or offensive"

@@ -4,7 +4,7 @@ labels are wrong.
     uv run python -m indic_hate_ml.audit sample   # writes a worksheet with text (gitignored)
     uv run python -m indic_hate_ml.audit score    # writes ml/reports/data/hindi_audit.json
 
-Judgements were made by hand under the project's label definition (1 = hateful
+Judgements are a first-pass review against the project's label definition (1 = hateful
 or offensive towards a person or group, including slurs and profanity aimed at
 someone; 0 = everything else, including news, false claims without abuse and
 criticism without insults). The committed judgement files hold row positions,

@@ -23,7 +23,7 @@ Domain terms used in the code, the interface and the docs. Implementation detail
 | **Primary model** | The run deployed in the app, chosen on validation scores. |
 | **Baseline** | A model the primary model is compared with: TF-IDF + logistic regression, XLM-R, CNERG. |
 | **Macro-F1** | The mean of the F1 scores of the two labels. |
-| **Label audit** | Hand-checking a random sample of labels to measure how many are wrong. |
+| **Label audit** | Checking a random sample of labels against the label definition to measure how many are wrong. |
 | **Serving bundle** | The files the app needs: the ONNX model, the tokenizer and `model_meta.json`. |
 | **Parity** | How closely the compressed model reproduces the original model's decisions. |
 | **Model card** | The page and document that report what the model is for, how well it works per language and its limits. |

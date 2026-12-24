@@ -82,7 +82,8 @@ def hindi_fix(metrics: dict, audit: dict | None) -> str:
     if audit:
         v1, v2 = audit["v1_audit"], audit["v2_audit"]
         lines.append(
-            f"Hand audit: {v1['label_errors']} of {v1['n']} original Hindi rows mislabelled "
+            f"Label review (an assisted first pass, still to be repeated by the author): "
+            f"{v1['label_errors']} of {v1['n']} original Hindi rows mislabelled "
             f"({v1['error_rate']:.0%}); {v2['label_errors']} of {v2['n']} rebuilt rows "
             f"({v2['error_rate']:.0%})."
         )

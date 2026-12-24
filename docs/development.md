@@ -27,7 +27,7 @@ shared-GPU lock (`../.gpu.lock.d`, override with `GPU_LOCK_DIR`).
 uv run python -m indic_hate_ml.download                 # fetch + verify raw files (copy the 4 original CSVs first)
 uv run python -m indic_hate_ml.prepare_data --version v1
 uv run python -m indic_hate_ml.prepare_data --version v2
-uv run python -m indic_hate_ml.audit score              # Hindi provenance + hand-audit report
+uv run python -m indic_hate_ml.audit score              # Hindi provenance + label-review report
 uv run python -m indic_hate_ml.baseline_tfidf --data v1
 uv run python -m indic_hate_ml.baseline_tfidf --data v2
 uv run python -m indic_hate_ml.train --model muril --data v1     # GPU, about 1 hour

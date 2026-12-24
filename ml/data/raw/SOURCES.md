@@ -11,7 +11,7 @@ is what the model learns. The sections below give each source's own definition a
 | File | Language | Rows | Origin | Licence | How it was verified |
 |---|---|---|---|---|---|
 | `english.csv` | English | 15,000 | Mody et al. 2023 curated dataset | CC BY 4.0 | Row match against the published file |
-| `hindi.csv` | Hindi | 9,767 | Merge of HateCheckHIn, CONSTRAINT-2021 and unknown rows | Mixed / unknown | Row match + hand audit; **v1 only** |
+| `hindi.csv` | Hindi | 9,767 | Merge of HateCheckHIn, CONSTRAINT-2021 and unknown rows | Mixed / unknown | Row match + label review; **v1 only** |
 | `marathi.csv` | Marathi | 30,000 | L3Cube-MahaHate 2-class, train split | CC BY-NC-SA 4.0 | Row match against the published file |
 | `bangla.csv` | Bengali | 30,000 | Romim et al. 2021 | CC BY-NC 4.0 | Size and label counts only (login wall) |
 | `constraint2021/*.json` | Hindi | 8,180 | CONSTRAINT-2021 hostile posts, via QCRI LlamaLens-Hindi | CC BY-NC-SA 4.0 (republication) | Pinned revision + SHA-256 |
@@ -70,7 +70,8 @@ reproduces every number below (`ml/reports/data/hindi_audit.json`).
   annotations: 43.6% of officially non-hostile posts and 43.7% of officially hate/offensive posts are
   labelled 1. Fake-news posts were also counted as hate.
 - **3,436 rows have no traceable origin.**
-- **Hand audit.** 200 random rows (seed 13) judged by hand under the project's label definition:
+- **Label review.** 200 random rows (seed 13) checked against the project's label definition in an
+  assisted first pass that the author still has to repeat:
   **80 wrong (40%, 95% CI 33-47%)**, 37% when the 21 genuinely borderline rows are excluded. Errors
   ran in both directions (43 false hate labels, 37 missed ones). Judgements are in
   `ml/data/audit/hindi_v1_judgements.csv` (row positions and text hashes only).
@@ -104,7 +105,7 @@ releases (data version v2).
 
 ### Audit of the rebuilt data
 
-100 random rebuilt rows judged by hand: **10 wrong (10%, 95% CI 6-17%)**, 6% excluding 12 borderline
+100 random rebuilt rows, same assisted first-pass review: **10 wrong (10%, 95% CI 6-17%)**, 6% excluding 12 borderline
 rows. All 10 errors are over-flagging (for example joking or political comments marked abusive).
 Judgements are in `ml/data/audit/hindi_v2_judgements.csv`.
 

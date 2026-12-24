@@ -78,7 +78,7 @@ competitor.
 | TF-IDF + LR | 0.562 | **0.849** | 0.618 |
 
 Hindi test macro-F1 on the same 3,851 rebuilt Hindi test comments (official labels) for the first two columns. The last column is what the old setup would have reported on its own, mislabelled test split.
-Hand audit: 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
+Label review (an assisted first pass, still to be repeated by the author): 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
 <!-- /results:hindi -->
 
 ### Compression
@@ -111,7 +111,8 @@ length, with a few short excerpts per language.
 - **Sarcasm, reclaimed slurs and dialect** are likely weak spots; the training labels rarely capture
   them.
 - **Annotator bias.** Labels come from public datasets with their own guidelines and annotators.
-  The rebuilt Hindi data still had about 10% disputable labels in a hand audit, all on the
+  The rebuilt Hindi data still had about 10% disputable labels in an assisted first-pass review (to be repeated by the
+  author), all on the
   over-flagging side.
 - **Domain shift.** Training comments come from Twitter, Facebook, YouTube, ShareChat and Wikipedia
   talk pages. Comments on other platforms or about new events may look different.

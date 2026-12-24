@@ -111,7 +111,7 @@ function HindiFix({ metrics, audit }: { metrics: Metrics; audit: HindiAudit | nu
           {audit && (
             <>
               {' '}
-              A hand check of {audit.v1_audit.n} rows found{' '}
+              A first-pass label review of {audit.v1_audit.n} rows found{' '}
               <strong>{formatPercent(audit.v1_audit.error_rate, 0)}</strong> mislabelled. The Hindi
               data was rebuilt from the original releases with their official labels; a check of{' '}
               {audit.v2_audit.n} rebuilt rows found {formatPercent(audit.v2_audit.error_rate, 0)}.
