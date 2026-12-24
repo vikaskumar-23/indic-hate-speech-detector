@@ -135,9 +135,12 @@ uv run python -m indic_hate_ml.synthetic    # deterministic: same 558 rows
 uv run python -m indic_hate_ml.review_set   # deterministic: same test sets and review order
 ```
 
-The synthetic rows, the frozen test sets and the review batch are also committed (all sources
-allow redistribution with attribution), because the review progress depends on their exact ids
-and order.
+The synthetic rows are ours and committed in full. The frozen test sets, the review batch, the
+review answers and the doubtful-label files mix in rows from other people's datasets, so git keeps
+only their ids, labels and other columns, without the comment text, in `ml/data/v3/labels/`.
+`uv run python -m indic_hate_ml.restore_text` rebuilds the full files, matched by id, from the
+processed splits and the raw downloads. The ids and the row order are kept exactly, because the
+review progress depends on them.
 
 ## Reported mistakes
 

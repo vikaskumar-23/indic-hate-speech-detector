@@ -1,0 +1,101 @@
+id,group,proposed_label,reviewer_label
+e87a0a34eff5,English,hateful,hateful
+92ffe5bf35a1,English,hateful,hateful
+50b190bcee0f,English,hateful,hateful
+f82ea41640ac,English,normal,normal
+25b9504dfd80,Hindi,normal,normal
+3ecebdc9169c,English,normal,hateful
+f652fe012d6d,English,hateful,hateful
+16f7d897ae04,Hindi/Urdu in English letters,normal,normal
+62e45e8758b9,English,hateful,hateful
+b139ea9f1d51,English,normal,hateful
+d672a50c7360,Hindi,hateful,hateful
+18dc7801b530,Hindi/Urdu in English letters,normal,normal
+4295bb0015d1,Hindi/Urdu in English letters,hateful,normal
+0e10c0bab82c,Hindi,normal,normal
+4fe3aa9bfae1,Hindi/Urdu in English letters,hateful,normal
+324c6e1e02bf,Hindi,normal,normal
+c12ee7774406,Hindi/Urdu in English letters,normal,normal
+6fa56eb749c8,English,hateful,normal
+9bdfe69b0562,Hindi/Urdu in English letters,hateful,normal
+09dffce2fd37,English,normal,normal
+cb4ff0f74933,Hindi/Urdu in English letters,normal,normal
+0257c6cf305a,Hindi/Urdu in English letters,hateful,normal
+803e0efd3584,English,normal,normal
+927977d13d0b,Hindi/Urdu in English letters,normal,normal
+f29b447eda2c,Hindi/Urdu in English letters,normal,normal
+48d21b6ff52b,Hindi,hateful,normal
+3ec7ee11e3ca,Hindi,normal,unsure
+fa341eacea91,English,normal,normal
+f1faab628572,Hindi,normal,normal
+aeb87388b8a1,Hindi,normal,normal
+748a8257b7f0,English,hateful,normal
+3bf9bcd937b4,Hindi,normal,normal
+130cd0996662,Hindi/Urdu in English letters,hateful,normal
+fe693d5bfc27,Hindi/Urdu in English letters,normal,normal
+8851c8c78fe1,Hindi/Urdu in English letters,normal,normal
+964813cf95ca,Hindi,normal,normal
+73d6898bea43,Hindi/Urdu in English letters,normal,hateful
+c8b6b858bb90,Hindi,normal,normal
+88812be3384d,Hindi/Urdu in English letters,normal,normal
+09998d33092b,English,normal,normal
+addc0669d38d,Hindi/Urdu in English letters,normal,normal
+b67c60e91ffa,English,normal,hateful
+37aeab687af3,English,hateful,hateful
+6c235a5aa834,Hindi/Urdu in English letters,normal,normal
+728b9702f90e,Hindi/Urdu in English letters,hateful,hateful
+4953ae8dd152,English,hateful,hateful
+cfc04163bffe,English,normal,hateful
+f466dca1a663,Hindi/Urdu in English letters,hateful,unsure
+1e2be7a3c040,English,normal,normal
+af96d24103bc,Hindi/Urdu in English letters,normal,normal
+14901712a71a,Hindi,normal,normal
+631dfc1564b1,Hindi,hateful,normal
+450d0f38552b,English,hateful,hateful
+87571ffcf235,Hindi/Urdu in English letters,normal,hateful
+38ab4d4cd63b,Hindi/Urdu in English letters,normal,normal
+1e4ae705d789,Hindi/Urdu in English letters,hateful,hateful
+a69a0c1580fd,Hindi,hateful,normal
+e6dfb2f859b7,Hindi/Urdu in English letters,hateful,unsure
+e003a30c4b16,Hindi,hateful,normal
+b8658a1f4c11,Hindi,hateful,normal
+ad59badb3838,English,normal,hateful
+efa604985211,Hindi,normal,normal
+5b16c792034b,English,normal,hateful
+5ad58fbe3c60,English,hateful,unsure
+a84fbbded0d5,Hindi,hateful,normal
+0c95d0787a5b,Hindi,hateful,normal
+42e496bc0d74,English,hateful,unsure
+237253c37af1,Hindi/Urdu in English letters,normal,normal
+5c81973da08d,Hindi,normal,normal
+18a986aeb7c6,Hindi,normal,normal
+3da535cbd605,Hindi,normal,normal
+63c1a20fa9ae,Hindi/Urdu in English letters,hateful,unsure
+36a745d8f0e2,Hindi,normal,hateful
+0335489c0bff,Hindi/Urdu in English letters,normal,hateful
+a2131c8b4217,English,normal,normal
+f13a7bc2ceb7,Hindi/Urdu in English letters,hateful,hateful
+acd73d1c0a0f,Hindi/Urdu in English letters,normal,hateful
+5d3f872ec644,Hindi,hateful,normal
+89dc58d803b2,Hindi,normal,hateful
+4b0ca8e242d7,Hindi,normal,normal
+43ba460a86f3,Hindi,hateful,hateful
+44859ccdf907,English,normal,normal
+febcef151b73,Hindi,normal,normal
+353dd6b23aa2,English,hateful,normal
+45d1ab935d0f,Hindi,hateful,hateful
+8c0f335f34ad,Hindi/Urdu in English letters,normal,normal
+40abeaa32896,Hindi/Urdu in English letters,hateful,normal
+707660eb713e,English,hateful,hateful
+2f61194867db,Hindi,normal,normal
+533b01b221b4,English,hateful,hateful
+b8c7be85edc8,Hindi/Urdu in English letters,normal,hateful
+e10da916d735,Hindi/Urdu in English letters,hateful,normal
+5d426795b95e,Hindi,hateful,normal
+20bbe548634f,Hindi,hateful,hateful
+3aeaa96f056d,Hindi/Urdu in English letters,hateful,hateful
+2fd37adf2e6b,Hindi,normal,normal
+8d5c522d7239,Hindi/Urdu in English letters,hateful,unsure
+52e0624bf7bb,Hindi,hateful,hateful
+93a9bfd71e2a,English,hateful,normal
+fae7ce93731f,English,hateful,unsure

@@ -40,3 +40,5 @@ Thumbs.db
 
 # Translation pilot outputs (reports are committed instead)
 ml/data/v3/translations_pilot*.parquet
+# Full review/test files hold text from other datasets; git keeps ml/data/v3/labels/ (restore_text)
+ml/data/v3/*.csv
