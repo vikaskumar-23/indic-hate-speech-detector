@@ -1,15 +1,13 @@
 import { Link } from 'react-router'
-import type { LanguageCode, Metrics } from '../api/types'
+import type { Metrics } from '../api/types'
 import { formatCount, formatScore } from '../lib/format'
+import { languageRows } from '../lib/languages'
 
 /** Test macro-F1 of the deployed model per language, shown next to the input so the
  * difference between languages is visible before anyone trusts a score. */
 export function LanguageScores({ metrics }: { metrics: Metrics }) {
-  const primary = metrics.models[metrics.primary_model]
-  if (!primary) return null
-  const rows = (Object.entries(metrics.languages) as [LanguageCode, string][])
-    .map(([code, name]) => ({ code, name, f1: primary.test.by_language[code].macro_f1 }))
-    .sort((a, b) => b.f1 - a.f1)
+  const rows = languageRows(metrics)
+  if (rows.length === 0) return null
 
   return (
     <aside aria-labelledby="language-scores" className="head-rule max-w-sm">
