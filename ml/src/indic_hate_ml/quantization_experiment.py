@@ -14,6 +14,7 @@ import json
 
 import numpy as np
 from onnxruntime.quantization import QuantType, quantize_dynamic
+from transformers import AutoTokenizer
 
 from indic_hate_ml.export_onnx import onnx_probs, quantize_weights, serving_tokenizer, session
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR
@@ -37,18 +38,25 @@ def run(run_name: str) -> dict:
     fp32 = work / "model_fp32.onnx"
     out_dir = work / "experiment"
     out_dir.mkdir(exist_ok=True)
-    tokenizer = serving_tokenizer(MODELS_DIR / run_name / "tokenizer.json", 0, "[PAD]")
-    texts = load_split("v2", "val").sample(SAMPLE, random_state=0)["text"].tolist()
+    hf_tok = AutoTokenizer.from_pretrained(MODELS_DIR / run_name)
+    tokenizer = serving_tokenizer(
+        MODELS_DIR / run_name / "tokenizer.json", hf_tok.pad_token_id, hf_tok.pad_token
+    )
+    metrics = json.loads((REPORTS_DIR / "metrics.json").read_text("utf-8"))
+    data = metrics["models"][run_name]["data_version"]
+    texts = load_split(data, "val").sample(SAMPLE, random_state=0)["text"].tolist()
     reference = onnx_probs(session(fp32), tokenizer, texts)
 
     candidates = {}
     for name, options in DYNAMIC.items():
         path = out_dir / f"{name}.onnx"
-        if not path.exists():
+        # Rebuild a candidate when the fp32 model it came from is newer (a retrain).
+        if not path.exists() or path.stat().st_mtime < fp32.stat().st_mtime:
             quantize_dynamic(fp32, path, weight_type=QuantType.QInt8, **options)
         candidates[name] = path
     candidates["weight_only_8bit"] = work / "model_int8_weight_only.onnx"
-    if not candidates["weight_only_8bit"].exists():
+    weight_only = candidates["weight_only_8bit"]
+    if not weight_only.exists() or weight_only.stat().st_mtime < fp32.stat().st_mtime:
         quantize_weights(fp32, candidates["weight_only_8bit"])
 
     results = {}

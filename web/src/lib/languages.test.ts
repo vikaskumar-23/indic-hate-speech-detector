@@ -29,7 +29,13 @@ describe('languageRows', () => {
     ])
   })
 
-  it('returns nothing when the report lacks the deployed model', () => {
+  it('skips a language that has no test slice instead of failing', () => {
+    const partial = structuredClone(metrics)
+    delete (partial.models['muril-v2'].test.by_language as Record<string, unknown>).hi
+    expect(languageRows(partial).map((r) => r.code)).toEqual(['mr', 'bn', 'en'])
+  })
+
+  it('returns nothing when the report lacks the primary model', () => {
     expect(languageRows({ ...metrics, models: {} })).toEqual([])
   })
 })

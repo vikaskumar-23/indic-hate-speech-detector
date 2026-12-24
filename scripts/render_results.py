@@ -108,13 +108,21 @@ def compression(parity: dict) -> str:
     delta = parity["int8_vs_pytorch"]
     by_lang = ", ".join(f"{k} {v:+.3f}" for k, v in delta["macro_f1_delta_by_language"].items())
     hw = parity["hardware"]
+    speedup = delta["batch_1_p95_speedup_x"]
+    speed = f"{speedup:.1f}x faster" if speedup >= 1 else f"{1 / speedup:.1f}x slower"
+    timing = parity.get("timing")
+    load = (
+        f"timed with other processes using {timing['cpu_load_before_pct']:.0f}% of the CPU"
+        if timing
+        else "timed on a laptop shared with other jobs, so latency is noisy"
+    )
     lines += [
         "",
         f"INT8 vs PyTorch: {delta['size_reduction_x']:.1f}x smaller, batch-1 p95 latency "
-        f"{delta['batch_1_p95_speedup_x']:.1f}x lower, macro-F1 change "
+        f"{speed}, macro-F1 change "
         f"{delta['macro_f1_delta']:+.3f} ({by_lang}); same decision on {agree:.2f}% of "
         f"{parity['test_rows']:,} test comments. CPU: {hw['cpu']}, {hw['threads']} threads, "
-        "on a laptop shared with other jobs, so latency is noisy.",
+        f"{load}.",
     ]
     return "\n".join(lines)
 

@@ -58,13 +58,17 @@ def wait_for_quiet(max_wait_minutes: int = 30) -> float:
 def run(run_name: str) -> None:
     parity_path = REPORTS_DIR / "parity.json"
     parity = json.loads(parity_path.read_text("utf-8"))
+    if parity["model"] != run_name:
+        raise SystemExit(f"parity.json describes {parity['model']}, not {run_name}; export first.")
+    metrics = json.loads((REPORTS_DIR / "metrics.json").read_text("utf-8"))
+    data = metrics["models"][run_name]["data_version"]
     work = ARTIFACTS_DIR / "onnx" / run_name
     model_dir = MODELS_DIR / run_name
     hf_tok = AutoTokenizer.from_pretrained(model_dir)
     tokenizer = serving_tokenizer(
         model_dir / "tokenizer.json", hf_tok.pad_token_id, hf_tok.pad_token
     )
-    texts = load_split("v2", "test")["text"].tolist()
+    texts = load_split(data, "test")["text"].tolist()
     rng = np.random.default_rng(0)
     single = [encode(tokenizer, [texts[i]]) for i in rng.choice(len(texts), 200, replace=False)]
     batched = [

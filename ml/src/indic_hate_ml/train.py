@@ -8,9 +8,11 @@ probabilities for ``evaluate.py``.
 """
 
 import argparse
+import json
 import math
 import shutil
 import time
+from pathlib import Path
 
 import mlflow
 import numpy as np
@@ -73,6 +75,23 @@ def split_probabilities(
     """
     probs = batched_probs(model, tokenizer, frame["text"].tolist(), batch_size=64, max_len=max_len)
     return frame[["id"]].assign(prob=probs)
+
+
+def resumable(checkpoint_dir: Path, run_args: dict) -> bool:
+    """True when a checkpoint from a run with the same arguments exists. A checkpoint from
+    different arguments would resume the old optimizer and schedule, so refuse it."""
+    args_file = checkpoint_dir / "run_args.json"
+    wanted = json.dumps(run_args, sort_keys=True, default=str)
+    if any(checkpoint_dir.glob("checkpoint-*/trainer_state.json")):
+        if args_file.exists() and args_file.read_text("utf-8") != wanted:
+            raise SystemExit(
+                f"{checkpoint_dir} holds a checkpoint from different arguments; "
+                "delete it to start over."
+            )
+        return True
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    args_file.write_text(wanted, "utf-8")
+    return False
 
 
 def check_against_trainer(recomputed: float, trainer_best: float, tolerance: float = 0.005) -> None:
@@ -158,7 +177,7 @@ def train(args: argparse.Namespace) -> None:
                 compute_metrics=compute_metrics,
             )
             started = time.monotonic()
-            resume = any(checkpoint_dir.glob("checkpoint-*/trainer_state.json"))
+            resume = resumable(checkpoint_dir, vars(args))
             trainer.train(resume_from_checkpoint=resume or None)
             train_seconds = time.monotonic() - started
             probs = {

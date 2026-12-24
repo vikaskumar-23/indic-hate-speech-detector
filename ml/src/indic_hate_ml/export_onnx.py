@@ -83,12 +83,14 @@ def quantize_weights(fp32_path: Path, out_path: Path) -> None:
     quantize_dynamic(
         fp32_path, gather_path, weight_type=QuantType.QInt8, op_types_to_quantize=["Gather"]
     )
-    quantizer = MatMulNBitsQuantizer(
-        onnx.load(str(gather_path)), bits=8, block_size=32, is_symmetric=True
-    )
-    quantizer.process()
-    quantizer.model.save_model_to_file(str(out_path), use_external_data_format=False)
-    gather_path.unlink()
+    try:
+        quantizer = MatMulNBitsQuantizer(
+            onnx.load(str(gather_path)), bits=8, block_size=32, is_symmetric=True
+        )
+        quantizer.process()
+        quantizer.model.save_model_to_file(str(out_path), use_external_data_format=False)
+    finally:
+        gather_path.unlink(missing_ok=True)
 
 
 def session(path: Path) -> ort.InferenceSession:

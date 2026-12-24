@@ -3,8 +3,9 @@ import type { Metrics } from '../api/types'
 import { formatCount, formatScore } from '../lib/format'
 import { languageRows } from '../lib/languages'
 
-/** Test macro-F1 of the deployed model per language, shown next to the input so the
- * difference between languages is visible before anyone trusts a score. */
+/** Test macro-F1 of the primary model per language, shown next to the input so the
+ * difference between languages is visible before anyone trusts a score. The served
+ * 8-bit copy scores within 0.003 of these (ml/reports/parity.json). */
 export function LanguageScores({ metrics }: { metrics: Metrics }) {
   const rows = languageRows(metrics)
   if (rows.length === 0) return null

@@ -15,7 +15,7 @@ import pytest
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
-from indic_hate_ml.train import check_against_trainer, split_probabilities  # noqa: E402
+from indic_hate_ml.train import check_against_trainer, resumable, split_probabilities  # noqa: E402
 
 WORDS = ["alpha", "beta", "gamma", "delta", "omega", "kappa", "sigma", "theta"]
 
@@ -69,3 +69,13 @@ def test_check_against_trainer_rejects_a_mismatch() -> None:
     check_against_trainer(recomputed=0.8833, trainer_best=0.8830)
     with pytest.raises(RuntimeError, match="does not match"):
         check_against_trainer(recomputed=0.3200, trainer_best=0.8833)
+
+
+def test_resume_only_from_a_checkpoint_made_with_the_same_arguments(tmp_path: Path) -> None:
+    args = {"lr": 2e-5, "epochs": 3}
+    assert resumable(tmp_path, args) is False  # nothing saved yet; remembers the arguments
+    (tmp_path / "checkpoint-10").mkdir()
+    (tmp_path / "checkpoint-10" / "trainer_state.json").write_text("{}")
+    assert resumable(tmp_path, args) is True
+    with pytest.raises(SystemExit, match="different arguments"):
+        resumable(tmp_path, {"lr": 5e-5, "epochs": 3})

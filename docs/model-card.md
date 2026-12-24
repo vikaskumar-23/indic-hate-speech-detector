@@ -90,7 +90,7 @@ Label review (an assisted first pass, still to be repeated by the author): 80 of
 | ONNX Runtime fp32 | 952 | 29.6 / 87.0 | 7623 / 9945 | 8 | 0.885 |
 | ONNX Runtime INT8 (deployed) | 250 | 227.2 / 303.1 | 8038 / 10359 | 8 | 0.886 |
 
-INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 0.3x lower, macro-F1 change +0.001 (bn +0.002, en +0.001, hi +0.000, mr +0.001); same decision on 98.31% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, on a laptop shared with other jobs, so latency is noisy.
+INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 3.3x slower, macro-F1 change +0.001 (bn +0.002, en +0.001, hi +0.000, mr +0.001); same decision on 98.31% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed on a laptop shared with other jobs, so latency is noisy.
 <!-- /results:compression -->
 
 ### Error analysis
