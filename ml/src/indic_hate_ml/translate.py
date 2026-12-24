@@ -29,11 +29,22 @@ OUT = ML_DIR / "data" / "v3" / "translations.parquet"
 BATCH = 48
 
 TRANSLATE = (
-    "Rewrite this English social-media comment the way an Indian person would type it casually "
-    "in Hinglish: Hindi words written in English letters, mixed with English where natural. Keep "
-    "the exact meaning and the same tone, including any insult, swearing or slur; do not soften "
-    "or censor anything. Give 3 different casual versions, one per line, nothing else.\n\n"
-    "Comment: {text}"
+    "Translate the English comment into casual Hinglish, the way young Indians type in YouTube "
+    "comments: Hindi grammar and mostly Hindi words, written in English letters, with a few "
+    "English words where people would really use them. Never leave the sentence in English. Keep "
+    "the meaning and the tone exactly: keep every insult, swear word and slur (use the common "
+    "Hindi equivalent), and do not add anything. Write 3 different versions, one per line, "
+    "nothing else.\n\n"
+    "Examples:\n"
+    "English: this song is so good, played it ten times\n"
+    "bhai ye gaana kitna mast hai, das baar sun liya\n"
+    "yaar ye song bahut accha hai, 10 baar play kar diya\n"
+    "kya gaana hai yaar, das baar suna\n\n"
+    "English: shut up you idiot, nobody asked you\n"
+    "chup kar bewakoof, tujhse kisi ne pucha kya\n"
+    "abe chup be idiot, kisi ne nahi pucha tujhse\n"
+    "chup ho ja gadhe, tera opinion kisi ko nahi chahiye\n\n"
+    "English: {text}\n"
 )
 JUDGE = (
     "English: {source}\nHinglish: {target}\n\nDoes the Hinglish keep the meaning of the English, "
@@ -168,7 +179,9 @@ def main() -> None:
             [g.sample(args.limit // 2, random_state=0) for _, g in english.groupby("label")]
         )
     tokenizer = AutoTokenizer.from_pretrained(MODEL, padding_side="left")
-    model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16, device_map="cuda")
+    model = AutoModelForCausalLM.from_pretrained(
+        MODEL, dtype=torch.bfloat16, device_map="cuda", use_kernels=False
+    )
 
     raw = generate(model, tokenizer, [TRANSLATE.format(text=t) for t in english["text"]], 200)
     rows = []
