@@ -175,8 +175,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request.app.state.scan_budget.spend(_client_id(request), body.max_comments)
         started = time.perf_counter()
         video = client.fetch(video_id, body.max_comments)
-        response = scan_response(video, classifier, round((time.perf_counter() - started) * 1000))
-        cache.put(key, response)
+        fetch_ms = round((time.perf_counter() - started) * 1000)
+        settings: Settings = request.app.state.settings
+        budget = settings.scan_time_budget_seconds - fetch_ms / 1000
+        response = scan_response(video, classifier, fetch_ms, budget, settings.scan_chunk_size)
+        if not response.stopped_early:  # a partial scan is not worth keeping
+            cache.put(key, response)
         logger.info(
             "scanned %s: %d comments, %d flagged, fetch %d ms, inference %d ms",
             video_id,

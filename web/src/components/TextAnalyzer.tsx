@@ -71,7 +71,7 @@ export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
         <button
           type="submit"
           disabled={!text.trim() || state.status === 'loading'}
-          className="rounded-lg bg-accent px-5 py-3 text-base font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent px-5 py-3 text-base font-semibold text-on-accent hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           Check comment
         </button>

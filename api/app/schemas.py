@@ -50,6 +50,9 @@ class YouTubeResponse(BaseModel):
     comments: list[Prediction]
     model_version: str
     threshold: float
+    stopped_early: bool = Field(
+        False, description="Scoring stopped at the time budget; only the first comments are here."
+    )
     cached: bool = False
 
 

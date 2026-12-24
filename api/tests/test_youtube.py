@@ -261,3 +261,27 @@ def test_daily_cap_counts_requested_comments_not_scans(settings: Settings) -> No
     assert second.json()["error"]["code"] == "QUOTA_EXCEEDED"
     assert "100" in second.json()["error"]["message"]  # says how many are left today
     assert third.status_code == 200
+
+
+def test_scan_stops_scoring_before_the_time_budget_runs_out(settings: Settings) -> None:
+    # A visitor must get an answer before the host's request time limit, never a timeout.
+    import time as clock
+
+    class Slow(StubClassifier):
+        def predict_proba(self, texts):
+            clock.sleep(0.05)
+            return super().predict_proba(texts)
+
+    settings.scan_time_budget_seconds = 0.12
+    settings.scan_chunk_size = 10
+    app = create_app(settings)
+    app.dependency_overrides[get_classifier] = Slow
+    texts = [f"comment {i}" for i in range(100)]
+    app.dependency_overrides[get_youtube] = lambda: youtube_client(
+        _paged_handler([comment_page(texts)], [])
+    )
+    with TestClient(app) as client:
+        body = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 100}).json()
+    assert body["stopped_early"] is True
+    assert 0 < body["summary"]["total"] < 100
+    assert len(body["comments"]) == body["summary"]["total"]

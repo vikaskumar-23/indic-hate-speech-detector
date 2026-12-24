@@ -37,7 +37,7 @@ from tokenizers import Tokenizer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from indic_hate_ml.inference import batched_probs
-from indic_hate_ml.metrics import binary_report, sliced_reports, tune_threshold
+from indic_hate_ml.metrics import THRESHOLD_RULE, binary_report, sliced_reports, tune_threshold
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR, SERVING_DIR
 from indic_hate_ml.predictions import load_split
 
@@ -306,6 +306,7 @@ def run(run_name: str) -> None:
         "generated_by": f"uv run python -m indic_hate_ml.export_onnx --run {run_name}",
         "model": run_name,
         "thresholds": {name: round(value, 6) for name, value in thresholds.items()},
+        "threshold_rule": THRESHOLD_RULE,
         "threshold_note": "PyTorch and ONNX fp32 use the threshold from metrics.json; INT8 uses "
         "its own, tuned on the validation split. Label agreement compares deployed decisions.",
         "test_rows": len(test),

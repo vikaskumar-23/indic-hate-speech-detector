@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { ThemeToggle } from './ThemeToggle'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-sm px-1 pb-1 border-b-2 transition-colors ${
@@ -19,14 +20,17 @@ export function Layout() {
           <Link to="/" className="stretch-wide text-xl font-bold tracking-tight">
             Indic Hate Speech Detector
           </Link>
-          <nav aria-label="Main" className="flex gap-6 text-lg font-medium">
-            <NavLink to="/" end className={navClass}>
-              Analyze
-            </NavLink>
-            <NavLink to="/model-card" className={navClass}>
-              Model card
-            </NavLink>
-          </nav>
+          <div className="flex items-end gap-4">
+            <nav aria-label="Main" className="flex gap-6 text-lg font-medium">
+              <NavLink to="/" end className={navClass}>
+                Analyze
+              </NavLink>
+              <NavLink to="/model-card" className={navClass}>
+                Model card
+              </NavLink>
+            </nav>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:py-14">

@@ -14,7 +14,7 @@ type State =
 
 export function YouTubeScanner() {
   const [url, setUrl] = useState('')
-  // A full 500-comment scan takes about a minute on a small CPU server, so start smaller.
+  // A 500-comment scan took 66 s on the live server (24 s for 100), so start smaller.
   const [maxComments, setMaxComments] = useState(100)
   const [state, setState] = useState<State>({ status: 'idle' })
 
@@ -63,7 +63,7 @@ export function YouTubeScanner() {
         <button
           type="submit"
           disabled={!url.trim() || state.status === 'loading'}
-          className="rounded-lg bg-accent px-5 py-3 text-base font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent px-5 py-3 text-base font-semibold text-on-accent hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           Scan comments
         </button>

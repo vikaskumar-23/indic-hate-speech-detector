@@ -62,9 +62,22 @@ def classify(texts: Sequence[str], classifier: Classifier) -> list[Prediction]:
     return results
 
 
-def scan_response(video: VideoComments, classifier: Classifier, fetch_ms: int) -> YouTubeResponse:
+def scan_response(
+    video: VideoComments,
+    classifier: Classifier,
+    fetch_ms: int,
+    time_budget_s: float = float("inf"),
+    chunk_size: int = 100,
+) -> YouTubeResponse:
+    """Score in chunks and stop at the time budget, answering with the comments scored so far."""
     started = time.perf_counter()
-    predictions = classify(video.comments, classifier)
+    predictions: list[Prediction] = []
+    comments = video.comments
+    for start in range(0, len(comments), chunk_size):
+        if time.perf_counter() - started > time_budget_s:
+            break
+        predictions += classify(comments[start : start + chunk_size], classifier)
+    stopped_early = len(predictions) < len(comments)
     inference_ms = round((time.perf_counter() - started) * 1000)
     hate_count = sum(p.label == "hate" for p in predictions)
     total = len(predictions)
@@ -85,4 +98,5 @@ def scan_response(video: VideoComments, classifier: Classifier, fetch_ms: int) -
         comments=predictions,
         model_version=classifier.version,
         threshold=classifier.threshold,
+        stopped_early=stopped_early,
     )

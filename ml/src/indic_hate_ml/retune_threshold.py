@@ -23,7 +23,7 @@ from indic_hate_ml.export_onnx import (
     serving_tokenizer,
     session,
 )
-from indic_hate_ml.metrics import TIE_TOLERANCE, tune_threshold
+from indic_hate_ml.metrics import THRESHOLD_RULE, tune_threshold
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR, SERVING_DIR
 from indic_hate_ml.predictions import load_split
 
@@ -66,10 +66,7 @@ def run(run_name: str) -> dict:
     for name, values in scores.items():
         parity["variants"][name].update(values)
     parity["thresholds"] = {name: round(value, 6) for name, value in thresholds.items()}
-    parity["threshold_rule"] = (
-        "best validation macro-F1; among cut-offs within "
-        f"{TIE_TOLERANCE} of the best, the highest (fewest normal comments flagged)"
-    )
+    parity["threshold_rule"] = THRESHOLD_RULE
     parity["agreement"] = agreement
     parity["int8_vs_pytorch"].update(int8_deltas(scores))
     parity["accuracy_updated_by"] = (

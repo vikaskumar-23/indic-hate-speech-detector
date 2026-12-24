@@ -2,7 +2,7 @@
   "generated_by": "uv run python -m indic_hate_ml.evaluate",
   "primary_model": "muril-v2",
   "label_definition": "1 = hateful or offensive (the union of the source datasets' hate, offensive, abusive and profane classes); 0 = neither.",
-  "threshold_rule": "One global threshold per model, chosen on the validation split to maximise hate-class F1.",
+  "threshold_rule": "One global threshold per model, chosen on the validation split: the best macro-F1, and among cut-offs within 0.002 of the best, the highest one (fewest normal comments flagged).",
   "languages": {
     "en": "English",
     "hi": "Hindi",

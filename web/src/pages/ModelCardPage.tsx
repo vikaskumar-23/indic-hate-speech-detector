@@ -322,7 +322,7 @@ const LIMITATIONS = [
   'Built to help human moderators decide what to review first, not to ban or hide content automatically.',
   'The label merges what different datasets call hate, offensive, abusive and profane, so it flags insults and swearing as well as attacks on groups.',
   'Accuracy differs by language, as the table above shows. Hindi and Marathi share a script, so the app reports the script it sees, not the language.',
-  'Sarcasm, reclaimed slurs, dialects and Hindi or Marathi typed in Latin letters are weak spots; little training data looks like them.',
+  'Hindi and Marathi typed in English letters are not learned yet: the training data has almost none, so ignore those scores. Sarcasm, reclaimed slurs and dialects are weak spots too.',
   'Labels come from public datasets with their own annotators and biases. Several are licensed for non-commercial use only.',
   'The published CNERG model predicts “abusive”, a different label, and may have seen some of the same public data in training, so its row is a reference point, not a fair contest.',
 ]

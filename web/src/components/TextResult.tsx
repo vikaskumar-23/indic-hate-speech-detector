@@ -17,7 +17,7 @@ function scriptNote(prediction: Prediction, metrics: Metrics | null): string {
     case 'Bengali':
       return f1('bn') ? `Test macro-F1 for Bengali is ${f1('bn')}.` : 'Bengali script.'
     case 'Latin':
-      return `Test macro-F1 for English is ${f1('en') ?? 'shown on the model card'}. Hindi or Marathi typed in Latin letters was rare in training, so treat those scores with care.`
+      return `Test macro-F1 for English is ${f1('en') ?? 'shown on the model card'}. The model has not learned Hindi or Marathi typed in English letters yet, so ignore its score for those.`
     case 'Other':
       return 'No Latin, Devanagari or Bengali letters were found, so this score is not reliable.'
   }

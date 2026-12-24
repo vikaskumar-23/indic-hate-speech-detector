@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from indic_hate_ml.metrics import binary_report, sliced_reports, tune_threshold
+from indic_hate_ml.metrics import THRESHOLD_RULE, binary_report, sliced_reports, tune_threshold
 from indic_hate_ml.paths import FIGURES_DIR, REPORTS_DIR
 from indic_hate_ml.predictions import available_runs, load_predictions, load_split
 from indic_hate_ml.prepare_data import near_duplicate_mask
@@ -24,9 +24,6 @@ from indic_hate_ml.prepare_data import near_duplicate_mask
 PRIMARY_RUN = "muril-v2"
 COMPARISON_VERSION = "v2"
 LANGUAGE_NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi", "bn": "Bengali"}
-THRESHOLD_RULE = (
-    "One global threshold per model, chosen on the validation split to maximise hate-class F1."
-)
 LABEL_DEFINITION = (
     "1 = hateful or offensive (the union of the source datasets' hate, offensive, abusive and "
     "profane classes); 0 = neither."

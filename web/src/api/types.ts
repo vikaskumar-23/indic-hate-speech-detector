@@ -36,6 +36,7 @@ export interface YouTubeResponse {
   comments: Prediction[]
   model_version: string
   threshold: number
+  stopped_early: boolean
   cached: boolean
 }
 

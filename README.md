@@ -137,8 +137,9 @@ Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
 - Built to help human moderators prioritise, not to ban or hide content automatically.
 - The label merges what different datasets call hate, offensive, abusive and profane.
 - Accuracy differs by language (see the table above).
-- Romanised Hindi/Marathi, sarcasm, reclaimed slurs and dialects are weak spots; the test set
-  barely contains romanised text, so that weakness is not measured.
+- Hindi and Marathi typed in English letters are not learned yet: the training data has almost
+  none (the word "hai" appears in none of its 12,346 Latin-script rows), so those scores are close
+  to arbitrary. Sarcasm, reclaimed slurs and dialects are also weak spots.
 - Labels inherit the source datasets' annotator choices; several datasets are licensed for
   non-commercial use only, so the model is too.
 

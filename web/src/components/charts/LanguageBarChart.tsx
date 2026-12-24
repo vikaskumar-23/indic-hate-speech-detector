@@ -12,7 +12,8 @@ import type { Metrics } from '../../api/types'
 import { modelName } from '../../lib/catalog'
 
 // The primary model gets the accent; the others are neutral greys (red and green mean labels).
-const GREYS = ['#5a5f6b', '#9aa0ab', '#c4c8cf']
+// CSS variables, so the chart follows the light or dark theme.
+const GREYS = ['var(--color-chart-2)', 'var(--color-chart-3)', 'var(--color-chart-4)']
 
 export function LanguageBarChart({ metrics }: { metrics: Metrics }) {
   const runs = metrics.comparison
@@ -32,7 +33,9 @@ export function LanguageBarChart({ metrics }: { metrics: Metrics }) {
   })
   const others = runs.filter((run) => run !== metrics.primary_model)
   const colour = (run: string) =>
-    run === metrics.primary_model ? '#2340a8' : GREYS[others.indexOf(run) % GREYS.length]
+    run === metrics.primary_model
+      ? 'var(--color-accent)'
+      : GREYS[others.indexOf(run) % GREYS.length]
 
   return (
     <div className="h-80 w-full" aria-hidden="true">
@@ -44,13 +47,34 @@ export function LanguageBarChart({ metrics }: { metrics: Metrics }) {
           // The table below carries the same numbers for screen readers, so the chart stays out of the tab order.
           accessibilityLayer={false}
         >
-          <CartesianGrid vertical={false} stroke="#e6e8ec" />
-          <XAxis dataKey="name" tickLine={false} axisLine={{ stroke: '#d9dbe0' }} />
-          <YAxis domain={[0.4, 1]} tickCount={7} tickLine={false} axisLine={false} width={40} />
-          <Tooltip cursor={{ fill: '#f0f1f4' }} />
+          <CartesianGrid vertical={false} stroke="var(--color-rule)" />
+          <XAxis
+            dataKey="name"
+            tickLine={false}
+            axisLine={{ stroke: 'var(--color-rule)' }}
+            tick={{ fill: 'var(--color-muted)' }}
+          />
+          <YAxis
+            domain={[0.4, 1]}
+            tickCount={7}
+            tickLine={false}
+            axisLine={false}
+            width={40}
+            tick={{ fill: 'var(--color-muted)' }}
+          />
+          <Tooltip
+            cursor={{ fill: 'var(--color-wash)' }}
+            contentStyle={{
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-rule)',
+              color: 'var(--color-ink)',
+            }}
+          />
           <Legend
             wrapperStyle={{ fontSize: 14 }}
-            formatter={(value: string) => <span style={{ color: '#1a1c23' }}>{value}</span>}
+            formatter={(value: string) => (
+              <span style={{ color: 'var(--color-ink)' }}>{value}</span>
+            )}
           />
           {runs.map((run) => (
             <Bar

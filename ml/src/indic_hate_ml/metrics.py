@@ -6,6 +6,12 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
 # Macro-F1 differences smaller than this are noise on an 11,000-row validation split.
 TIE_TOLERANCE = 0.002
+# The one published description of tune_threshold; every report copies this text.
+THRESHOLD_RULE = (
+    "One global threshold per model, chosen on the validation split: the best macro-F1, and "
+    f"among cut-offs within {TIE_TOLERANCE} of the best, the highest one (fewest normal "
+    "comments flagged)."
+)
 
 
 def tune_threshold(

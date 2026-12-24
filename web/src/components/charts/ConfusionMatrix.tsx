@@ -36,8 +36,10 @@ export function ConfusionMatrix({ report }: { report: BinaryReport }) {
                     key={j}
                     className="h-24 w-36 rounded-lg tabular-nums"
                     style={{
-                      background: `rgba(26, 28, 35, ${0.06 + share * 0.84})`,
-                      color: share > 0.45 ? '#ffffff' : '#1a1c23',
+                      // The ink colour at a strength that follows the share; text flips to the
+                      // paper colour on dark cells, in both themes.
+                      background: `color-mix(in srgb, var(--color-ink) ${Math.round(6 + share * 84)}%, transparent)`,
+                      color: share > 0.45 ? 'var(--color-paper)' : 'var(--color-ink)',
                     }}
                   >
                     <span className="block text-2xl font-semibold">{formatCount(count)}</span>

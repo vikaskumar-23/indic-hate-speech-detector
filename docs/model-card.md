@@ -110,9 +110,11 @@ length, with a few short excerpts per language.
   app's Model card page.
 - **Script is shown, not language.** Hindi and Marathi share Devanagari, and the app reports the
   script it sees.
-- **Romanised and code-mixed text is barely measured.** The test set contains only 32 Marathi
-  comments written in Latin letters and no Latin-letter Hindi, so performance on romanised
-  Hindi/Marathi is unknown and probably weaker.
+- **Hindi and Marathi typed in English letters are not learned.** Of 12,346 Latin-script rows in
+  the v2 training split, 48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none
+  of them. Scores on romanised Hindi are close to arbitrary (for example "mast hai re", a compliment,
+  scores 0.99), so ignore them. The test set has 9 Hindi and 32 Marathi rows in Latin letters, too few
+  to measure. Data version v3 is being built to fix this.
 - **Sarcasm, reclaimed slurs and dialect** are likely weak spots; the training labels rarely capture
   them.
 - **Annotator bias.** Labels come from public datasets with their own guidelines and annotators.

@@ -34,6 +34,12 @@ export function VideoSummary({ scan }: { scan: YouTubeResponse }) {
         </p>
       </div>
 
+      {scan.stopped_early && (
+        <p role="note" className="max-w-prose rounded-lg border border-rule bg-surface p-4">
+          Scoring stopped after the first {formatCount(summary.total)} comments to stay within the
+          server&rsquo;s time limit. Scan fewer comments to see a complete result.
+        </p>
+      )}
       {summary.total === 0 ? (
         <p className="text-lg">This video has no public comments to scan yet.</p>
       ) : (

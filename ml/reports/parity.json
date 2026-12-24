@@ -116,6 +116,6 @@
       "comments_per_second": 5.8
     }
   },
-  "threshold_rule": "best validation macro-F1; among cut-offs within 0.002 of the best, the highest (fewest normal comments flagged)",
+  "threshold_rule": "One global threshold per model, chosen on the validation split: the best macro-F1, and among cut-offs within 0.002 of the best, the highest one (fewest normal comments flagged).",
   "accuracy_updated_by": "uv run python -m indic_hate_ml.retune_threshold --run muril-v2"
 }
