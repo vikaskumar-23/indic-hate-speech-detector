@@ -52,6 +52,19 @@ html[data-theme='dark'] {
   --color-chart-4: #727782;
 }
 
+/* A new answer flashes its background once; the reduced-motion rule below removes it. */
+@keyframes fresh-answer {
+  from {
+    background-color: var(--color-accent-wash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.fresh-answer {
+  animation: fresh-answer 1.2s ease-out;
+}
+
 @utility stretch-wide {
   font-stretch: 122%;
 }

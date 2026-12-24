@@ -9,12 +9,21 @@ import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
 import { VideoScanner } from '../components/VideoScanner'
 import { formatCount, formatPercent, formatSeconds } from '../lib/format'
+import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
   items: Prediction[]
   threshold: number
   caption: string
   note?: string
+  checked?: string // the text box content a text result answers
+  id?: number
+}
+
+function announce(items: Prediction[]): string {
+  if (items.length === 1) return `New answer: ${ANSWER[items[0].label]}.`
+  const flagged = items.filter((item) => item.label === 'hate').length
+  return `New answers for ${items.length} comments: ${flagged} flagged for review.`
 }
 
 const LANGUAGES: [LanguageCode, string][] = [
@@ -89,6 +98,13 @@ function Explain({ threshold }: { threshold: number | null }) {
 export function AnalyzePage() {
   const [examples, setExamples] = useState<Shown | 'loading' | { error: unknown }>('loading')
   const [result, setResult] = useState<Shown | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [boxText, setBoxText] = useState('')
+  const [message, setMessage] = useState('')
+  const show = (next: Shown) => {
+    setResult({ ...next, id: (result?.id ?? 0) + 1 })
+    setMessage(announce(next.items))
+  }
 
   useEffect(() => {
     api.examples().then(
@@ -104,6 +120,9 @@ export function AnalyzePage() {
 
   const exampleShown = typeof examples === 'object' && 'items' in examples ? examples : null
   const shown = result ?? exampleShown
+  // A text answer is "previous" once the box no longer holds the text it answers.
+  const outdated =
+    result?.checked !== undefined && linesToCheck(boxText).lines.join('\n') !== result.checked
 
   return (
     <div className="space-y-8">
@@ -126,8 +145,9 @@ export function AnalyzePage() {
               label: 'Scan a video',
               panel: (
                 <VideoScanner
+                  onBusy={setBusy}
                   onResult={(scan) =>
-                    setResult({
+                    show({
                       items: scan.comments,
                       threshold: scan.threshold,
                       caption: scanCaption(scan),
@@ -144,10 +164,13 @@ export function AnalyzePage() {
               label: 'Check your own text',
               panel: (
                 <TextChecker
-                  onResult={(response) =>
-                    setResult({
+                  onBusy={setBusy}
+                  onTextChange={setBoxText}
+                  onResult={(response, checked) =>
+                    show({
                       items: response.results,
                       threshold: response.threshold,
+                      checked,
                       caption:
                         response.results.length === 1
                           ? 'Your comment, scored just now. Not stored anywhere.'
@@ -177,8 +200,23 @@ export function AnalyzePage() {
               {shown.note}
             </p>
           )}
+          <p className="sr-only" aria-live="polite">
+            {message}
+          </p>
+          {busy && shown && <Loading>Scoring… the answers below are from before.</Loading>}
           {shown && (
-            <ReviewQueue items={shown.items} threshold={shown.threshold} caption={shown.caption} />
+            <div key={shown.id ?? 0} className={shown.id ? 'fresh-answer rounded-xl' : ''}>
+              <ReviewQueue
+                items={shown.items}
+                threshold={shown.threshold}
+                busy={busy}
+                caption={
+                  outdated
+                    ? `Previous answer, for the text you checked before. Press Check to score what is in the box now.`
+                    : shown.caption
+                }
+              />
+            </div>
           )}
           {!shown && examples === 'loading' && <Loading>Scoring the example comments…</Loading>}
           {!shown && typeof examples === 'object' && 'error' in examples && (

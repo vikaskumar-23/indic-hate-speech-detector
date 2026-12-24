@@ -6,7 +6,15 @@ import { linesToCheck, MAX_LINES } from '../lib/queue'
 import { ErrorNotice, Loading } from './StatusMessages'
 
 /** One answer per line: type a comment, or paste several, one per line. */
-export function TextChecker({ onResult }: { onResult: (result: PredictResponse) => void }) {
+export function TextChecker({
+  onResult,
+  onBusy,
+  onTextChange,
+}: {
+  onResult: (result: PredictResponse, checked: string) => void
+  onBusy: (busy: boolean) => void
+  onTextChange: (text: string) => void
+}) {
   const [text, setText] = useState('')
   const [state, setState] = useState<'idle' | 'loading' | { error: unknown }>('idle')
   const elapsed = useElapsedSeconds(state === 'loading')
@@ -16,11 +24,14 @@ export function TextChecker({ onResult }: { onResult: (result: PredictResponse) 
     event.preventDefault()
     if (!lines.length || error) return
     setState('loading')
+    onBusy(true)
     try {
-      onResult(await api.predict(lines))
+      onResult(await api.predict(lines), lines.join('\n'))
       setState('idle')
     } catch (failure) {
       setState({ error: failure })
+    } finally {
+      onBusy(false)
     }
   }
 
@@ -33,7 +44,10 @@ export function TextChecker({ onResult }: { onResult: (result: PredictResponse) 
         </span>
         <textarea
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value)
+            onTextChange(event.target.value)
+          }}
           rows={4}
           placeholder={'tum log desh ke gaddar ho\nThis song got me through my exams'}
           className="mt-2 w-full resize-y rounded-lg border border-rule bg-surface px-4 py-3 text-lg placeholder:text-muted/70 focus:border-accent"

@@ -5,7 +5,13 @@ import { useElapsedSeconds } from '../lib/useElapsedSeconds'
 import { ErrorNotice, Loading } from './StatusMessages'
 
 /** Scans the top comments of a public video. Nothing is stored: the result lives in this tab. */
-export function VideoScanner({ onResult }: { onResult: (scan: YouTubeResponse) => void }) {
+export function VideoScanner({
+  onResult,
+  onBusy,
+}: {
+  onResult: (scan: YouTubeResponse) => void
+  onBusy: (busy: boolean) => void
+}) {
   const [url, setUrl] = useState('')
   // A 500-comment scan took 66 s on the live server (24 s for 100), so start smaller.
   const [maxComments, setMaxComments] = useState(100)
@@ -16,11 +22,14 @@ export function VideoScanner({ onResult }: { onResult: (scan: YouTubeResponse) =
     event.preventDefault()
     if (!url.trim()) return
     setState('loading')
+    onBusy(true)
     try {
       onResult(await api.scanYouTube(url.trim(), maxComments))
       setState('idle')
     } catch (error) {
       setState({ error })
+    } finally {
+      onBusy(false)
     }
   }
 

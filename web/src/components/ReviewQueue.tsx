@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Label, Prediction } from '../api/types'
 import { formatPercent } from '../lib/format'
-import { ANSWER, queueCounts, sortForReview } from '../lib/queue'
+import { activeFilter, ANSWER, queueCounts, sortForReview } from '../lib/queue'
 import { LabelPill } from './LabelPill'
 
 const SCRIPT_WORDS: Record<Prediction['script'], string> = {
@@ -42,18 +42,29 @@ export function ReviewQueue({
   items,
   threshold,
   caption,
+  busy = false,
 }: {
   items: Prediction[]
   threshold: number
   caption: string
+  busy?: boolean
 }) {
-  const [filter, setFilter] = useState<Label | 'all'>('all')
+  const [chosen, setChosen] = useState<{ items: Prediction[]; filter: Label | 'all' }>({
+    items,
+    filter: 'all',
+  })
+  const filter = activeFilter(chosen, items)
+  const setFilter = (value: Label | 'all') => setChosen({ items, filter: value })
   const counts = queueCounts(items)
   const answers = (['hate', 'not_hate', 'no_text'] as const).filter((l) => counts[l] > 0)
   const shown = sortForReview(items).filter((item) => filter === 'all' || item.label === filter)
 
   return (
-    <section aria-label="Results" className="space-y-4">
+    <section
+      aria-label="Results"
+      aria-busy={busy}
+      className={`space-y-4 transition-opacity ${busy ? 'opacity-50' : ''}`}
+    >
       <p className="text-sm text-muted">{caption}</p>
       <div className="flex flex-wrap gap-3" role="group" aria-label="Show only">
         {[...answers, 'all' as const].map((key) => (

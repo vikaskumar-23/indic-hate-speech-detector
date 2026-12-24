@@ -36,3 +36,11 @@ export function linesToCheck(text: string): { lines: string[]; error: string | n
   }
   return { lines, error: null }
 }
+
+/** A filter belongs to the result it was chosen on; a new result starts from all comments. */
+export function activeFilter(
+  chosen: { items: Prediction[]; filter: Label | 'all' },
+  items: Prediction[],
+): Label | 'all' {
+  return chosen.items === items ? chosen.filter : 'all'
+}

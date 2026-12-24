@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Prediction } from '../api/types'
-import { linesToCheck, queueCounts, sortForReview } from './queue'
+import { activeFilter, linesToCheck, queueCounts, sortForReview } from './queue'
 
 const p = (text: string, prob: number | null): Prediction => ({
   text,
@@ -40,5 +40,19 @@ describe('linesToCheck', () => {
 
   it('refuses a line longer than the API accepts', () => {
     expect(linesToCheck('x'.repeat(5001)).error).toMatch(/5,000 characters/)
+  })
+})
+
+describe('activeFilter', () => {
+  const first = [p('tu mast hai bhai', 0.9)]
+  const second = [p('This song got me through my exams', 0.01)]
+
+  it('keeps the chosen filter while the same result is shown', () => {
+    expect(activeFilter({ items: first, filter: 'hate' }, first)).toBe('hate')
+  })
+
+  it('starts from all comments when a new result arrives', () => {
+    // The live bug: a filter chosen on one result hid every comment of the next one.
+    expect(activeFilter({ items: first, filter: 'hate' }, second)).toBe('all')
   })
 })
