@@ -37,3 +37,6 @@ web/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Translation pilot outputs (reports are committed instead)
+ml/data/v3/translations_pilot*.parquet

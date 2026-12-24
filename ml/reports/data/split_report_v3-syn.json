@@ -1,0 +1,27 @@
+{
+  "arm": "v3-syn",
+  "train_rows": 146816,
+  "train_rows_by_source": {
+    "roman_urdu_toxic": 29634,
+    "macd": 26454,
+    "romim2021": 23741,
+    "mahahate_2class": 23524,
+    "hatexplain": 15391,
+    "mody2023_curated": 11964,
+    "romanised_copy": 10623,
+    "constraint2021": 4941,
+    "synthetic": 544
+  },
+  "effective_weight_by_source": {
+    "constraint2021": 4941.0,
+    "hatexplain": 15391.0,
+    "macd": 26454.0,
+    "mahahate_2class": 23524.0,
+    "mody2023_curated": 11964.0,
+    "roman_urdu_toxic": 29634.0,
+    "romanised_copy": 10623.0,
+    "romim2021": 23741.0,
+    "synthetic": 544.0
+  },
+  "validation_and_test": "identical to v3"
+}
