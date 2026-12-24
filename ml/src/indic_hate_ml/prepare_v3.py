@@ -141,6 +141,23 @@ def prepare(with_synthetic: str | None = None) -> dict:
     return report
 
 
+def synthetic_rows(answers_csv: str) -> pd.DataFrame:
+    """The synthetic rows as training rows (label rule in sources.load_synthetic)."""
+    df = load_synthetic(SYNTHETIC_CSV, ML_DIR.parent / answers_csv)
+    text = df["raw"].map(clean_text)
+    return pd.DataFrame(
+        {
+            "id": text.map(lambda t: hashlib.sha1(("syn:" + t).encode()).hexdigest()[:12]),
+            "text": text,
+            "label": df["label"],
+            "language": df["language"],
+            "source": "synthetic",
+            "script": text.map(detect_script),
+            "near_dup": False,
+        }
+    )
+
+
 def _with_weights(df: pd.DataFrame) -> pd.DataFrame:
     """Rows without a weight (everything but the copies) count once."""
     if "weight" not in df:
@@ -214,8 +231,14 @@ def build_arm(arm: str, extra_train: pd.DataFrame | None = None) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--with-synthetic", help="the review page's exported answers CSV")
-    parser.add_argument("--arm", choices=["v3-rom"], help="build a training-data arm on v3")
+    parser.add_argument(
+        "--arm", choices=["v3-rom", "v3-syn"], help="build a training-data arm on v3"
+    )
     args = parser.parse_args()
+    if args.arm == "v3-syn":
+        answers = args.with_synthetic or "ml/data/v3/review_answers_labels-1.csv"
+        print(json.dumps(build_arm("v3-syn", synthetic_rows(answers)), indent=1))
+        return
     if args.arm:
         print(json.dumps(build_arm(args.arm), indent=1))
         return

@@ -119,17 +119,22 @@ def load_hatexplain(raw_dir: Path) -> pd.DataFrame:
 
 
 def load_synthetic(synthetic_csv: Path, reviewed_csv: Path) -> pd.DataFrame:
-    """Synthetic rows with the author's labels (rule in docs/data-v3.md): unsure, skipped and
-    unreviewed rows are left out, as is seed s0005, which holds a reported mistake."""
+    """Synthetic rows (training only): the author's label where they gave one, the proposed
+    label otherwise; rows marked unsure or skip are left out, as is seed s0005, which holds a
+    reported mistake. The author spot-checked 60 of them and changed none."""
     synthetic = pd.read_csv(synthetic_csv)
-    answers = pd.read_csv(reviewed_csv)[["id", "reviewer_label"]]
-    df = synthetic.merge(answers, on="id")
-    df = df[df["reviewer_label"].isin(["hateful", "normal"]) & (df["seed_id"] != "s0005")]
+    answers = pd.read_csv(reviewed_csv, keep_default_na=False)[["id", "reviewer_label"]]
+    df = synthetic.merge(answers, on="id", how="left")
+    reviewed = df["reviewer_label"].fillna("").astype(str)
+    df = df[~reviewed.isin(["unsure", "skip"]) & (df["seed_id"] != "s0005")]
+    final = reviewed[df.index].where(
+        reviewed[df.index].isin(["hateful", "normal"]), df["proposed_label"]
+    )
     english = df["group"].str.startswith("english")
     return pd.DataFrame(
         {
             "raw": df["text"],
-            "label": (df["reviewer_label"] == "hateful").astype(int),
+            "label": (final == "hateful").astype(int),
             "language": english.map({True: "en", False: "rom"}),
             "source": "synthetic",
         }

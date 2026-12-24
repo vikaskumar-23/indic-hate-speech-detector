@@ -86,18 +86,22 @@ The v2 test split stays frozen and is still reported.
 
 ## When the author's label differs from the proposed one
 
-Written before any answer was seen:
-- **Test rows (the 504 in `everyday_test.csv`).** The author's answer is the evaluation label,
-  because the published labels follow each source's own definition, not ours. "Unsure" and
-  "Skip" rows are dropped from the set. The published label stays in its own column, and results
-  are reported against both, with the number of rows where they differ.
-- **Synthetic rows.** The author's answer is the training label. "Unsure" and "Skip" rows are not
-  used. The proposed label stays in its own column.
-- The review page shows the proposed label already selected, and the author changes only the
-  wrong ones (built by `ml/review/build_page.py`; the first page is `hate-labels-1`). So agreement
-  with the proposed labels is a check of how often they needed changing, not an independent second
-  opinion, and it is never reported as inter-annotator agreement. This matters most for the 504
-  test rows.
+The rule written before any answer was seen said the author's answer would be the evaluation label
+for the 504 test rows. **That rule changed after the answers were seen**, because the author
+spot-checked only the first 125 rows of the 1,062-row page (the rest were clicked through without
+being read, and that download is not used). With 65 of 504 test rows checked, the author's answer
+cannot be the test label, so:
+- **Test rows (504):** the published label is the evaluation label for every row. The 65 checked
+  rows are reported as a spot check: 62 kept, 1 changed (a Hindi template row, hateful to normal),
+  2 marked unsure (both romanised).
+- **Synthetic rows (558):** the author's label where they gave one (60 rows, none changed), the
+  proposed label otherwise; unsure rows and seed s0005 are left out. 0 of 60 wrong suggests a true
+  error rate under about 5%, not zero, and the 60 come from fewer seeds, so they are not independent.
+- The answers are in `ml/data/v3/review_answers_labels-1.csv` (937 rows blank = not checked).
+- The review page showed the proposed label already selected, and the author changed only the
+  wrong ones (built by `ml/review/build_page.py`). So agreement with the proposed labels is a check
+  of how often they needed changing, not an independent second opinion.
+- Everything published says "the author spot-checked 125 rows", nothing stronger.
 
 ## Rebuilding
 
