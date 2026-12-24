@@ -36,6 +36,40 @@ the real test of whether it worked.
 Duplicates: every new row is compared with every v2 row and every other new row after `match_key`
 normalisation. RUT shares 18 rows with v2 and 11 with RUHSOLD; those are removed from training.
 
+## Roman Urdu Toxic: label check and sampling (decided before training)
+
+A first-pass check of 200 random RUT rows of at most 40 words (100 per label, half of each with 1 to
+5 words) against our definition, not yet repeated by the author:
+- **Toxic rows (100):** 4 are clearly not hateful or offensive ("Ab is ki siasat khatam", "Toba meri
+  Ya Allah", "bakwas hai", "Intro bekaar hai bura mt maan na purani achi hai") and 6 more are
+  doubtful (fragments such as "Bonda", "chwl", "Mohammad Zain tere pen ki", and mild criticism).
+  "Toxic" covers profanity, sexual content, insults, slurs, threats and political abuse, and
+  sometimes plain negative criticism.
+- **Normal rows (100):** none clearly offensive; 3 borderline ("Apsay ksi ny pocha", a crude
+  question, "burger buchiyan"). 22 of them are transliterated news sentences and 5 are song lyrics.
+- **Error rate:** 4 of 200 (2%) clear; 13 of 200 (6.5%) counting doubtful and borderline rows.
+
+Sampling, decided by these reasons and not by any result:
+- Rows over 40 words are dropped: they are mostly transliterated news, not comments.
+- Rows marked as song lyrics ("--MALE--", "--FEMALE--") are dropped.
+- All toxic rows are kept and normal rows are sampled to twice the toxic count. RUT alone would add
+  71,816 rows to v2's 90,624 and is 18% toxic; this keeps the romanised group at about a third
+  hateful and Roman Urdu at about a fifth of v3's training split.
+
+## What v3 contains (`ml/reports/data/split_report_v3.json`)
+
+Training split 146,272 rows: v2 unchanged (90,624), Roman Urdu Toxic 29,634, HateXplain 15,391,
+romanised copies 10,623. The romanised group has 40,257 training rows, 8,284 of them 1 to 5 words.
+Validation has a romanised group of its own (3,637 Roman Urdu rows and 1,375 romanised copies) and
+1,939 more English rows. Romanised copies never enter a test split.
+
+## Selection number (written before training)
+
+One number chooses the model, the tuning settings and the best checkpoint: the plain average of
+macro-F1 over the validation groups English, Hindi, Marathi, Bengali and romanised
+(`metrics.SELECTION_RULE`), so a large group cannot hide a weak one. The threshold rule
+(decision 5) uses the same validation split.
+
 ## Frozen test sets (never trained or tuned on)
 
 Named for what they are, and always reported as three separate groups:
