@@ -1,8 +1,9 @@
 # Architecture
 
 The project has an offline half (data, training, evaluation, export; run on a laptop GPU) and an
-online half (one CPU container on a Hugging Face Space). They meet at two places: the model bundle on
-the Hugging Face Hub and the JSON reports committed to this repository.
+online half (the FastAPI app serving the API and the React build: one Vercel Python function when
+hosted, one Docker container locally). They meet at two places: the model bundle on the Hugging Face
+Hub and the JSON reports committed to this repository.
 
 ```mermaid
 flowchart TB
@@ -25,7 +26,7 @@ flowchart TB
   end
   HUB[("Hugging Face Hub<br/>model.onnx, tokenizer.json, model_meta.json")]
   EXP --> HUB
-  subgraph Online["Online: Hugging Face Docker Space (2 vCPU)"]
+  subgraph Online["Online: one Vercel Python function (or the Docker image locally)"]
     UI["React app<br/>Analyze, Model card"]
     API["FastAPI"]
     ORT["ONNX Runtime<br/>INT8 model"]
@@ -34,8 +35,8 @@ flowchart TB
     API --> ORT
     API --> YT
   end
-  HUB -->|Docker build| ORT
-  REP -->|copied into image| API
+  HUB -->|build step, pinned revision| ORT
+  REP -->|copied at build| API
   CI["GitHub Actions<br/>lint, tests, metric gate, Docker build"] -.checks.-> REP
 ```
 

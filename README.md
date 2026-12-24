@@ -91,7 +91,7 @@ flowchart LR
     X --> R
   end
   X --> H[("Hugging Face Hub<br/>model bundle")]
-  subgraph Space["Hugging Face Docker Space (CPU)"]
+  subgraph Host["Vercel function (CPU), or the Docker image locally"]
     UI["React app"] --> API["FastAPI"]
     API --> M["ONNX Runtime"]
     API --> YT["YouTube Data API"]
@@ -117,6 +117,9 @@ Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
 - **Script tags instead of language detection:** Hindi and Marathi share Devanagari.
 - **No hand-written word list** overriding the model.
 - **INT8 ONNX for serving**, with its own validation-tuned threshold and a parity report.
+- **Hosted on Vercel as one Python function** after free Hugging Face Docker Spaces became paid;
+  the bundle (Linux dependencies plus the 250 MB model) measures about 435 MB, under the 500 MB
+  limit, and scans are capped by comments per day to fit the free plan's CPU time.
 
 ## Limitations
 
@@ -154,7 +157,8 @@ ml/                    data pipeline, audit, training, evaluation, export, metri
   reports/             committed JSON reports and figures (the source of every number)
 api/                   FastAPI service (ONNX Runtime, YouTube client)
 web/                   React + Vite + TypeScript + Tailwind app
-deploy/, Dockerfile    Hugging Face Space image
+deploy/vercel/         hosted demo: the same app as one Vercel Python function
+deploy/, Dockerfile    Docker image for local runs (and the original Hugging Face Space setup)
 scripts/               deployment, results rendering, scan benchmark
 docs/                  architecture, decisions, development, API, model card
 ```
