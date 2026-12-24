@@ -11,9 +11,11 @@ they drift from the reports. The app's Model card page shows the same reports.
 - **Fine-tuning:** 3 epochs, learning rate 3e-5, effective batch 32, fp16, max length 128, token
   embedding matrix frozen (decision 8 in `docs/decisions.md`), best checkpoint by validation
   macro-F1, all runs logged to MLflow.
-- **Decision threshold:** one global threshold maximising hate-class F1 on the validation split.
-  The deployed INT8 model has its own threshold, tuned the same way on validation
-  (`ml/reports/parity.json`).
+- **Decision threshold:** one global threshold per model, chosen on the validation split: the best
+  macro-F1, and among cut-offs within 0.002 of it, the highest (fewest normal comments flagged). The
+  deployed 8-bit model has its own threshold, 0.575, chosen the same way (`ml/reports/parity.json`).
+  On test it flags 9.6% of normal comments (English 14.6%) and finds 86.6% of hateful or offensive
+  ones (English 78.0%).
 - **Serving:** ONNX export with 8-bit weight-only quantization (activations stay fp32), run with ONNX Runtime on CPU. Dynamic INT8 was tried first and rejected: it changed decisions and made scores depend on the batch (`ml/reports/quantization_experiment.json`).
 - **Licence of the weights:** CC BY-NC-SA 4.0 (several training sets are non-commercial and
   share-alike). Code: MIT.
@@ -57,10 +59,10 @@ protected groups" classifier.
 <!-- results:comparison -->
 | Model | Overall | English | Hindi | Marathi | Bengali | Hate P | Hate R |
 |---|---|---|---|---|---|---|---|
-| **MuRIL, fine-tuned (deployed)** | **0.885** | **0.821** | **0.879** | **0.907** | **0.894** | **0.855** | **0.901** |
-| XLM-R base, fine-tuned | 0.884 | 0.835 | 0.875 | 0.907 | 0.891 | 0.848 | 0.911 |
-| TF-IDF + logistic regression | 0.865 | 0.776 | 0.849 | 0.893 | 0.892 | 0.831 | 0.884 |
-| CNERG abusive-speech MuRIL, published (zero-shot) | 0.828 | 0.694 | 0.813 | 0.833 | 0.908 | 0.794 | 0.844 |
+| XLM-R base, fine-tuned | 0.889 | 0.825 | 0.877 | 0.911 | 0.908 | 0.890 | 0.866 |
+| **MuRIL, fine-tuned (deployed)** | **0.884** | **0.804** | **0.880** | **0.909** | **0.899** | **0.891** | **0.853** |
+| TF-IDF + logistic regression | 0.865 | 0.761 | 0.860 | 0.888 | 0.894 | 0.882 | 0.817 |
+| CNERG abusive-speech MuRIL, published (zero-shot) | 0.826 | 0.690 | 0.809 | 0.824 | 0.918 | 0.818 | 0.800 |
 
 Test macro-F1 on 11,281 held-out comments (English 1,514, Hindi 3,851, Marathi 2,960, Bengali 2,956). Hate P/R: hate-class precision and recall. Thresholds tuned on validation.
 <!-- /results:comparison -->
@@ -74,8 +76,8 @@ competitor.
 <!-- results:hindi -->
 | Model | Original Hindi data | Rebuilt Hindi data | Original data, own old test split |
 |---|---|---|---|
-| MuRIL | 0.600 | **0.879** | 0.545 |
-| TF-IDF + LR | 0.562 | **0.849** | 0.618 |
+| MuRIL | 0.483 | **0.880** | 0.601 |
+| TF-IDF + LR | 0.553 | **0.860** | 0.630 |
 
 Hindi test macro-F1 on the same 3,851 rebuilt Hindi test comments (official labels) for the first two columns. The last column is what the old setup would have reported on its own, mislabelled test split.
 Label review (an assisted first pass, still to be repeated by the author): 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
@@ -86,11 +88,11 @@ Label review (an assisted first pass, still to be repeated by the author): 80 of
 <!-- results:compression -->
 | Variant | Size (MB) | p50 / p95 ms, 1 comment | p50 / p95 ms, 64 comments | Comments/s | Test macro-F1 |
 |---|---|---|---|---|---|
-| PyTorch fp32 | 950 | 33.2 / 77.8 | 9722 / 11506 | 7 | 0.885 |
-| ONNX Runtime fp32 | 952 | 41.0 / 135.6 | 9719 / 15977 | 6 | 0.885 |
-| ONNX Runtime INT8 (deployed) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.884 |
+| PyTorch fp32 | 950 | 33.2 / 77.8 | 9722 / 11506 | 7 | 0.884 |
+| ONNX Runtime fp32 | 952 | 41.0 / 135.6 | 9719 / 15977 | 6 | 0.884 |
+| ONNX Runtime INT8 (deployed) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.886 |
 
-INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 1.8x slower, macro-F1 change -0.000 (bn +0.001, en +0.001, hi -0.003, mr +0.002); same decision on 98.46% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed with other processes using 11% of the CPU.
+INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 1.8x slower, macro-F1 change +0.002 (bn -0.000, en +0.013, hi +0.000, mr +0.000); same decision on 98.21% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed with other processes using 11% of the CPU.
 
 What the columns measure: *1 comment* is one comment at a time. *64 comments* are random batches, each padded to its longest comment (several times the typical length), so they show a worst case, not the app. The app sorts comments by length before batching.
 A real 500-comment scan with the API's own classifier on 1 thread took 43 CPU-seconds (11.6 comments/s) and peaked at 912 MB of memory (`ml/reports/scan_cost.json`).

@@ -56,12 +56,21 @@ from the committed reports in `ml/reports/`.
   left to the tokenizer. Both tokenizers were checked to round-trip Hindi, Marathi and Bengali text
   without losing vowel signs.
 
-## 5. Threshold: maximise hate-class F1 on validation, one global value
+## 5. Threshold: best validation macro-F1, ties to fewer false flags, one global value
 
 - **Context.** 0.5 is arbitrary for a model trained on a 1:1-ish but not balanced mix.
-- **Options.** Maximise hate F1; meet a recall target; per-language thresholds.
-- **Choice.** One threshold per model, chosen on its validation split to maximise hate-class F1, then
-  frozen for the test set and serving. Per-language thresholds were rejected because serving cannot
+- **Options.** Maximise hate F1; maximise macro-F1; meet a recall target; per-language thresholds.
+- **Choice.** One threshold per model, chosen on its validation split: the best macro-F1, and among
+  cut-offs within 0.002 of the best, the highest one (fewest normal comments flagged). It is then
+  frozen for the test set and serving.
+- **History.** The first rule maximised hate-class F1. It produced low cut-offs (0.28 for MuRIL,
+  0.375 for the served 8-bit model) that flagged about 12% of normal validation comments, and people
+  trying the demo saw ordinary Hinglish praise flagged. Macro-F1 weighs both classes, and the near-tie
+  preference picks the stricter end of a flat curve. For the served model the cut-off moved from
+  0.375 to 0.575 (`ml/reports/threshold_sensitivity.json`, `served_threshold_change`): normal comments
+  flagged on test fell from 12.4% to 9.6% (English 19.4% to 14.6%), hate recall fell from 0.896 to
+  0.866 (English 0.837 to 0.780, Hindi 0.898 to 0.872, Marathi 0.917 to 0.897, Bengali 0.906 to
+  0.876), and test macro-F1 went from 0.884 to 0.886. The test split was scored once at the new value. Per-language thresholds were rejected because serving cannot
   know the language: Hindi and Marathi share a script. The trade-off is that the threshold balances
   precision and recall over the whole mix, so a language with a different base rate (Bengali is 1:2)
   gets a less tailored cut-off. The test metrics at 0.5 are reported next to the tuned ones.
@@ -99,11 +108,11 @@ from the committed reports in `ml/reports/`.
   settings, TF-IDF + logistic regression, and the published CNERG abusive-speech model zero-shot.
 - **Rule.** The deployed ("primary") model is the one with the best **validation** macro-F1. Test
   scores are reported, never used to choose.
-- **Evidence** (`ml/reports/metrics.json`). Validation macro-F1: MuRIL 0.8825, XLM-R 0.8797, TF-IDF
-  0.8617, CNERG 0.8234. On test MuRIL and XLM-R are level (0.8847 vs 0.8844 at their tuned
-  thresholds; XLM-R 0.8896 vs MuRIL 0.8861 at 0.5). XLM-R is better on English (0.835 vs 0.821),
-  MuRIL slightly better on Hindi (0.879 vs 0.875) and Bengali (0.894 vs 0.891). Both beat TF-IDF by
-  about 2 points overall and 3 on Hindi.
+- **Evidence** (`ml/reports/metrics.json`, thresholds by the rule in decision 5). Validation
+  macro-F1: MuRIL 0.8826, XLM-R 0.8809, TF-IDF 0.8624, CNERG 0.8229. On test XLM-R is slightly ahead
+  (0.8886 vs 0.8839); a paired bootstrap of that 0.005 gap gives a 95% interval of -0.001 to 0.010,
+  so it is within noise. XLM-R is better on English (0.825 vs 0.804); Hindi (0.880 vs 0.877) and
+  Marathi (0.909 vs 0.911) are level. Both beat TF-IDF by about 2 points overall.
 - **Trade-off.** The two transformers are statistically indistinguishable here; MuRIL also needs
   fewer tokens for Indic text (median 21 vs 25), which makes inference slightly cheaper. With a
   single seed per model, a different seed could flip the order.
@@ -121,15 +130,16 @@ from the committed reports in `ml/reports/`.
   quantizes each row on the fly: about 7 times faster at batch 1 than the same weights with fp32
   arithmetic in that run, with the same agreement.
 - **Choice.** Weight-only 8-bit, `accuracy_level=4`. On the test set (`ml/reports/parity.json`): 250
-  MB (3.8 times smaller), macro-F1 0.8843 vs 0.8846, the same decision on 98.5% of comments. On a
+  MB (3.8 times smaller), macro-F1 0.8858 vs 0.8839 for PyTorch at their own thresholds, the same
+  decision on 98.2% of comments. On a
   quiet laptop it is about as fast as PyTorch per comment, not faster; the gain is size and an image
   without PyTorch.
-- **Threshold.** The 8-bit model gets its own threshold, tuned on validation by the same rule:
-  0.375 vs 0.281 for fp32. `ml/reports/threshold_sensitivity.json` shows why the two differ without
-  it mattering: validation hate-class F1 changes by at most 0.003 anywhere between 0.2 and 0.5 for
-  either model, and only about 1.7% of comments fall between the two thresholds. They are two points
-  on a flat curve, not a shift in probabilities (mean probability 0.446 vs 0.440). The serving
-  bundle's `model_meta.json` carries the 8-bit threshold.
+- **Threshold.** The 8-bit model gets its own threshold, tuned on validation by the same rule
+  (decision 5): 0.575 vs 0.593 for fp32. `ml/reports/threshold_sensitivity.json` shows the curves are
+  flat: validation hate-class F1 changes by at most about 0.005 anywhere between 0.2 and 0.6 for
+  either model, so small differences between the two cut-offs are noise, not a shift in
+  probabilities (mean probability 0.446 vs 0.440). The serving bundle's `model_meta.json` carries
+  the 8-bit threshold.
 
 ## 11. Model repo visibility on the Hub (open)
 

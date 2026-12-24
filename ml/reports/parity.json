@@ -2,9 +2,9 @@
   "generated_by": "uv run python -m indic_hate_ml.export_onnx --run muril-v2",
   "model": "muril-v2",
   "thresholds": {
-    "pytorch_fp32": 0.280814,
-    "onnx_fp32": 0.280814,
-    "onnx_int8": 0.375057
+    "pytorch_fp32": 0.593167,
+    "onnx_fp32": 0.593167,
+    "onnx_int8": 0.575058
   },
   "threshold_note": "PyTorch and ONNX fp32 use the threshold from metrics.json; INT8 uses its own, tuned on the validation split. Label agreement compares deployed decisions.",
   "test_rows": 11281,
@@ -22,12 +22,12 @@
         }
       },
       "comments_per_second": 7.1,
-      "test_macro_f1": 0.8845655028101713,
+      "test_macro_f1": 0.883947651645109,
       "test_macro_f1_by_language": {
-        "bn": 0.894465270535622,
-        "en": 0.820908252439686,
-        "hi": 0.879153543358896,
-        "mr": 0.9067556925184044
+        "bn": 0.898598133182551,
+        "en": 0.8038286643799037,
+        "hi": 0.8802636732298332,
+        "mr": 0.9086955806467534
       }
     },
     "onnx_fp32": {
@@ -43,12 +43,12 @@
         }
       },
       "comments_per_second": 6.4,
-      "test_macro_f1": 0.8845655028101713,
+      "test_macro_f1": 0.883947651645109,
       "test_macro_f1_by_language": {
-        "bn": 0.894465270535622,
-        "en": 0.820908252439686,
-        "hi": 0.879153543358896,
-        "mr": 0.9067556925184044
+        "bn": 0.898598133182551,
+        "en": 0.8038286643799037,
+        "hi": 0.8802636732298332,
+        "mr": 0.9086955806467534
       }
     },
     "onnx_int8": {
@@ -64,12 +64,12 @@
         }
       },
       "comments_per_second": 5.8,
-      "test_macro_f1": 0.8843144591020763,
+      "test_macro_f1": 0.885809649865325,
       "test_macro_f1_by_language": {
-        "bn": 0.8954620356505971,
-        "en": 0.8215635776332446,
-        "hi": 0.8763463055723748,
-        "mr": 0.9084454339191771
+        "bn": 0.8985905980096993,
+        "en": 0.8168932480536792,
+        "hi": 0.880536965253444,
+        "mr": 0.9087384113083979
       }
     }
   },
@@ -80,7 +80,7 @@
       "mean_abs_prob_diff": 1e-06
     },
     "onnx_int8_vs_pytorch": {
-      "label_agreement_pct": 98.458,
+      "label_agreement_pct": 98.209,
       "max_abs_prob_diff": 0.62196,
       "mean_abs_prob_diff": 0.016289
     }
@@ -88,12 +88,12 @@
   "int8_vs_pytorch": {
     "size_reduction_x": 3.8,
     "batch_1_p95_speedup_x": 0.56,
-    "macro_f1_delta": -0.0003,
+    "macro_f1_delta": 0.0019,
     "macro_f1_delta_by_language": {
-      "bn": 0.001,
-      "en": 0.0007,
-      "hi": -0.0028,
-      "mr": 0.0017
+      "bn": -0.0,
+      "en": 0.0131,
+      "hi": 0.0003,
+      "mr": 0.0
     }
   },
   "hardware": {
@@ -115,5 +115,7 @@
       "p50": 11114.45,
       "comments_per_second": 5.8
     }
-  }
+  },
+  "threshold_rule": "best validation macro-F1; among cut-offs within 0.002 of the best, the highest (fewest normal comments flagged)",
+  "accuracy_updated_by": "uv run python -m indic_hate_ml.retune_threshold --run muril-v2"
 }
