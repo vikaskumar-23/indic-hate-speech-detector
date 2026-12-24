@@ -4,19 +4,29 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
+# Macro-F1 differences smaller than this are noise on an 11,000-row validation split.
+TIE_TOLERANCE = 0.002
 
-def tune_threshold(y_true: np.ndarray, prob: np.ndarray) -> float:
-    """Return the probability cut-off that maximises hate-class F1 (predict hate
-    when ``prob >= threshold``). Ties go to the higher, stricter threshold."""
+
+def tune_threshold(
+    y_true: np.ndarray, prob: np.ndarray, tie_tolerance: float = TIE_TOLERANCE
+) -> float:
+    """The rule for every model's decision threshold (predict hate when ``prob >= threshold``):
+    the best macro-F1 on validation, and among cut-offs within ``tie_tolerance`` of the best,
+    the highest one, so fewer normal comments are flagged when it costs nothing measurable."""
     order = np.argsort(-prob, kind="stable")
     sorted_prob, sorted_y = prob[order], y_true[order]
+    n, n_hate = len(sorted_y), sorted_y.sum()
+    predicted_pos = np.arange(1, n + 1)
     true_pos = np.cumsum(sorted_y)
-    predicted_pos = np.arange(1, len(sorted_y) + 1)
-    f1 = 2 * true_pos / (predicted_pos + sorted_y.sum())
+    true_neg = (n - n_hate) - (predicted_pos - true_pos)
+    hate_f1 = 2 * true_pos / (predicted_pos + n_hate)
+    normal_f1 = 2 * true_neg / np.maximum((n - predicted_pos) + (n - n_hate), 1)
+    macro = (hate_f1 + normal_f1) / 2
     # A cut can only sit after the last of a run of equal probabilities.
-    is_cut = np.append(sorted_prob[1:] != sorted_prob[:-1], True)
-    best = np.flatnonzero(is_cut)[np.argmax(f1[is_cut])]
-    return float(sorted_prob[best])
+    cuts = np.flatnonzero(np.append(sorted_prob[1:] != sorted_prob[:-1], True))
+    near_best = cuts[macro[cuts] >= macro[cuts].max() - tie_tolerance]
+    return float(sorted_prob[near_best.min()])  # fewest predicted positives = highest cut
 
 
 def binary_report(y_true: np.ndarray, prob: np.ndarray, threshold: float) -> dict:

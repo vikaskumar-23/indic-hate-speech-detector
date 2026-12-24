@@ -156,6 +156,51 @@ def latency(run_batch: Callable[[Batch], object], batches: list[Batch]) -> dict:
     }
 
 
+def accuracy(
+    test: pd.DataFrame, probs: dict[str, np.ndarray], thresholds: dict[str, float]
+) -> tuple[dict, dict]:
+    """Test macro-F1 (overall and per language) of each variant at its own threshold, and how
+    often each variant's decision agrees with PyTorch's."""
+    variants = {}
+    for name, prob in probs.items():
+        cut = thresholds[name]
+        scored = test.assign(prob=prob)
+        variants[name] = {
+            "test_macro_f1": binary_report(test["label"].to_numpy(), prob, cut)["macro_f1"],
+            "test_macro_f1_by_language": {
+                lang: r["macro_f1"] for lang, r in sliced_reports(scored, cut, "language").items()
+            },
+        }
+    reference = probs["pytorch_fp32"] >= thresholds["pytorch_fp32"]
+    agreement = {
+        f"{name}_vs_pytorch": {
+            "label_agreement_pct": round(
+                100 * float(np.mean((probs[name] >= thresholds[name]) == reference)), 3
+            ),
+            "max_abs_prob_diff": round(
+                float(np.max(np.abs(probs[name] - probs["pytorch_fp32"]))), 5
+            ),
+            "mean_abs_prob_diff": round(
+                float(np.mean(np.abs(probs[name] - probs["pytorch_fp32"]))), 6
+            ),
+        }
+        for name in probs
+        if name != "pytorch_fp32"
+    }
+    return variants, agreement
+
+
+def int8_deltas(variants: dict) -> dict:
+    int8, base = variants["onnx_int8"], variants["pytorch_fp32"]
+    return {
+        "macro_f1_delta": round(int8["test_macro_f1"] - base["test_macro_f1"], 4),
+        "macro_f1_delta_by_language": {
+            lang: round(int8["test_macro_f1_by_language"][lang] - f1, 4)
+            for lang, f1 in base["test_macro_f1_by_language"].items()
+        },
+    }
+
+
 def file_mb(path: Path) -> float:
     return round(path.stat().st_size / 1e6, 1)
 
@@ -202,6 +247,7 @@ def run(run_name: str) -> None:
     # tuned on validation like every other model.
     val = load_split(data, "val")
     int8_val = onnx_probs(sessions["onnx_int8"], tok, val["text"].tolist())
+    pd.DataFrame({"id": val["id"], "prob": int8_val}).to_parquet(work / "int8_val_probs.parquet")
     thresholds = {
         "pytorch_fp32": threshold,
         "onnx_fp32": threshold,
@@ -238,12 +284,10 @@ def run(run_name: str) -> None:
         "onnx_fp32": file_mb(fp32_path),
         "onnx_int8": file_mb(int8_path),
     }
+    scores, agreement = accuracy(test, probs, thresholds)
     variants = {}
     for name, runner in runners.items():
         one, many = latency(runner, single), latency(runner, batched)
-        scored = test.assign(prob=probs[name])
-        cut = thresholds[name]
-        report = binary_report(test["label"].to_numpy(), probs[name], cut)
         variants[name] = {
             "size_mb": sizes[name],
             "latency_ms": {
@@ -251,25 +295,11 @@ def run(run_name: str) -> None:
                 "batch_64": {"p50": many["p50"], "p95": many["p95"]},
             },
             "comments_per_second": many["comments_per_second"],
-            "test_macro_f1": report["macro_f1"],
-            "test_macro_f1_by_language": {
-                lang: r["macro_f1"] for lang, r in sliced_reports(scored, cut, "language").items()
-            },
+            **scores[name],
         }
-        print(f"{name}: {sizes[name]} MB, batch-1 p50 {one['p50']} ms, F1 {report['macro_f1']:.4f}")
+        f1 = scores[name]["test_macro_f1"]
+        print(f"{name}: {sizes[name]} MB, batch-1 p50 {one['p50']} ms, F1 {f1:.4f}")
 
-    reference = probs["pytorch_fp32"]
-    agreement = {
-        f"{name}_vs_pytorch": {
-            "label_agreement_pct": round(
-                100 * float(np.mean((probs[name] >= thresholds[name]) == (reference >= threshold))),
-                3,
-            ),
-            "max_abs_prob_diff": round(float(np.max(np.abs(probs[name] - reference))), 5),
-            "mean_abs_prob_diff": round(float(np.mean(np.abs(probs[name] - reference))), 6),
-        }
-        for name in sessions
-    }
     int8 = variants["onnx_int8"]
     base = variants["pytorch_fp32"]
     parity = {
@@ -286,11 +316,7 @@ def run(run_name: str) -> None:
             "batch_1_p95_speedup_x": round(
                 base["latency_ms"]["batch_1"]["p95"] / int8["latency_ms"]["batch_1"]["p95"], 2
             ),
-            "macro_f1_delta": round(int8["test_macro_f1"] - base["test_macro_f1"], 4),
-            "macro_f1_delta_by_language": {
-                lang: round(int8["test_macro_f1_by_language"][lang] - f1, 4)
-                for lang, f1 in base["test_macro_f1_by_language"].items()
-            },
+            **int8_deltas(scores),
         },
         "hardware": {
             "cpu": cpu_name(),

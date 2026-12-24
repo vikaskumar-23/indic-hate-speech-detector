@@ -4,18 +4,30 @@ import pytest
 from indic_hate_ml.metrics import binary_report, sliced_reports, tune_threshold
 
 
-def test_tune_threshold_maximises_hate_f1() -> None:
-    y = np.array([0, 0, 0, 1, 1, 1])
-    p = np.array([0.1, 0.2, 0.35, 0.3, 0.8, 0.9])
-    # Predicting hate at >= 0.3 gives TP=3, FP=1 (F1 0.857); >= 0.8 gives TP=2 (F1 0.8).
-    assert tune_threshold(y, p) == pytest.approx(0.3)
+def _brute_force_macro_f1(y: np.ndarray, p: np.ndarray) -> dict[float, float]:
+    return {t: binary_report(y, p, t)["macro_f1"] for t in np.unique(p)}
 
 
-def test_tune_threshold_prefers_the_higher_threshold_on_ties() -> None:
-    y = np.array([1, 0, 0, 1])
-    p = np.array([0.9, 0.8, 0.7, 0.6])
-    # >= 0.9: P=1 R=0.5 F1=0.667; >= 0.6: P=0.5 R=1 F1=0.667 (tie, keep the stricter one).
-    assert tune_threshold(y, p) == pytest.approx(0.9)
+def test_tune_threshold_maximises_validation_macro_f1() -> None:
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 400)
+    p = np.clip(y * 0.3 + rng.random(400) * 0.7, 0, 1).round(3)
+    scores = _brute_force_macro_f1(y, p)
+    chosen = tune_threshold(y, p, tie_tolerance=0.0)
+    assert scores[chosen] == pytest.approx(max(scores.values()))
+
+
+def test_near_ties_go_to_the_higher_threshold() -> None:
+    # Fewer normal comments flagged is preferred when macro-F1 is within the tolerance.
+    rng = np.random.default_rng(1)
+    y = rng.integers(0, 2, 2000)
+    p = np.clip(y * 0.35 + rng.random(2000) * 0.65, 0, 1).round(4)
+    scores = _brute_force_macro_f1(y, p)
+    best = max(scores.values())
+    chosen = tune_threshold(y, p, tie_tolerance=0.002)
+    near = [t for t, f in scores.items() if f >= best - 0.002]
+    assert chosen == pytest.approx(max(near))
+    assert chosen >= tune_threshold(y, p, tie_tolerance=0.0)
 
 
 def test_binary_report_matches_hand_computed_values() -> None:
