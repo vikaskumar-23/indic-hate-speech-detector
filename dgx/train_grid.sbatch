@@ -24,6 +24,9 @@ cd "$SLURM_SUBMIT_DIR"
 export PATH="$HOME/.local/bin:$PATH"
 RUNS_FILE="$1"
 export HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
+# Models are downloaded once by dgx/setup.sh; runs never touch the network, because a stalled
+# download once held two GPUs idle for an hour.
+export HF_HUB_OFFLINE=1
 
 pending() {
   while read -r name args; do
