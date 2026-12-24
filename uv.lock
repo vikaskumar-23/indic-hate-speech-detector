@@ -826,6 +826,7 @@ train = [
     { name = "onnx" },
     { name = "onnxruntime" },
     { name = "onnxscript" },
+    { name = "psutil" },
     { name = "torch" },
     { name = "transformers" },
 ]
@@ -842,6 +843,7 @@ requires-dist = [
     { name = "onnxruntime", marker = "extra == 'train'", specifier = ">=1.20" },
     { name = "onnxscript", marker = "extra == 'train'", specifier = ">=0.1" },
     { name = "pandas", specifier = ">=2.2" },
+    { name = "psutil", marker = "extra == 'train'", specifier = ">=5.9" },
     { name = "pyarrow", specifier = ">=18" },
     { name = "scikit-learn", specifier = ">=1.6" },
     { name = "torch", marker = "extra == 'train'", specifier = ">=2.9", index = "https://download.pytorch.org/whl/cu130" },
