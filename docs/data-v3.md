@@ -81,6 +81,10 @@ meaning check by a second model). Written before the candidates' results:
   or garble the meaning.
 First candidate, Qwen3-8B: 54 of 554 phrasings kept; 13.9% for normal rows, 5.7% for hateful rows
 (0.41 times), and the reading showed softened slurs and invented insults. Not viable.
+Second candidate, NLLB-200 1.3B (to Devanagari, then our romaniser): 103 of 600 kept; 19.7% for
+normal rows, 14.7% for hateful rows (0.75 times, below the 0.8 line). It kept insults and slurs much
+better, but the Hindi is formal rather than casual, and the meaning check (Qwen3-8B) also dropped
+correct translations. Not viable by the rule.
 
 ## Frozen test sets (never trained or tuned on)
 
