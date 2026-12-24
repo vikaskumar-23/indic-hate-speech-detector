@@ -84,8 +84,9 @@ export function CommentTable({ comments }: { comments: Prediction[] }) {
           onChange={(label) => update({ label })}
           options={[
             { value: 'all', label: 'All labels' },
-            { value: 'hate', label: 'Hate' },
-            { value: 'not_hate', label: 'Not hate' },
+            { value: 'hate', label: 'Hateful or offensive' },
+            { value: 'not_hate', label: 'Not flagged' },
+            { value: 'no_text', label: 'Nothing to check' },
           ]}
         />
         <Select<Script | 'all'>
@@ -134,7 +135,7 @@ export function CommentTable({ comments }: { comments: Prediction[] }) {
                   Label
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">
-                  Confidence
+                  Hate score
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Script
@@ -154,7 +155,9 @@ export function CommentTable({ comments }: { comments: Prediction[] }) {
                     <LabelPill label={comment.label} />
                   </td>
                   <td className="stretch-condensed px-4 py-3 text-right tabular-nums">
-                    {formatPercent(comment.confidence, 0)}
+                    {comment.hate_probability === null
+                      ? '–'
+                      : formatPercent(comment.hate_probability, 0)}
                   </td>
                   <td className="stretch-condensed px-4 py-3 text-muted">{comment.script}</td>
                 </tr>

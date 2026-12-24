@@ -16,7 +16,13 @@ export function selectComments(comments: Prediction[], query: CommentQuery): Pre
   )
   if (query.sort === 'original') return kept
   const direction = query.sort === 'score-desc' ? -1 : 1
-  return kept.toSorted((a, b) => direction * (a.hate_probability - b.hate_probability))
+  // Comments with nothing to check have no score and always go last.
+  return kept.toSorted((a, b) => {
+    if (a.hate_probability === null || b.hate_probability === null) {
+      return Number(a.hate_probability === null) - Number(b.hate_probability === null)
+    }
+    return direction * (a.hate_probability - b.hate_probability)
+  })
 }
 
 export function paginate<T>(items: T[], page: number, pageSize: number) {

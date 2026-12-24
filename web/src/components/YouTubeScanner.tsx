@@ -72,7 +72,7 @@ export function YouTubeScanner() {
         {state.status === 'idle' && (
           <p className="max-w-prose text-muted">
             Paste a link to a public video. The top comments by relevance are fetched from YouTube
-            and each one gets a label, a confidence and its script.
+            and each one gets a hate score, a label and its script.
           </p>
         )}
         {state.status === 'loading' && (

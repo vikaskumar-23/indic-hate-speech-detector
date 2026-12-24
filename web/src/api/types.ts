@@ -1,14 +1,15 @@
 // Mirrors api/app/schemas.py and the committed reports in ml/reports/.
 
-export type Label = 'hate' | 'not_hate'
+/** 'hate' means hateful or offensive; 'no_text' means there was nothing to judge. */
+export type Label = 'hate' | 'not_hate' | 'no_text'
 export type Script = 'Latin' | 'Devanagari' | 'Bengali' | 'Other'
 export type LanguageCode = 'en' | 'hi' | 'mr' | 'bn'
 
 export interface Prediction {
   text: string
   label: Label
-  confidence: number
-  hate_probability: number
+  confidence: number | null
+  hate_probability: number | null
   script: Script
 }
 
@@ -20,6 +21,7 @@ export interface PredictResponse {
 
 export interface ScanSummary {
   total: number
+  no_text_count: number
   hate_count: number
   hate_pct: number
   by_script: Partial<Record<Script, number>>

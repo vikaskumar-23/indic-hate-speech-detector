@@ -2,7 +2,7 @@ import re
 import unicodedata
 
 import pytest
-from indic_text import clean_text, match_key
+from indic_text import clean_text, has_letters, match_key
 
 HINDI = "नमस्ते दुनिया, आप कैसे हैं?"
 MARATHI = "तू कोण आहेस? मला माहित नाही."
@@ -74,3 +74,15 @@ def test_match_key_matches_digit_stripped_copy_of_a_post() -> None:
 
 def test_invisible_characters_cannot_hide_links_or_mentions() -> None:
     assert clean_text("@\u200buser h\u200bttps://x.co/a नमस्ते") == "नमस्ते"
+
+
+@pytest.mark.parametrize("text", ["hi", "tum pagal ho", HINDI, MARATHI, BENGALI, "ok 👍"])
+def test_has_letters_finds_words_in_every_script(text: str) -> None:
+    assert has_letters(clean_text(text))
+
+
+@pytest.mark.parametrize(
+    "text", ["", "   ", "😂😂😂", "12345 !!!", "https://example.com/hate", "@someone", "❤️🔥 100%"]
+)
+def test_has_letters_is_false_when_nothing_is_left_to_judge(text: str) -> None:
+    assert not has_letters(clean_text(text))

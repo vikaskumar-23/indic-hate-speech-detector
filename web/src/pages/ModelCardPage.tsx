@@ -271,7 +271,7 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
                 Language
               </th>
               <th scope="col" className={headCell}>
-                Counted as hate
+                Counted as hateful or offensive
               </th>
               <th scope="col" className={headCell}>
                 Licence
@@ -383,6 +383,11 @@ export function ModelCardPage() {
   return (
     <article className="space-y-8">
       <h1 className="stretch-wide text-4xl font-semibold sm:text-5xl">Model card</h1>
+      <p className="max-w-prose text-lg">
+        I wanted to scan a YouTube video&rsquo;s comments for hate in English, Hindi, Marathi and
+        Bengali. I didn&rsquo;t find a ready tool that did all four, so I built one. It flags
+        comments that are hateful or offensive for a person to review; it does not remove anything.
+      </p>
       {state.status === 'loading' && <Loading>Loading the evaluation report…</Loading>}
       {state.status === 'error' && <ErrorNotice error={state.error} />}
       {state.status === 'ready' && <Card card={state.data} />}

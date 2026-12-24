@@ -3,15 +3,18 @@ from typing import Annotated, Literal
 from indic_text import Script
 from pydantic import BaseModel, Field, StringConstraints
 
-Label = Literal["hate", "not_hate"]
+# "hate" means hateful OR offensive (the training label); "no_text" means nothing to judge.
+Label = Literal["hate", "not_hate", "no_text"]
 CommentText = Annotated[str, StringConstraints(max_length=5000)]
 
 
 class Prediction(BaseModel):
     text: str
     label: Label
-    confidence: float = Field(description="Probability of the predicted label.")
-    hate_probability: float
+    confidence: float | None = Field(
+        description="Probability of the predicted label; null when there was nothing to judge."
+    )
+    hate_probability: float | None
     script: Script
 
 
@@ -32,8 +35,9 @@ class YouTubeRequest(BaseModel):
 
 class ScanSummary(BaseModel):
     total: int
+    no_text_count: int = Field(0, description="Comments with no letters (emoji, links, digits).")
     hate_count: int
-    hate_pct: float
+    hate_pct: float = Field(description="Share of the scored comments (total - no_text_count).")
     by_script: dict[Script, int]
     fetch_ms: int
     inference_ms: int

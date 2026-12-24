@@ -41,8 +41,10 @@ export function VideoSummary({ scan }: { scan: YouTubeResponse }) {
           <div>
             <p className="text-5xl font-semibold tabular-nums">{summary.hate_pct.toFixed(1)}%</p>
             <p className="mt-1 text-muted">
-              flagged as hate: {formatCount(summary.hate_count)} of {formatCount(summary.total)}{' '}
-              comments
+              flagged as hateful or offensive: {formatCount(summary.hate_count)} of{' '}
+              {formatCount(summary.total - summary.no_text_count)} scored comments
+              {summary.no_text_count > 0 &&
+                ` (${formatCount(summary.no_text_count)} had no text to check, such as only emoji or links)`}
             </p>
             <div className="mt-3 h-2 rounded-full bg-wash" aria-hidden="true">
               <div

@@ -54,3 +54,10 @@ def match_key(text: str) -> str:
         elif category != "Cf":
             chars.append(" ")
     return _WHITESPACE.sub(" ", "".join(chars)).strip()
+
+
+def has_letters(text: str) -> bool:
+    """True if the text has at least one letter in any script. Text that is only emoji,
+    digits, punctuation or (after `clean_text`) links and mentions gives a model nothing to
+    judge, so it should not be scored."""
+    return any(unicodedata.category(ch).startswith("L") for ch in text)

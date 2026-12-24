@@ -1,18 +1,25 @@
 # Indic Hate Speech Detector
 
+I wanted to scan a YouTube video's comments for hate in English, Hindi, Marathi and Bengali. I
+didn't find a ready tool that did all four, so I built one.
+
 A hate and offensive speech classifier for **English, Hindi, Marathi and Bengali**, fine-tuned from
 Google's MuRIL. It is compared against three baselines, measured separately for every language,
 compressed to INT8 ONNX for CPU serving, and deployed as a web app that scores single comments or
 scans the comments of a YouTube video.
 
 <!-- links -->
+**Live demo:** <https://indic-hate-speech-detector.vercel.app> ·
+**Model:** [vbpanda/indic-hate-speech-muril-onnx](https://huggingface.co/vbpanda/indic-hate-speech-muril-onnx)
 
 ![Analyze page with a scanned YouTube video](docs/images/analyze-youtube.png)
 
 ## What it does
 
-- **Text check:** paste a comment and get a label, a hate score with the decision threshold marked,
-  and the script it is written in (Latin, Devanagari or Bengali).
+- **Text check:** paste a comment and get a label ("Hateful or offensive" or "Not flagged"), a hate
+  score with the decision threshold marked, and the script it is written in (Latin, Devanagari or
+  Bengali). Text with no letters (only emoji, numbers, punctuation or links) is not scored and is
+  shown as "Nothing to check".
 - **YouTube scan:** paste a video link; up to 500 top comments are fetched with the YouTube Data API
   and scored, with a summary (share flagged, comments by script) and a table you can filter by label
   and script and sort by score.

@@ -44,9 +44,16 @@ export function TextResult({
         </p>
       </div>
       <div className="space-y-4">
-        <ScoreBar probability={prediction.hate_probability} threshold={threshold} />
+        {prediction.hate_probability === null ? (
+          <p className="max-w-prose">
+            There are no letters to judge, only emoji, numbers, punctuation or links, so the model
+            did not score this text.
+          </p>
+        ) : (
+          <ScoreBar probability={prediction.hate_probability} threshold={threshold} />
+        )}
         <p className="max-w-prose text-sm text-muted">
-          {scriptNote(prediction, metrics)}{' '}
+          {prediction.hate_probability !== null && scriptNote(prediction, metrics)}{' '}
           <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
             See the model card
           </Link>

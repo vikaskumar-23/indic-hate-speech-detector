@@ -35,6 +35,21 @@ describe('selectComments', () => {
     expect(out.map((c) => c.text)).toEqual(['c'])
   })
 
+  it('puts comments with nothing to check last in either score order', () => {
+    const empty: Prediction = {
+      text: '😂',
+      label: 'no_text',
+      confidence: null,
+      hate_probability: null,
+      script: 'Other',
+    }
+    const mixed = [empty, ...comments]
+    const desc = selectComments(mixed, { label: 'all', script: 'all', sort: 'score-desc' })
+    expect(desc.map((c) => c.text)).toEqual(['b', 'c', 'a', 'd', '😂'])
+    const asc = selectComments(mixed, { label: 'all', script: 'all', sort: 'score-asc' })
+    expect(asc.map((c) => c.text)).toEqual(['d', 'a', 'c', 'b', '😂'])
+  })
+
   it('does not mutate the input', () => {
     selectComments(comments, { label: 'all', script: 'all', sort: 'score-desc' })
     expect(comments.map((c) => c.text)).toEqual(['a', 'b', 'c', 'd'])

@@ -1,6 +1,9 @@
 from collections.abc import Callable
 
+from app.main import create_app, get_classifier
 from fastapi.testclient import TestClient
+
+from tests.support import StubClassifier
 
 
 def test_health_reports_missing_model(make_client: Callable[..., TestClient]) -> None:
@@ -40,6 +43,24 @@ def test_predict_accepts_empty_emoji_only_and_very_long_text(
     assert response.status_code == 200
     scripts = [r["script"] for r in response.json()["results"]]
     assert scripts == ["Other", "Other", "Latin"]
+
+
+def test_text_with_nothing_to_judge_is_not_scored(settings) -> None:
+    seen: list[str] = []
+
+    class Spy(StubClassifier):
+        def predict_proba(self, texts):
+            seen.extend(texts)
+            return super().predict_proba(texts)
+
+    app = create_app(settings)
+    app.dependency_overrides[get_classifier] = Spy
+    texts = ["", "   ", "😂😂😂", "12345 !!", "https://example.com/hate", "@someone", "hate"]
+    with TestClient(app) as client:
+        results = client.post("/api/predict", json={"texts": texts}).json()["results"]
+    assert [r["label"] for r in results] == ["no_text"] * 6 + ["hate"]
+    assert all(r["hate_probability"] is None and r["confidence"] is None for r in results[:6])
+    assert seen == ["hate"]  # the model only sees text it can judge
 
 
 def test_predict_rejects_more_than_100_texts(make_client: Callable[..., TestClient]) -> None:

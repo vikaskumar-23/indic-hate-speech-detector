@@ -149,6 +149,18 @@ def test_scan_endpoint_builds_summary(make_client: Callable[..., TestClient]) ->
     assert [c["label"] for c in body["comments"]][:2] == ["hate", "not_hate"]
 
 
+def test_scan_skips_comments_with_nothing_to_judge(make_client: Callable[..., TestClient]) -> None:
+    texts = ["I hate this", "great video", "😂😂", "https://example.com/hate"]
+    client = make_client(_paged_handler([comment_page(texts)], []))
+    body = client.post("/api/youtube", json={"url": VIDEO}).json()
+    summary = body["summary"]
+    assert summary["total"] == 4
+    assert summary["no_text_count"] == 2
+    assert summary["hate_count"] == 1
+    assert summary["hate_pct"] == 50.0  # share of the comments that were scored
+    assert [c["label"] for c in body["comments"]] == ["hate", "not_hate", "no_text", "no_text"]
+
+
 def test_scan_of_a_video_without_comments(make_client: Callable[..., TestClient]) -> None:
     client = make_client(_paged_handler([comment_page([])], []))
     body = client.post("/api/youtube", json={"url": VIDEO}).json()
