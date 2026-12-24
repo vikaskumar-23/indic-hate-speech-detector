@@ -16,15 +16,24 @@ the source row's id and label; the report counts drops per label.
 
 import argparse
 import json
+import random
 import re
 
 import pandas as pd
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoModelForSeq2SeqLM, AutoTokenizer
 
 from indic_hate_ml.paths import ML_DIR, PROCESSED_DIR, REPORTS_DIR
+from indic_hate_ml.romanise import romanise
 
-MODEL = "Qwen/Qwen3-8B"  # Apache-2.0
+# Chat models write casual Hinglish themselves; NLLB (CC BY-NC 4.0, like our model) translates to
+# Devanagari Hindi, which our romaniser then spells three ways. The chat model also judges meaning.
+ENGINES = {
+    "qwen8b": "Qwen/Qwen3-8B",
+    "qwen32b": "Qwen/Qwen3-32B",
+    "nllb": "facebook/nllb-200-distilled-1.3B",
+}
+JUDGE_MODEL = "Qwen/Qwen3-8B"  # Apache-2.0
 OUT = ML_DIR / "data" / "v3" / "translations.parquet"
 BATCH = 48
 
@@ -151,6 +160,38 @@ def generate(model, tokenizer, prompts: list[str], max_new_tokens: int) -> list[
     return out
 
 
+def load_chat(name: str):
+    tokenizer = AutoTokenizer.from_pretrained(name, padding_side="left")
+    model = AutoModelForCausalLM.from_pretrained(
+        name, dtype=torch.bfloat16, device_map="cuda", use_kernels=False
+    )
+    return tokenizer, model
+
+
+@torch.inference_mode()
+def nllb_phrasings(texts: list[str]) -> list[list[str]]:
+    """English -> Devanagari Hindi with NLLB, then three romanised spellings of it."""
+    name = ENGINES["nllb"]
+    tokenizer = AutoTokenizer.from_pretrained(name, src_lang="eng_Latn")
+    model = AutoModelForSeq2SeqLM.from_pretrained(name, dtype=torch.bfloat16).to("cuda")
+    target = tokenizer.convert_tokens_to_ids("hin_Deva")
+    hindi = []
+    for start in range(0, len(texts), BATCH):
+        enc = tokenizer(
+            texts[start : start + BATCH],
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+            max_length=200,
+        ).to("cuda")
+        ids = model.generate(**enc, forced_bos_token_id=target, num_beams=4, max_new_tokens=200)
+        hindi += tokenizer.batch_decode(ids, skip_special_tokens=True)
+    del model
+    torch.cuda.empty_cache()
+    rng = random.Random(0)
+    return [[romanise(h, rng) for _ in range(3)] for h in hindi]
+
+
 def why_dropped(source: str, text: str) -> str | None:
     words = text.lower().split()
     if not words or REFUSAL.search(text):
@@ -170,6 +211,7 @@ def why_dropped(source: str, text: str) -> str | None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--limit", type=int, help="translate a random sample only (pilot)")
+    parser.add_argument("--engine", choices=sorted(ENGINES), default="qwen8b")
     args = parser.parse_args()
 
     train = pd.read_parquet(PROCESSED_DIR / "v3" / "train.parquet")
@@ -178,15 +220,19 @@ def main() -> None:
         english = pd.concat(
             [g.sample(args.limit // 2, random_state=0) for _, g in english.groupby("label")]
         )
-    tokenizer = AutoTokenizer.from_pretrained(MODEL, padding_side="left")
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL, dtype=torch.bfloat16, device_map="cuda", use_kernels=False
-    )
-
-    raw = generate(model, tokenizer, [TRANSLATE.format(text=t) for t in english["text"]], 200)
     rows = []
-    for (_, src), reply in zip(english.iterrows(), raw, strict=True):
-        lines = [re.sub(r"^\s*(\d+[.)]|[-*])\s*", "", line).strip() for line in reply.splitlines()]
+    if args.engine == "nllb":
+        replies = nllb_phrasings(english["text"].tolist())
+    else:
+        tokenizer, model = load_chat(ENGINES[args.engine])
+        raw = generate(model, tokenizer, [TRANSLATE.format(text=t) for t in english["text"]], 200)
+        replies = [
+            [re.sub(r"^\s*(\d+[.)]|[-*])\s*", "", line).strip() for line in reply.splitlines()]
+            for reply in raw
+        ]
+        del model
+        torch.cuda.empty_cache()
+    for (_, src), lines in zip(english.iterrows(), replies, strict=True):
         for k, text in enumerate([line for line in lines if line][:3]):
             rows.append(
                 {
@@ -200,6 +246,7 @@ def main() -> None:
             )
     df = pd.DataFrame(rows)
     pending = df["dropped"].isna()
+    tokenizer, model = load_chat(JUDGE_MODEL)
     answers = generate(
         model,
         tokenizer,
@@ -212,10 +259,11 @@ def main() -> None:
     keep = [a.strip().lower().startswith("yes") for a in answers]
     df.loc[pending, "dropped"] = [None if k else "meaning check" for k in keep]
 
-    out = OUT.with_name("translations_pilot.parquet") if args.limit else OUT
+    out = OUT.with_name(f"translations_pilot_{args.engine}.parquet") if args.limit else OUT
     df.to_parquet(out, index=False)
     report = {
-        "model": MODEL,
+        "model": ENGINES[args.engine],
+        "judge": JUDGE_MODEL,
         "source_rows": len(english),
         "phrasings": len(df),
         "kept": int(df["dropped"].isna().sum()),
@@ -228,7 +276,7 @@ def main() -> None:
         .apply(lambda s: round(float(s.isna().mean()), 3))
         .to_dict(),
     }
-    name = "translation_pilot.json" if args.limit else "translation.json"
+    name = f"translation_pilot_{args.engine}.json" if args.limit else "translation.json"
     (REPORTS_DIR / "data" / name).write_text(json.dumps(report, indent=2) + "\n", "utf-8")
     print(json.dumps(report, indent=1))
 
