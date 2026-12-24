@@ -62,35 +62,41 @@ def model_card(user: str) -> str:
         for code, name in metrics["languages"].items()
     )
     int8 = parity["variants"]["onnx_int8"]
+    agreement = parity["agreement"]["onnx_int8_vs_pytorch"]["label_agreement_pct"]
     return f"""---
 license: cc-by-nc-sa-4.0
 language: [en, hi, mr, bn]
 pipeline_tag: text-classification
 base_model: google/muril-base-cased
-tags: [hate-speech, offensive-language, indic, onnx, int8]
+tags: [hate-speech, offensive-language, indic, onnx, 8-bit]
 ---
 
-# MuRIL hate/offensive speech classifier (INT8 ONNX)
+# MuRIL hate/offensive speech classifier (8-bit ONNX)
 
 `google/muril-base-cased` fine-tuned to label comments in English, Hindi, Marathi and Bengali as
-hateful or offensive (1) or not (0), exported to ONNX and quantized to INT8 for CPU serving.
+hateful or offensive (1) or not (0), exported to ONNX with 8-bit weights for CPU serving.
 Served by the project's web app (FastAPI + ONNX Runtime on CPU).
 
-Test set: {metrics["test_set"]["rows"]:,} held-out comments. Decision threshold
-{primary["threshold"]:.3f}, tuned on validation data (`model_meta.json`).
+Test set: {metrics["test_set"]["rows"]:,} held-out comments. The 8-bit model's decision
+threshold is {parity["thresholds"]["onnx_int8"]:.3f}, tuned on validation data
+(`model_meta.json`).
 
 | Language | Test macro-F1 (PyTorch) |
 |---|---|
 {rows}
 | **Overall** | **{test["overall"]["macro_f1"]:.3f}** |
 
-INT8 ONNX: {int8["size_mb"]:.0f} MB, test macro-F1 {int8["test_macro_f1"]:.3f}, label agreement
-with PyTorch {parity["agreement"]["onnx_int8_vs_pytorch"]["label_agreement_pct"]:.2f}%.
+This 8-bit ONNX file: {int8["size_mb"]:.0f} MB, test macro-F1 {int8["test_macro_f1"]:.3f},
+label agreement with PyTorch {agreement:.2f}%.
 Full numbers are in `metrics.json` and `parity.json`.
 
 **Intended use:** helping human moderators prioritise review. Not for automatic bans.
 **Licence:** CC BY-NC-SA 4.0, because several training datasets are non-commercial and share-alike.
-Hindi and Marathi typed in Latin letters, sarcasm and dialects are weak spots.
+**Known weak spots:** English is the weakest language (see the table); Hindi, Marathi and Bengali
+typed in Latin letters are barely in the test set, so that weakness is not measured; sarcasm,
+reclaimed words and dialects. The positive class merges what the source datasets call hate,
+offensive, abusive and profane. Label quality of the Hindi data was checked on a sample in a
+first-pass review that the author still has to repeat.
 """
 
 
