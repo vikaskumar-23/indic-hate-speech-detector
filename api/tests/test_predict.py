@@ -109,6 +109,20 @@ def test_web_app_routes(settings, tmp_path) -> None:
         assert missing.json()["error"]["code"] == "NOT_FOUND"
 
 
+def test_page_is_revalidated_but_hashed_assets_are_cached_for_good(settings, tmp_path) -> None:
+    # A cached index.html after a deploy points at asset files that no longer exist (a blank page).
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>")
+    (dist / "assets" / "index-abc123.js").write_text("console.log(1)")
+    app = create_app(settings.model_copy(update={"web_dist_dir": dist}))
+    with TestClient(app) as client:
+        for path in ("/", "/model-card"):
+            assert client.get(path).headers["cache-control"] == "no-cache"
+        asset = client.get("/assets/index-abc123.js")
+        assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
 def test_predict_reports_busy_when_inference_slots_are_taken(
     make_client: Callable[..., TestClient], monkeypatch
 ) -> None:

@@ -61,8 +61,22 @@ ClassifierDep = Annotated[Classifier, Depends(get_classifier)]
 YouTubeDep = Annotated[YouTubeClient, Depends(get_youtube)]
 
 
+class _HashedAssets(StaticFiles):
+    """Vite puts a content hash in every asset name, so a file never changes: cache it for good."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+# The page itself must be revalidated, or a browser keeps an old index.html that points at
+# asset files a new deploy has removed, and shows a blank page.
+_PAGE_HEADERS = {"Cache-Control": "no-cache"}
+
+
 def _mount_web(app: FastAPI, dist: Path) -> None:
-    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+    app.mount("/assets", _HashedAssets(directory=dist / "assets"), name="assets")
     index = dist / "index.html"
 
     @app.get("/{path:path}", include_in_schema=False)
@@ -72,10 +86,10 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
         try:
             file = (dist / path).resolve()
         except (OSError, ValueError):  # e.g. a NUL byte in the path
-            return FileResponse(index)
+            return FileResponse(index, headers=_PAGE_HEADERS)
         if path and file.is_file() and file.is_relative_to(dist.resolve()):
             return FileResponse(file)
-        return FileResponse(index)
+        return FileResponse(index, headers=_PAGE_HEADERS)
 
 
 def _client_id(request: Request) -> str:
