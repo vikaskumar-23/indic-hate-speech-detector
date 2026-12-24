@@ -1,10 +1,10 @@
-"""Time 500-comment YouTube scans against a running deployment.
+"""Time a running deployment: cold start, single-comment latency and 500-comment scans.
 
-    uv run python scripts/benchmark_scan.py https://<user>-indic-hate-speech-detector.hf.space
+    uv run python scripts/benchmark_scan.py https://<deployment>
 
-Scans each video once (distinct videos, so the server cache is not hit) and writes
-``ml/reports/app_benchmark.json`` with comments scanned, fetch time and model time.
-Costs about six YouTube API quota units per video.
+Run it after the app has been idle for at least 15 minutes, so the first request is a cold
+start. Scans each video once (distinct videos, so the server cache is not hit) and writes
+``ml/reports/app_benchmark.json``. Costs about six YouTube API quota units per video.
 """
 
 import argparse
@@ -26,7 +26,16 @@ def main() -> None:
     parser.add_argument("base_url")
     base = parser.parse_args().base_url.rstrip("/")
     runs = []
-    with httpx.Client(timeout=180) as client:
+    with httpx.Client(timeout=300) as client:
+        started = time.perf_counter()
+        client.get(f"{base}/health").raise_for_status()
+        first_ms = round((time.perf_counter() - started) * 1000)
+        predict_ms = []
+        for i in range(10):
+            started = time.perf_counter()
+            client.post(f"{base}/api/predict", json={"texts": [f"benchmark comment {i}"]})
+            predict_ms.append(round((time.perf_counter() - started) * 1000))
+        print(f"first request {first_ms} ms; single comment {statistics.median(predict_ms)} ms")
         for video in VIDEOS:
             started = time.perf_counter()
             response = client.post(f"{base}/api/youtube", json={"url": video, "max_comments": 500})
@@ -52,6 +61,13 @@ def main() -> None:
         "generated_by": f"uv run python scripts/benchmark_scan.py {base}",
         "measured_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "target": base,
+        "first_request_ms": first_ms,
+        "first_request_note": "GET /health as the first request after at least 15 idle minutes "
+        "(a cold start, including loading the model)",
+        "single_comment_request_ms": {
+            "median": statistics.median(predict_ms),
+            "max": max(predict_ms),
+        },
         "runs": runs,
         "median_request_ms": statistics.median(r["request_ms"] for r in runs),
         "median_inference_ms": statistics.median(r["inference_ms"] for r in runs),

@@ -76,16 +76,23 @@ def export_fp32(model: torch.nn.Module, tokenizer: AutoTokenizer, path: Path) ->
     )
 
 
-def quantize_weights(fp32_path: Path, out_path: Path) -> None:
-    """8-bit weights, fp32 activations: the embedding lookup (Gather) is quantized by ONNX
-    Runtime's quantizer, then every MatMul weight is stored as 8-bit blocks of 32."""
+def quantize_weights(fp32_path: Path, out_path: Path, accuracy_level: int = 4) -> None:
+    """8-bit weights: the embedding lookup (Gather) is quantized by ONNX Runtime's quantizer,
+    then every MatMul weight is stored as 8-bit blocks of 32. accuracy_level=4 lets the
+    MatMul kernel quantize each input row to int8 on the fly: about 6x faster at batch 1
+    than fp32 compute, with the same agreement, and still independent of the batch because
+    each row is quantized on its own (ml/reports/quantization_experiment.json)."""
     gather_path = out_path.with_name("model_gather_int8.onnx")
     quantize_dynamic(
         fp32_path, gather_path, weight_type=QuantType.QInt8, op_types_to_quantize=["Gather"]
     )
     try:
         quantizer = MatMulNBitsQuantizer(
-            onnx.load(str(gather_path)), bits=8, block_size=32, is_symmetric=True
+            onnx.load(str(gather_path)),
+            bits=8,
+            block_size=32,
+            is_symmetric=True,
+            accuracy_level=accuracy_level,
         )
         quantizer.process()
         quantizer.model.save_model_to_file(str(out_path), use_external_data_format=False)

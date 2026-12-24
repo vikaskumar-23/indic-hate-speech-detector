@@ -46,6 +46,7 @@ if done_run muril-v2; then
     stage "export onnx"; py -m indic_hate_ml.export_onnx --run muril-v2 >> "$LOG/export.log" 2>&1
   fi
   [ -f ml/reports/quantization_experiment.json ] || { stage "quantization experiment"; py -m indic_hate_ml.quantization_experiment >> "$LOG/export.log" 2>&1; }
+  [ -f ml/reports/threshold_sensitivity.json ] || { stage "threshold sensitivity"; py -m indic_hate_ml.threshold_sensitivity >> "$LOG/export.log" 2>&1; }
   stage "error analysis"; py -m indic_hate_ml.error_analysis > /dev/null
 fi
 

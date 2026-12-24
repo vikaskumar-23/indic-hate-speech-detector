@@ -112,14 +112,15 @@ from the committed reports in `ml/reports/`.
 
 Filled in from `ml/reports/parity.json` once the export runs.
 
-## 11. Public model repo on the Hub
+## 11. Model repo visibility on the Hub (open)
 
 - **Context.** The Space must be public to be viewable and downloads the model at build time.
-- **Options.** (a) Private model repo plus an `HF_TOKEN` Space secret; (b) public model repo.
-- **Choice.** (b). The only token available is a write token for the whole account; storing it as a
-  secret in a public Space would expose every repository if the container were ever compromised. The
-  model repo holds only weights, tokenizer and reports, under CC BY-NC-SA 4.0 to respect the
+- **Options.** (a) Private model repo plus a read token as a Space secret; (b) public model repo.
+- **Trade-off.** (b) needs no token in the Space. (a) keeps the weights private but needs a token;
+  it should be a fine-grained read-only token for this one repo, never an account-wide write token.
+  The model repo holds only weights, tokenizer and reports, under CC BY-NC-SA 4.0 to respect the
   non-commercial, share-alike training data.
+- **Status.** The repo is private until the author decides whether the weights may be public.
 
 ## 12. TypeScript 6.0 in the web app
 
@@ -127,3 +128,25 @@ Filled in from `ml/reports/parity.json` once the export runs.
   6.1 only.
 - **Choice.** TypeScript 6.0, the last release with the JavaScript compiler API that
   `typescript-eslint` parses with, so the ESLint checks the project's quality bar requires can run.
+
+## 13. Hosting: one Vercel function after the free Space disappeared
+
+- **Context.** The plan was one free Hugging Face Docker Space serving the API and the React
+  build. When it was time to deploy, the Hub refused to create it (HTTP 402: "hosting Gradio and
+  Docker Spaces on free cpu-basic requires a PRO subscription"). Static Spaces are still free.
+- **Options checked, with what ruled each out.**
+  - Hugging Face Gradio Space on ZeroGPU (free GPU, Gradio as host): free accounts must be at least
+    30 days old (HTTP 402); this account qualifies only after the deadline.
+  - Render free web service (0.1 CPU, 512 MB): measured resident memory of the API with the 8-bit
+    model is about 400 MB after loading and 490-520 MB at the peak of a batch of 8, before the web
+    framework, so it would be killed for running out of memory.
+  - Hugging Face PRO or a paid instance: works, but costs money every month.
+  - Running the model in the browser: free, but a 250 MB download per visitor and a rewrite.
+  - **Vercel Hobby, one Python function** (500 MB bundle, 2 GB memory, 1 vCPU, 300 s per request,
+    4 active CPU-hours a month): the same FastAPI app and React build fit. Linux dependencies
+    measure 173 MB, so with the 250 MB model the bundle is about 430 MB.
+- **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs.
+- **Consequences.** CPU time is metered, so scans are capped by comments per day and the default
+  scan size is 100 comments (`ml/reports/scan_cost.json` has the CPU cost per scan). Limits are in
+  memory per function instance (see `docs/development.md`). A cold start loads the model, so the UI
+  explains a slow first request.

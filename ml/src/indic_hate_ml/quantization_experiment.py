@@ -11,6 +11,7 @@ weight-only 8-bit quantization in ``export_onnx.py``.
 
 import argparse
 import json
+import time
 
 import numpy as np
 from onnxruntime.quantization import QuantType, quantize_dynamic
@@ -58,18 +59,29 @@ def run(run_name: str) -> dict:
     weight_only = candidates["weight_only_8bit"]
     if not weight_only.exists() or weight_only.stat().st_mtime < fp32.stat().st_mtime:
         quantize_weights(fp32, candidates["weight_only_8bit"])
+    # The same 8-bit weights with fp32 arithmetic in the MatMul (accuracy_level 0).
+    fp32_compute = out_dir / "weight_only_8bit_fp32_compute.onnx"
+    if not fp32_compute.exists() or fp32_compute.stat().st_mtime < fp32.stat().st_mtime:
+        quantize_weights(fp32, fp32_compute, accuracy_level=0)
+    candidates["weight_only_8bit_fp32_compute"] = fp32_compute
 
     results = {}
     for name, path in candidates.items():
         sess = session(path)
         batched = onnx_probs(sess, tokenizer, texts)
-        alone = np.array([onnx_probs(sess, tokenizer, [t])[0] for t in texts[:200]])
+        alone, seconds = [], []
+        for text in texts[:200]:
+            started = time.perf_counter()
+            alone.append(onnx_probs(sess, tokenizer, [text])[0])
+            seconds.append(time.perf_counter() - started)
+        alone = np.array(alone)
         results[name] = {
             "size_mb": round(path.stat().st_size / 1e6, 1),
             "agreement_at_0.5": round(float(np.mean((batched >= 0.5) == (reference >= 0.5))), 4),
             "mean_abs_prob_diff": round(float(np.abs(batched - reference).mean()), 4),
             "max_abs_prob_diff": round(float(np.abs(batched - reference).max()), 4),
             "batch_dependence_max": round(float(np.abs(batched[:200] - alone).max()), 4),
+            "batch_1_p50_ms": round(1000 * float(np.median(seconds)), 1),
         }
         print(name, results[name], flush=True)
     report = {
@@ -78,6 +90,8 @@ def run(run_name: str) -> dict:
         "sample": f"{SAMPLE} random validation rows (seed 0); reference = ONNX fp32",
         "batch_dependence": "largest change in P(hate) between scoring alone and in a batch of 64, "
         "over the first 200 sampled rows",
+        "latency_note": "batch_1_p50_ms is for comparing variants within this run only; "
+        "the published timings come from benchmark_latency on a quiet machine",
         "variants": results,
         "chosen": "weight_only_8bit",
     }

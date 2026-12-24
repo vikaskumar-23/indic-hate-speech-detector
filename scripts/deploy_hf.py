@@ -1,12 +1,14 @@
 """Publish the serving bundle to the Hugging Face Hub and deploy the Docker Space.
 
-    uv run python scripts/deploy_hf.py --secrets-file ../.secrets.env
+    uv run python scripts/deploy_hf.py --secrets-file ../.secrets.env [--model-only]
 
 Needs HF_TOKEN (write access) and, for the YouTube scanner, YOUTUBE_API_KEY, read
 from the environment or the secrets file. Secret values are never printed.
 
-The model repo is public (weights, tokenizer and reports only) so the public
-Space can download it without a token being stored in the Space.
+--model-only uploads the model and prints the MODEL_REPO / MODEL_REVISION pair that the
+Vercel build pins (deploy/vercel). Hugging Face now asks for a paid plan to run Docker
+Spaces, so the Space part is kept for reference (decision 13 in docs/decisions.md).
+A new model repo is created private; downloading it without a token needs it public.
 """
 
 import argparse
@@ -72,7 +74,7 @@ tags: [hate-speech, offensive-language, indic, onnx, int8]
 
 `google/muril-base-cased` fine-tuned to label comments in English, Hindi, Marathi and Bengali as
 hateful or offensive (1) or not (0), exported to ONNX and quantized to INT8 for CPU serving.
-Used by the Space [{user}/{SPACE_NAME}](https://huggingface.co/spaces/{user}/{SPACE_NAME}).
+Served by the project's web app (FastAPI + ONNX Runtime on CPU).
 
 Test set: {metrics["test_set"]["rows"]:,} held-out comments. Decision threshold
 {primary["threshold"]:.3f}, tuned on validation data (`model_meta.json`).
@@ -112,6 +114,11 @@ def stage_space(target: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--secrets-file", type=Path)
+    parser.add_argument(
+        "--model-only",
+        action="store_true",
+        help="upload the model and print the revision to pin (MODEL_REVISION); no Space",
+    )
     args = parser.parse_args()
     secrets = load_secrets(args.secrets_file)
     if not secrets["HF_TOKEN"]:
@@ -120,7 +127,8 @@ def main() -> None:
     user = api.whoami()["name"]
 
     model_repo = f"{user}/{MODEL_REPO_NAME}"
-    api.create_repo(model_repo, repo_type="model", private=False, exist_ok=True)
+    # Visibility of an existing repo is left as it is (decision 11 in docs/decisions.md).
+    api.create_repo(model_repo, repo_type="model", private=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         staging = Path(tmp)
         for name in SERVING_FILES:
@@ -132,6 +140,9 @@ def main() -> None:
             repo_id=model_repo, folder_path=staging, commit_message="Upload model"
         )
     print(f"model: https://huggingface.co/{model_repo} (revision {commit.oid[:8]})")
+    if args.model_only:
+        print(f"MODEL_REPO={model_repo}\nMODEL_REVISION={commit.oid}")
+        return
 
     space_repo = f"{user}/{SPACE_NAME}"
     api.create_repo(space_repo, repo_type="space", space_sdk="docker", private=False, exist_ok=True)
