@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Metrics, Prediction } from '../api/types'
+import { useElapsedSeconds } from '../lib/useElapsedSeconds'
 import { ErrorNotice, Loading } from './StatusMessages'
 import { TextResult } from './TextResult'
 
@@ -24,6 +25,7 @@ type State =
 export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
   const [text, setText] = useState('')
   const [state, setState] = useState<State>({ status: 'idle' })
+  const elapsed = useElapsedSeconds(state.status === 'loading')
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -78,7 +80,7 @@ export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
         {state.status === 'idle' && (
           <p className="text-muted">The label, hate score and script will appear here.</p>
         )}
-        {state.status === 'loading' && <Loading>Scoring the comment…</Loading>}
+        {state.status === 'loading' && <Loading elapsed={elapsed}>Scoring the comment…</Loading>}
         {state.status === 'error' && <ErrorNotice error={state.error} />}
         {state.status === 'done' && (
           <TextResult prediction={state.prediction} threshold={state.threshold} metrics={metrics} />

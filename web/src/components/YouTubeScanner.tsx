@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { YouTubeResponse } from '../api/types'
 import { CommentTable } from './CommentTable'
 import { ErrorNotice, Loading } from './StatusMessages'
+import { useElapsedSeconds } from '../lib/useElapsedSeconds'
 import { VideoSummary } from './VideoSummary'
 
 type State =
@@ -10,24 +11,6 @@ type State =
   | { status: 'loading' }
   | { status: 'done'; scan: YouTubeResponse }
   | { status: 'error'; error: unknown }
-
-/** Seconds since `running` became true, ticking once a second; 0 while idle. */
-function useElapsedSeconds(running: boolean): number {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    if (!running) return
-    const started = Date.now()
-    const timer = window.setInterval(
-      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
-      1000,
-    )
-    return () => {
-      window.clearInterval(timer)
-      setSeconds(0)
-    }
-  }, [running])
-  return seconds
-}
 
 export function YouTubeScanner() {
   const [url, setUrl] = useState('')
@@ -93,7 +76,7 @@ export function YouTubeScanner() {
           </p>
         )}
         {state.status === 'loading' && (
-          <Loading>
+          <Loading elapsed={elapsed}>
             Fetching up to {maxComments} comments and scoring them…{' '}
             {/* Hidden from screen readers so the live region is not re-announced every second. */}
             <span aria-hidden="true">{elapsed} s</span>

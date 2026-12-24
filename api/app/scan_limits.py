@@ -1,6 +1,6 @@
 """Protects the YouTube API quota (10,000 units a day; a 500-comment scan costs
-about six): recent scans are cached, and uncached scans are capped per client and
-per day."""
+about six) and the host's CPU time: recent scans are cached, uncached scans are
+capped per client, and the comments scanned are capped per day."""
 
 import threading
 import time
@@ -36,33 +36,38 @@ class ScanCache:
 
 
 class ScanBudget:
-    """Sliding-window limit per client plus a daily cap for the whole server.
+    """Sliding-window limit on scans per client plus a daily cap on comments for the
+    whole server.
 
-    shortcut: in-memory, so limits reset when the container restarts and are not
-    shared between replicas; move to Redis if the app ever runs more than one.
+    shortcut: in-memory, so limits reset when the process restarts and are not shared
+    between instances (serverless hosts may run several); move to Redis or a platform
+    rate limit if the app needs a hard guarantee.
     """
 
-    def __init__(self, per_client: int, window_seconds: int, per_day: int) -> None:
+    def __init__(self, per_client: int, window_seconds: int, comments_per_day: int) -> None:
         self.per_client = per_client
         self.window = window_seconds
-        self.per_day = per_day
+        self.per_day = comments_per_day
         self._recent: dict[str, deque[float]] = {}
         self._day = datetime.now(UTC).date()
         self._used_today = 0
         self._lock = threading.Lock()
 
-    def spend(self, client: str) -> None:
-        """Record one uncached scan, or raise if a limit is reached."""
+    def spend(self, client: str, comments: int) -> None:
+        """Record one uncached scan of up to `comments` comments, or raise if a limit is
+        reached."""
         now = time.monotonic()
         with self._lock:
             today = datetime.now(UTC).date()
             if today != self._day:
                 self._day, self._used_today = today, 0
-            if self._used_today >= self.per_day:
+            left = self.per_day - self._used_today
+            if comments > left:
                 raise ApiError(
                     "QUOTA_EXCEEDED",
-                    "The daily scan limit for this demo is used up. Try again tomorrow; "
-                    "single comments can still be checked.",
+                    f"This demo's daily scanning budget has {max(left, 0)} comments left. "
+                    "Scan fewer comments or try again tomorrow; single comments can still "
+                    "be checked.",
                 )
             recent = self._recent.setdefault(client, deque())
             while recent and recent[0] <= now - self.window:
@@ -70,6 +75,6 @@ class ScanBudget:
             if len(recent) >= self.per_client:
                 raise ApiError("RATE_LIMITED")
             recent.append(now)
-            self._used_today += 1
+            self._used_today += comments
             if len(self._recent) > 10_000:
                 self._recent = {k: v for k, v in self._recent.items() if v}

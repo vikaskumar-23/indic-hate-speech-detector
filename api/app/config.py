@@ -19,4 +19,6 @@ class Settings(BaseSettings):
     scan_cache_seconds: int = 600
     scans_per_client: int = 10
     scan_window_seconds: int = 600
-    scans_per_day: int = 1500
+    # Daily cap on comments scanned (uncached), shared by all visitors: inference CPU time
+    # grows with comments, and some hosts bill CPU time.
+    comments_per_day: int = 750_000

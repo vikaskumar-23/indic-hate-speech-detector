@@ -2,11 +2,13 @@ from collections.abc import Callable
 
 import httpx
 import pytest
+from app.config import Settings
 from app.errors import ApiError
+from app.main import create_app, get_classifier, get_youtube
 from app.youtube import extract_video_id
 from fastapi.testclient import TestClient
 
-from tests.support import comment_page, fixture_json, youtube_client
+from tests.support import StubClassifier, comment_page, fixture_json, youtube_client
 
 VIDEO = "dQw4w9WgXcQ"
 
@@ -228,3 +230,22 @@ def test_fetch_parses_a_recorded_live_response() -> None:
     result = youtube_client(handler).fetch(VIDEO, max_comments=500)
     assert result.comments[:3] == [f"recorded comment {i} (text replaced)" for i in range(3)]
     assert len(result.comments) == 6
+
+
+def test_daily_cap_counts_requested_comments_not_scans(settings: Settings) -> None:
+    # Inference CPU time grows with the number of comments, so the daily cap is in comments.
+    settings.comments_per_day = 600
+    app = create_app(settings)
+    app.dependency_overrides[get_classifier] = StubClassifier
+    app.dependency_overrides[get_youtube] = lambda: youtube_client(
+        _paged_handler([comment_page(["hello"])], [])
+    )
+    with TestClient(app) as client:
+        first = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 500})
+        second = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 200})
+        third = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 100})
+    assert first.status_code == 200
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "QUOTA_EXCEEDED"
+    assert "100" in second.json()["error"]["message"]  # says how many are left today
+    assert third.status_code == 200

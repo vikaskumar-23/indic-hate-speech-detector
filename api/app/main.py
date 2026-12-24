@@ -106,7 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.http = httpx.Client()
     app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
     app.state.scan_budget = ScanBudget(
-        settings.scans_per_client, settings.scan_window_seconds, settings.scans_per_day
+        settings.scans_per_client, settings.scan_window_seconds, settings.comments_per_day
     )
     reports = settings.reports_dir
     app.state.model_card = {
@@ -158,7 +158,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         key = (video_id, body.max_comments, classifier.version)
         if cached := cache.get(key):
             return cached.model_copy(update={"cached": True})
-        request.app.state.scan_budget.spend(_client_id(request))
+        request.app.state.scan_budget.spend(_client_id(request), body.max_comments)
         started = time.perf_counter()
         video = client.fetch(video_id, body.max_comments)
         response = scan_response(video, classifier, round((time.perf_counter() - started) * 1000))

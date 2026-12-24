@@ -1,0 +1,6 @@
+# Written by build.py
+app/
+indic_text/
+reports/
+model/
+web_dist/

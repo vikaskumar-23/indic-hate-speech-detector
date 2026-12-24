@@ -33,11 +33,22 @@ export function ErrorNotice({ error }: { error: unknown }) {
   )
 }
 
-export function Loading({ children }: { children: ReactNode }) {
+/** Seconds after which a request is probably waiting for a sleeping server to start. */
+export const WAKE_HINT_AFTER_S = 5
+
+export function Loading({ children, elapsed = 0 }: { children: ReactNode; elapsed?: number }) {
   return (
-    <p role="status" className="flex items-center gap-2 text-muted">
-      <LoaderCircle className="size-[18px] animate-spin" strokeWidth={1.5} aria-hidden="true" />
-      {children}
-    </p>
+    <div role="status" className="space-y-1 text-muted">
+      <p className="flex items-center gap-2">
+        <LoaderCircle className="size-[18px] animate-spin" strokeWidth={1.5} aria-hidden="true" />
+        {children}
+      </p>
+      {elapsed >= WAKE_HINT_AFTER_S && (
+        <p className="pl-[26px] text-sm">
+          The demo server sleeps when nobody uses it, so the first request after a pause takes
+          longer while the model loads.
+        </p>
+      )}
+    </div>
   )
 }
