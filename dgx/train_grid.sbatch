@@ -40,6 +40,8 @@ if [[ "${NO_FOLLOW_UP:-0}" != 1 ]]; then
 fi
 echo "job $SLURM_JOB_ID on GPU(s) $CUDA_VISIBLE_DEVICES"
 
+# srun reads stdin, so it gets /dev/null: otherwise it swallows the rest of the run list and
+# the job stops after its first batch (found in phase A; the follow-up job carried on).
 # One SLURM step per run, each with one of the job's GPUs: SLURM sets CUDA_VISIBLE_DEVICES for
 # the step, so this script never sets it. With --gres=gpu:N, N runs train at once.
 ngpu="${SLURM_GPUS_ON_NODE:-1}"
@@ -51,7 +53,7 @@ while read -r name args; do
   # named after this job so a lock left by a job that hit its time limit is never reused.
   srun --exact -n1 -c "$cpus" --gres=gpu:1 --mem=0 bash -c \
     "GPU_LOCK_DIR=\"\${TMPDIR:-/tmp}/ihsd-lock-$SLURM_JOB_ID-$name\" uv run --no-sync python -m indic_hate_ml.train \
-     --run-name $name $args >> ml/artifacts/logs/$name.log 2>&1" \
+     --run-name $name $args >> ml/artifacts/logs/$name.log 2>&1" < /dev/null \
     && echo "done $name" || echo "FAILED $name" &
   running=$((running + 1))
   if (( running >= ngpu )); then wait -n; running=$((running - 1)); fi
