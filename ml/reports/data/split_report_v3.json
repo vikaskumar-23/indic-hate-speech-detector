@@ -1,0 +1,123 @@
+{
+  "version": "v3",
+  "description": "v2 plus Roman Urdu Toxic (sampled: all toxic rows of at most 40 words and twice as many normal ones), HateXplain English, and romanised copies of 12,000 Hindi train and validation rows that stay in their original's split.",
+  "built_on": "v2 rows unchanged, in their v2 splits",
+  "new_rows_dropped_as_v2_or_test_duplicates": 0,
+  "new_source_duplicates": {
+    "exact_duplicate_rows": 18,
+    "normalised_duplicate_rows": 1,
+    "conflicting_groups": 8,
+    "conflicting_rows": 38
+  },
+  "rows_by_source_and_split": {
+    "constraint2021": {
+      "test": 611,
+      "train": 4941,
+      "val": 638
+    },
+    "hatexplain": {
+      "test": 1842,
+      "train": 15391,
+      "val": 1939
+    },
+    "macd": {
+      "test": 3240,
+      "train": 26454,
+      "val": 3383
+    },
+    "mahahate_2class": {
+      "test": 2960,
+      "train": 23524,
+      "val": 2970
+    },
+    "mody2023_curated": {
+      "test": 1514,
+      "train": 11964,
+      "val": 1514
+    },
+    "roman_urdu_toxic": {
+      "test": 3697,
+      "train": 29634,
+      "val": 3637
+    },
+    "romanised_copy": {
+      "test": 0,
+      "train": 10623,
+      "val": 1375
+    },
+    "romim2021": {
+      "test": 2956,
+      "train": 23741,
+      "val": 2994
+    }
+  },
+  "rows": {
+    "train": {
+      "bn": {
+        "0": 15833,
+        "1": 7908
+      },
+      "en": {
+        "0": 12231,
+        "1": 15124
+      },
+      "hi": {
+        "0": 15986,
+        "1": 15409
+      },
+      "mr": {
+        "0": 11831,
+        "1": 11693
+      },
+      "rom": {
+        "0": 25160,
+        "1": 15097
+      }
+    },
+    "val": {
+      "bn": {
+        "0": 1988,
+        "1": 1006
+      },
+      "en": {
+        "0": 1568,
+        "1": 1885
+      },
+      "hi": {
+        "0": 2036,
+        "1": 1985
+      },
+      "mr": {
+        "0": 1450,
+        "1": 1520
+      },
+      "rom": {
+        "0": 3151,
+        "1": 1861
+      }
+    },
+    "test": {
+      "bn": {
+        "0": 1963,
+        "1": 993
+      },
+      "en": {
+        "0": 1474,
+        "1": 1882
+      },
+      "hi": {
+        "0": 1929,
+        "1": 1922
+      },
+      "mr": {
+        "0": 1497,
+        "1": 1463
+      },
+      "rom": {
+        "0": 2453,
+        "1": 1244
+      }
+    }
+  },
+  "romanised_short_rows_train": 8284
+}

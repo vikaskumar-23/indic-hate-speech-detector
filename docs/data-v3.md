@@ -93,7 +93,11 @@ Written before any answer was seen:
   are reported against both, with the number of rows where they differ.
 - **Synthetic rows.** The author's answer is the training label. "Unsure" and "Skip" rows are not
   used. The proposed label stays in its own column.
-- Agreement between the author and the proposed labels is reported per group.
+- The review page shows the proposed label already selected, and the author changes only the
+  wrong ones (built by `ml/review/build_page.py`; the first page is `hate-labels-1`). So agreement
+  with the proposed labels is a check of how often they needed changing, not an independent second
+  opinion, and it is never reported as inter-annotator agreement. This matters most for the 504
+  test rows.
 
 ## Rebuilding
 
