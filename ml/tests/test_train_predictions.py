@@ -1,0 +1,71 @@
+"""Regression test: saved predictions must line up with the rows they belong to.
+
+Transformers 5 also applies `train_sampling_strategy="group_by_length"` to evaluation
+and prediction, so `Trainer.predict` returns rows in length-grouped order. Pairing that
+output with the split's ids in file order silently scrambled every saved prediction.
+Needs the `train` extra (PyTorch, Transformers); skipped in CI.
+"""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+torch = pytest.importorskip("torch")
+transformers = pytest.importorskip("transformers")
+
+from indic_hate_ml.train import check_against_trainer, split_probabilities  # noqa: E402
+
+WORDS = ["alpha", "beta", "gamma", "delta", "omega", "kappa", "sigma", "theta"]
+
+
+class LengthModel(torch.nn.Module):
+    """P(hate) grows with the number of real tokens, so any reordering of rows by length
+    shows up as wrong probabilities. (A randomly initialised tiny BERT is useless here: its
+    outputs are almost constant, so a scrambled order still passes.)"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.scale = torch.nn.Parameter(torch.tensor(0.2))
+
+    def forward(self, input_ids, attention_mask, token_type_ids=None, labels=None):
+        score = attention_mask.sum(dim=1).float() * self.scale - 3
+        logits = torch.stack([torch.zeros_like(score), score], dim=1)
+        loss = torch.nn.functional.cross_entropy(logits, labels) if labels is not None else None
+        return transformers.modeling_outputs.SequenceClassifierOutput(loss=loss, logits=logits)
+
+
+def test_split_probabilities_follow_input_order(tmp_path: Path) -> None:
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", *WORDS]))
+    tokenizer = transformers.BertTokenizerFast(vocab_file=str(vocab))
+    rng = np.random.default_rng(0)
+    texts = [" ".join(rng.choice(WORDS, size=rng.integers(1, 30))) for _ in range(48)]
+    frame = pd.DataFrame({"id": [f"row{i}" for i in range(48)], "text": texts})
+    encodings = tokenizer(texts, truncation=True, max_length=64)
+    trainer = transformers.Trainer(
+        model=LengthModel(),
+        args=transformers.TrainingArguments(
+            output_dir=str(tmp_path / "out"),
+            per_device_eval_batch_size=4,
+            train_sampling_strategy="group_by_length",
+            use_cpu=True,
+            report_to=[],
+        ),
+        processing_class=tokenizer,
+        data_collator=transformers.DataCollatorWithPadding(tokenizer),
+    )
+
+    got = split_probabilities(trainer.model, tokenizer, frame, max_len=64)
+
+    lengths = np.array([len(ids) for ids in encodings["input_ids"]])
+    expected = 1 / (1 + np.exp(-(lengths * 0.2 - 3)))
+    assert got["id"].tolist() == frame["id"].tolist()
+    assert got["prob"].to_numpy() == pytest.approx(expected, abs=1e-4)
+
+
+def test_check_against_trainer_rejects_a_mismatch() -> None:
+    check_against_trainer(recomputed=0.8833, trainer_best=0.8830)
+    with pytest.raises(RuntimeError, match="does not match"):
+        check_against_trainer(recomputed=0.3200, trainer_best=0.8833)

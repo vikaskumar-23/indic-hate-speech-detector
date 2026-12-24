@@ -14,6 +14,7 @@ import time
 
 import mlflow
 import numpy as np
+import pandas as pd
 import torch
 from torch.utils.data import Dataset
 from transformers import (
@@ -21,12 +22,14 @@ from transformers import (
     AutoTokenizer,
     DataCollatorWithPadding,
     EvalPrediction,
+    PreTrainedTokenizerBase,
     Trainer,
     TrainingArguments,
     set_seed,
 )
 
 from indic_hate_ml.gpu_lock import gpu_lock
+from indic_hate_ml.inference import batched_probs
 from indic_hate_ml.metrics import binary_report
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR
 from indic_hate_ml.predictions import eval_splits, load_split, save_predictions
@@ -58,6 +61,27 @@ def hate_probability(logits: np.ndarray) -> np.ndarray:
 def compute_metrics(prediction: EvalPrediction) -> dict[str, float]:
     report = binary_report(prediction.label_ids, hate_probability(prediction.predictions), 0.5)
     return {"macro_f1": report["macro_f1"], "hate_f1": report["hate_f1"]}
+
+
+def split_probabilities(
+    model: torch.nn.Module, tokenizer: PreTrainedTokenizerBase, frame: pd.DataFrame, max_len: int
+) -> pd.DataFrame:
+    """P(hate) for every row of a split, as `id, prob`, in the split's own row order.
+
+    Not `Trainer.predict`: with `train_sampling_strategy="group_by_length"`, Transformers 5
+    also length-groups prediction batches, so its output rows no longer match the input rows.
+    """
+    probs = batched_probs(model, tokenizer, frame["text"].tolist(), batch_size=64, max_len=max_len)
+    return frame[["id"]].assign(prob=probs)
+
+
+def check_against_trainer(recomputed: float, trainer_best: float, tolerance: float = 0.005) -> None:
+    """Fail if the saved validation predictions do not reproduce the Trainer's own score."""
+    if abs(recomputed - trainer_best) > tolerance:
+        raise RuntimeError(
+            f"Validation macro-F1 from saved predictions ({recomputed:.4f}) does not match "
+            f"the Trainer's best metric ({trainer_best:.4f}); predictions may be misaligned."
+        )
 
 
 def train(args: argparse.Namespace) -> None:
@@ -138,12 +162,14 @@ def train(args: argparse.Namespace) -> None:
             trainer.train(resume_from_checkpoint=resume or None)
             train_seconds = time.monotonic() - started
             probs = {
-                split: frames[split][["id"]].assign(
-                    prob=hate_probability(trainer.predict(datasets[split]).predictions)
-                )
+                split: split_probabilities(trainer.model, tokenizer, frames[split], args.max_len)
                 for split in frames
                 if split != "train"
             }
+            val_f1 = binary_report(
+                frames["val"]["label"].to_numpy(), probs["val"]["prob"].to_numpy(), 0.5
+            )["macro_f1"]
+            check_against_trainer(val_f1, trainer.state.best_metric)
             trainer.save_model(str(MODELS_DIR / run))
             peak_gb = torch.cuda.max_memory_allocated() / 1e9
             mlflow.log_metrics({"train_seconds": train_seconds, "peak_gpu_memory_gb": peak_gb})
