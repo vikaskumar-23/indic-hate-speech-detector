@@ -64,15 +64,16 @@ class LogitsOnly(torch.nn.Module):
 
 def export_fp32(model: torch.nn.Module, tokenizer: AutoTokenizer, path: Path) -> None:
     sample = tokenizer(["a short example", "another example text"], return_tensors="pt")
-    args = tuple(sample[name] for name in INPUT_NAMES)
+    names = [name for name in INPUT_NAMES if name in sample]  # XLM-R has no token_type_ids
+    args = tuple(sample[name] for name in names)
     dims = {0: torch.export.Dim.DYNAMIC, 1: torch.export.Dim.DYNAMIC}
     torch.onnx.export(
         LogitsOnly(model).eval(),
         args,
         str(path),
-        input_names=INPUT_NAMES,
+        input_names=names,
         output_names=["logits"],
-        dynamic_shapes={name: dims for name in INPUT_NAMES},
+        dynamic_shapes={name: dims for name in names},
         dynamo=True,
         external_data=False,
     )
@@ -133,9 +134,11 @@ def softmax_hate(logits: np.ndarray) -> np.ndarray:
 def onnx_probs(sess: ort.InferenceSession, tokenizer: Tokenizer, texts: list[str]) -> np.ndarray:
     order = np.argsort([len(t) for t in texts])
     probs = np.empty(len(texts), dtype=np.float32)
+    inputs = {node.name for node in sess.get_inputs()}  # XLM-R takes no token_type_ids
     for start in range(0, len(texts), 64):
         index = order[start : start + 64]
-        logits = sess.run(["logits"], encode(tokenizer, [texts[i] for i in index]))[0]
+        feeds = encode(tokenizer, [texts[i] for i in index])
+        logits = sess.run(["logits"], {k: v for k, v in feeds.items() if k in inputs})[0]
         probs[index] = softmax_hate(logits)
     return probs
 
@@ -333,12 +336,17 @@ def run(run_name: str) -> None:
 
 
 def write_bundle(
-    run_name: str, onnx_path: Path, model_dir: Path, tokenizer: AutoTokenizer, threshold: float
+    run_name: str,
+    onnx_path: Path,
+    model_dir: Path,
+    tokenizer: AutoTokenizer,
+    threshold: float,
+    out_dir: Path = SERVING_DIR,
 ) -> None:
-    SERVING_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(onnx_path, SERVING_DIR / "model.onnx")
-    shutil.copy2(model_dir / "tokenizer.json", SERVING_DIR / "tokenizer.json")
-    digest = hashlib.sha256((SERVING_DIR / "model.onnx").read_bytes()).hexdigest()[:8]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(onnx_path, out_dir / "model.onnx")
+    shutil.copy2(model_dir / "tokenizer.json", out_dir / "tokenizer.json")
+    digest = hashlib.sha256((out_dir / "model.onnx").read_bytes()).hexdigest()[:8]
     meta = {
         "version": f"{run_name}-int8-{digest}",
         "threshold": threshold,
@@ -347,8 +355,8 @@ def write_bundle(
         "pad_token": tokenizer.pad_token,
         "labels": ["not_hate", "hate"],
     }
-    (SERVING_DIR / "model_meta.json").write_text(json.dumps(meta, indent=2) + "\n", "utf-8")
-    print(f"serving bundle written to {SERVING_DIR} ({meta['version']})")
+    (out_dir / "model_meta.json").write_text(json.dumps(meta, indent=2) + "\n", "utf-8")
+    print(f"serving bundle written to {out_dir} ({meta['version']})")
 
 
 def main() -> None:

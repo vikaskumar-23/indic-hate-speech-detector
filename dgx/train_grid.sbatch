@@ -8,7 +8,11 @@
 # A run is skipped when ml/artifacts/predictions/<run-name>/meta.json exists (finished) and
 # resumes from its last checkpoint when it was interrupted. Before working, the job queues a
 # follow-up of itself (afterany), so a run list longer than the 2-day limit carries on; the
-# follow-up exits at once if nothing is left.
+# follow-up exits at once if nothing is left. NO_FOLLOW_UP=1 turns that off (chained phases, where
+# a failed run is left out rather than retried, so the next phase is not held up).
+# PRE_STEP=<arms|settings> runs select_next first; it writes the run list this job then reads.
+# Each run is stopped after 4 hours (a normal run takes about 30 minutes), so a hung run cannot
+# hold a GPU.
 #SBATCH --job-name=ihsd-train
 #SBATCH --partition=gpu
 #SBATCH --nodes=1
@@ -23,6 +27,14 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 export PATH="$HOME/.local/bin:$PATH"
 RUNS_FILE="$1"
+# A chained step may write its own run list first, by the rule in select_next.py (validation only).
+if [[ -n "${PRE_STEP:-}" ]]; then
+  # Two jobs of one phase may start together: the lock makes the second wait and then find the
+  # list already written (select_next writes each file once).
+  flock dgx/runs/.select.lock uv run --no-sync python -m indic_hate_ml.select_next "$PRE_STEP" \
+    || echo "PRE_STEP $PRE_STEP failed"
+fi
+[[ -f "$RUNS_FILE" ]] || { echo "no run list $RUNS_FILE; nothing to do"; exit 0; }
 export HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
 # Models are downloaded once by dgx/setup.sh; runs never touch the network, because a stalled
 # download once held two GPUs idle for an hour.
@@ -55,7 +67,7 @@ while read -r name args; do
   # The shared-laptop GPU lock is not needed under SLURM: each run gets a throwaway lock folder,
   # named after this job so a lock left by a job that hit its time limit is never reused.
   srun --exact -n1 -c "$cpus" --gres=gpu:1 --mem=0 bash -c \
-    "GPU_LOCK_DIR=\"\${TMPDIR:-/tmp}/ihsd-lock-$SLURM_JOB_ID-$name\" uv run --no-sync python -m indic_hate_ml.train \
+    "GPU_LOCK_DIR=\"\${TMPDIR:-/tmp}/ihsd-lock-$SLURM_JOB_ID-$name\" timeout 4h uv run --no-sync python -m indic_hate_ml.train \
      --run-name $name $args >> ml/artifacts/logs/$name.log 2>&1" < /dev/null \
     && echo "done $name" || echo "FAILED $name" &
   running=$((running + 1))
