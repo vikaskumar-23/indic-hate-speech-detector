@@ -1,0 +1,106 @@
+{
+  "generated_by": "uv run python -m indic_hate_ml.export_onnx --run muril-v2",
+  "model": "muril-v2",
+  "thresholds": {
+    "pytorch_fp32": 0.280814,
+    "onnx_fp32": 0.280814,
+    "onnx_int8": 0.412145
+  },
+  "threshold_note": "PyTorch and ONNX fp32 use the threshold from metrics.json; INT8 uses its own, tuned on the validation split. Label agreement compares deployed decisions.",
+  "test_rows": 11281,
+  "variants": {
+    "pytorch_fp32": {
+      "size_mb": 950.3,
+      "latency_ms": {
+        "batch_1": {
+          "p50": 32.72,
+          "p95": 90.76
+        },
+        "batch_64": {
+          "p50": 7096.5,
+          "p95": 8727.52
+        }
+      },
+      "comments_per_second": 9.1,
+      "test_macro_f1": 0.8845655028101713,
+      "test_macro_f1_by_language": {
+        "bn": 0.894465270535622,
+        "en": 0.820908252439686,
+        "hi": 0.879153543358896,
+        "mr": 0.9067556925184044
+      }
+    },
+    "onnx_fp32": {
+      "size_mb": 951.8,
+      "latency_ms": {
+        "batch_1": {
+          "p50": 29.62,
+          "p95": 87.04
+        },
+        "batch_64": {
+          "p50": 7622.78,
+          "p95": 9944.6
+        }
+      },
+      "comments_per_second": 8.5,
+      "test_macro_f1": 0.8845655028101713,
+      "test_macro_f1_by_language": {
+        "bn": 0.894465270535622,
+        "en": 0.820908252439686,
+        "hi": 0.879153543358896,
+        "mr": 0.9067556925184044
+      }
+    },
+    "onnx_int8": {
+      "size_mb": 250.0,
+      "latency_ms": {
+        "batch_1": {
+          "p50": 227.15,
+          "p95": 303.13
+        },
+        "batch_64": {
+          "p50": 8037.75,
+          "p95": 10359.24
+        }
+      },
+      "comments_per_second": 8.1,
+      "test_macro_f1": 0.8855919223091899,
+      "test_macro_f1_by_language": {
+        "bn": 0.8967171412483912,
+        "en": 0.8216034480049855,
+        "hi": 0.8794815762068946,
+        "mr": 0.9081060524089518
+      }
+    }
+  },
+  "agreement": {
+    "onnx_fp32_vs_pytorch": {
+      "label_agreement_pct": 100.0,
+      "max_abs_prob_diff": 2e-05,
+      "mean_abs_prob_diff": 1e-06
+    },
+    "onnx_int8_vs_pytorch": {
+      "label_agreement_pct": 98.307,
+      "max_abs_prob_diff": 0.6284,
+      "mean_abs_prob_diff": 0.01656
+    }
+  },
+  "int8_vs_pytorch": {
+    "size_reduction_x": 3.8,
+    "batch_1_p95_speedup_x": 0.3,
+    "macro_f1_delta": 0.001,
+    "macro_f1_delta_by_language": {
+      "bn": 0.0023,
+      "en": 0.0007,
+      "hi": 0.0003,
+      "mr": 0.0014
+    }
+  },
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "threads": 2,
+    "logical_cpus": 20,
+    "onnxruntime": "1.32.0",
+    "torch": "2.14.1+cu130"
+  }
+}

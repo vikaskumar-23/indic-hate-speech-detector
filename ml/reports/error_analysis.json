@@ -1,0 +1,339 @@
+{
+  "generated_by": "uv run python -m indic_hate_ml.error_analysis --run muril-v2",
+  "model": "muril-v2",
+  "threshold": 0.280814,
+  "overall": {
+    "n": 11281,
+    "false_positive_rate": 0.1285,
+    "false_negative_rate": 0.0986
+  },
+  "by_language": {
+    "bn": {
+      "n": 2956,
+      "false_positive_rate": 0.0983,
+      "false_negative_rate": 0.0926
+    },
+    "en": {
+      "n": 1514,
+      "false_positive_rate": 0.1936,
+      "false_negative_rate": 0.1647
+    },
+    "hi": {
+      "n": 3851,
+      "false_positive_rate": 0.1509,
+      "false_negative_rate": 0.09
+    },
+    "mr": {
+      "n": 2960,
+      "false_positive_rate": 0.1069,
+      "false_negative_rate": 0.0793
+    }
+  },
+  "by_language_and_script": {
+    "bn/Bengali": {
+      "n": 2943,
+      "false_positive_rate": 0.0979,
+      "false_negative_rate": 0.0927
+    },
+    "en/Latin": {
+      "n": 1514,
+      "false_positive_rate": 0.1936,
+      "false_negative_rate": 0.1647
+    },
+    "hi/Devanagari": {
+      "n": 3842,
+      "false_positive_rate": 0.1516,
+      "false_negative_rate": 0.09
+    },
+    "mr/Devanagari": {
+      "n": 2928,
+      "false_positive_rate": 0.1073,
+      "false_negative_rate": 0.0783
+    },
+    "mr/Latin": {
+      "n": 32,
+      "false_positive_rate": 0.08,
+      "false_negative_rate": 0.2857
+    }
+  },
+  "by_language_and_source": {
+    "bn/romim2021": {
+      "n": 2956,
+      "false_positive_rate": 0.0983,
+      "false_negative_rate": 0.0926
+    },
+    "en/mody2023_curated": {
+      "n": 1514,
+      "false_positive_rate": 0.1936,
+      "false_negative_rate": 0.1647
+    },
+    "hi/constraint2021": {
+      "n": 611,
+      "false_positive_rate": 0.0306,
+      "false_negative_rate": 0.1075
+    },
+    "hi/macd": {
+      "n": 3240,
+      "false_positive_rate": 0.1848,
+      "false_negative_rate": 0.0881
+    },
+    "mr/mahahate_2class": {
+      "n": 2960,
+      "false_positive_rate": 0.1069,
+      "false_negative_rate": 0.0793
+    }
+  },
+  "by_length": {
+    "1-5 words": {
+      "n": 1836,
+      "false_positive_rate": 0.1059,
+      "false_negative_rate": 0.0939
+    },
+    "6-10 words": {
+      "n": 2677,
+      "false_positive_rate": 0.1366,
+      "false_negative_rate": 0.0707
+    },
+    "11-20 words": {
+      "n": 3348,
+      "false_positive_rate": 0.1385,
+      "false_negative_rate": 0.0992
+    },
+    "21-40 words": {
+      "n": 2419,
+      "false_positive_rate": 0.1291,
+      "false_negative_rate": 0.1197
+    },
+    "41+ words": {
+      "n": 1001,
+      "false_positive_rate": 0.1191,
+      "false_negative_rate": 0.1392
+    }
+  },
+  "excerpts": {
+    "bn": {
+      "false_positives": [
+        {
+          "id": "ef7fe7542e4f",
+          "prob": 0.852,
+          "text": "দেশটা দিন দিন অধপতনের যাচ্ছে। এই সব কুত্তা লিগের বিচার করবা কে?"
+        },
+        {
+          "id": "a07438b318b5",
+          "prob": 0.884,
+          "text": "ক্রিকেটের মাইরে চু। আর দেখবো না।"
+        },
+        {
+          "id": "7224b8b96d64",
+          "prob": 0.971,
+          "text": "এই কুকুরদের কোন বিচার হবে না"
+        },
+        {
+          "id": "ae4861f71e9c",
+          "prob": 0.563,
+          "text": "কাপুরুষরা দেখতে ষাঁড় এর মত হয়!!"
+        },
+        {
+          "id": "8dbf49a7d060",
+          "prob": 0.964,
+          "text": "তুই মদারি হলি ইহুদীদের দালাল"
+        }
+      ],
+      "false_negatives": [
+        {
+          "id": "6a2fbb24b424",
+          "prob": 0.198,
+          "text": "আপনি চাটুকার। আপনি দলকানা। আপনি সুবিধাবাদী। আপনি গর্তবাসী। আপনি নকলবাজ। আর সর্বশেষ,পুরুষ হয়েও নারীর মত গর্ভবতী (যেহেতু "
+        },
+        {
+          "id": "2a7c348ac6fc",
+          "prob": 0.056,
+          "text": "অপু একটা লেনটি মুনাপিক নাস্তিক"
+        },
+        {
+          "id": "ca9620360280",
+          "prob": 0.051,
+          "text": "কাওয়া কদের"
+        },
+        {
+          "id": "7db29b77dad7",
+          "prob": 0.003,
+          "text": "জয় বাঙলা, নৌকা মার্কায় ভোট দিন। শেষে এই লেখাটা আশা করছিলাম শুয়োর😎"
+        },
+        {
+          "id": "46a65eda94bf",
+          "prob": 0.037,
+          "text": "তুই চিটিং!"
+        }
+      ]
+    },
+    "en": {
+      "false_positives": [
+        {
+          "id": "5d69fabeb5db",
+          "prob": 0.853,
+          "text": "thank you had given you lolcat lolcatz promote the wikilovez and hopefully this one uk away your sad spredd the wikilove"
+        },
+        {
+          "id": "4cdc7d38480c",
+          "prob": 0.92,
+          "text": "the serious business that is"
+        },
+        {
+          "id": "edff753008e9",
+          "prob": 0.896,
+          "text": "whatever were all new once"
+        },
+        {
+          "id": "99cbe6332532",
+          "prob": 0.773,
+          "text": "record number of golem in one statement mr"
+        },
+        {
+          "id": "e2bbd2ba6738",
+          "prob": 0.826,
+          "text": "il kidnap aussie pdf"
+        }
+      ],
+      "false_negatives": [
+        {
+          "id": "0800533321f5",
+          "prob": 0.045,
+          "text": "retweet the belgium blonde near the end what a slut a great spot"
+        },
+        {
+          "id": "7d5108a4523d",
+          "prob": 0.048,
+          "text": "fun fun gorilla drums"
+        },
+        {
+          "id": "2dcc5fa87440",
+          "prob": 0.195,
+          "text": "and i have a soul to sell you face with joy of joy shoulder with joy from pleasure face with tears less joy mask with cr"
+        },
+        {
+          "id": "4f48c6fb322c",
+          "prob": 0.004,
+          "text": "check for this page out i mentioned this to org to brought you here back in founder is married a girl from nyc happy new"
+        },
+        {
+          "id": "5366b0a3d7e1",
+          "prob": 0.023,
+          "text": "awww raise cache i sarah she is holding his finger loudly crying face smiling face with heart eyeshugging face"
+        }
+      ]
+    },
+    "hi": {
+      "false_positives": [
+        {
+          "id": "66fe338b7c7f",
+          "prob": 0.726,
+          "text": "पहले आर्मी भर्ती प्रक्रिया शुरू करो 3 साल हो गए नेताओं कि रैली हो रही हर डिपार्टमेंट में भर्ती हो रही बस आर्मी भर्ती बंद"
+        },
+        {
+          "id": "0046c3212739",
+          "prob": 0.586,
+          "text": "पप्पू भैया मैंने तो आपसे ही सुना है बकरी की तीन टांग होती हैं"
+        },
+        {
+          "id": "cf2f8289d2f2",
+          "prob": 0.906,
+          "text": "मोदी जी अपनी 56 इंच वाली छवि बचाये रखने के लिए चीन का नाम नही लिया जबकि राष्ट्रपति की क्या मजबूरी थी कि इशारों में कहा &"
+        },
+        {
+          "id": "e5f0edb60290",
+          "prob": 0.958,
+          "text": "ये उन अभागो की माँ आयी हुई है जिन्हें माँ शव्द ही नही पता होता है उनकी माँ है जो पता नही था फिर भी नौ महीने कोख में ऐसी "
+        },
+        {
+          "id": "abfe82576d6f",
+          "prob": 0.522,
+          "text": "देश की जनसंख्या भी 300 करोड़ नहीं हे गञु 😂😂😂"
+        }
+      ],
+      "false_negatives": [
+        {
+          "id": "ce3a44a7c7d9",
+          "prob": 0.116,
+          "text": "भगवान ने जितनी उम्र लिखिए उतनी jayenge किसी के बोलने या ना बोलने से कुछ नहीं होता है हाथी आगे आगे चलता है कुत्ते पीछे पी"
+        },
+        {
+          "id": "25e6e6eb92f3",
+          "prob": 0.004,
+          "text": "जय लहुजी बाईसाहेब"
+        },
+        {
+          "id": "9f096c7d84eb",
+          "prob": 0.025,
+          "text": "चमड़े का इंजेक्शन"
+        },
+        {
+          "id": "809ae77fad8d",
+          "prob": 0.255,
+          "text": "मोदी सरकार की नासमझी नीतियों और कोरोना को नियंत्रित करने में नाकामी ने भारत को एक अभूतपूर्व आर्थिक और स्वास्थ्य संकट में"
+        },
+        {
+          "id": "534251d071ca",
+          "prob": 0.057,
+          "text": "साइकिल भी पंचर है पंचर है"
+        }
+      ]
+    },
+    "mr": {
+      "false_positives": [
+        {
+          "id": "63f0145ed71f",
+          "prob": 0.951,
+          "text": "तीन बेडूक गेले डबकात"
+        },
+        {
+          "id": "2130b0a9e5ce",
+          "prob": 0.954,
+          "text": "कसला समाधान वाट लावलीय आम्हा बेरोजगारांची , नेत्यांपासून ते अधिकाऱ्यांपर्यंत सगळे भ्रष्टाचारी आहेत. लाज वाटली पाहिजे..."
+        },
+        {
+          "id": "070ba9c8a34c",
+          "prob": 0.676,
+          "text": "भक्त तर आता नित्याला पण बाप मानायला लागलेत 🤦"
+        },
+        {
+          "id": "7229d6e6424c",
+          "prob": 0.994,
+          "text": "RT : सत्य बातमी देणारया पत्रकारांच्या विरोधात पोलिस ठाण्यात जाऊन नौटंकी केली खरी पण पत्रकारांवर गुन्हा काही दाखल झाला ना"
+        },
+        {
+          "id": "e03d481c4984",
+          "prob": 0.802,
+          "text": "करोना काळात काँग्रेसचं योगदान सांगा आणि तुमच्या राहुल गांधीच"
+        }
+      ],
+      "false_negatives": [
+        {
+          "id": "9c53e5e85d91",
+          "prob": 0.017,
+          "text": "महाराष्ट्रातील प्रत्येक #मराठी भाषिक जनतेला ऐवढीच विनंती करतो की आता जे काही #Bollywood चे सिनेमा प्रदर्शित होणार आहेत त"
+        },
+        {
+          "id": "65c4827cb955",
+          "prob": 0.047,
+          "text": "राहुल गांधीचे चारित्र्यहनन करण्यासाठी भाजपने 10 वर्षात कोट्यावधी रुपये आणि ट्रोल आर्मीच्या फौजेच्या फौजा तैनात केल्या. प"
+        },
+        {
+          "id": "03c1a8109e1a",
+          "prob": 0.017,
+          "text": "शनिवार वाडयाचे पुनरुज्जीवन करण्याचे केंद्रीय मंत्र्याचे आश्वासन -आमदार मुक्ता टिळक"
+        },
+        {
+          "id": "730d69627563",
+          "prob": 0.003,
+          "text": "\"मला घरातून हाकलून दिलं, हुंड्यासाठी छळ केला\"; भाजपा नेत्याच्या सुनेने केला गंभीर आरोप"
+        },
+        {
+          "id": "2fe08e679cc2",
+          "prob": 0.03,
+          "text": "जर हिजाब किंवा जाळीदार गोल टोपी वापरायची असेल तर शाळा-कॉलेज मध्ये शिकायला यायचं नाही, डायरेक्ट मदरसामध्ये भर्ती व्हायचं!"
+        }
+      ]
+    }
+  }
+}

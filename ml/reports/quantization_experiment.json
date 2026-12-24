@@ -1,0 +1,44 @@
+{
+  "generated_by": "uv run python -m indic_hate_ml.quantization_experiment --run muril-v2",
+  "model": "muril-v2",
+  "sample": "1000 random validation rows (seed 0); reference = ONNX fp32",
+  "batch_dependence": "largest change in P(hate) between scoring alone and in a batch of 64, over the first 200 sampled rows",
+  "variants": {
+    "dynamic_int8_default": {
+      "size_mb": 239.4,
+      "agreement_at_0.5": 0.615,
+      "mean_abs_prob_diff": 0.3882,
+      "max_abs_prob_diff": 0.9555,
+      "batch_dependence_max": 0.2322
+    },
+    "dynamic_int8_per_channel": {
+      "size_mb": 239.8,
+      "agreement_at_0.5": 0.872,
+      "mean_abs_prob_diff": 0.1346,
+      "max_abs_prob_diff": 0.9376,
+      "batch_dependence_max": 0.7767
+    },
+    "dynamic_int8_matmul_only": {
+      "size_mb": 695.1,
+      "agreement_at_0.5": 0.63,
+      "mean_abs_prob_diff": 0.3836,
+      "max_abs_prob_diff": 0.9612,
+      "batch_dependence_max": 0.2015
+    },
+    "dynamic_int8_matmul_only_per_channel": {
+      "size_mb": 695.5,
+      "agreement_at_0.5": 0.88,
+      "mean_abs_prob_diff": 0.1204,
+      "max_abs_prob_diff": 0.9647,
+      "batch_dependence_max": 0.6202
+    },
+    "weight_only_8bit": {
+      "size_mb": 250.0,
+      "agreement_at_0.5": 0.986,
+      "mean_abs_prob_diff": 0.0147,
+      "max_abs_prob_diff": 0.5405,
+      "batch_dependence_max": 0.0
+    }
+  },
+  "chosen": "weight_only_8bit"
+}

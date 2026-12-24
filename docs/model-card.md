@@ -14,7 +14,7 @@ they drift from the reports. The app's Model card page shows the same reports.
 - **Decision threshold:** one global threshold maximising hate-class F1 on the validation split.
   The deployed INT8 model has its own threshold, tuned the same way on validation
   (`ml/reports/parity.json`).
-- **Serving:** ONNX export with INT8 dynamic quantization, run with ONNX Runtime on CPU.
+- **Serving:** ONNX export with 8-bit weight-only quantization (activations stay fp32), run with ONNX Runtime on CPU. Dynamic INT8 was tried first and rejected: it changed decisions and made scores depend on the batch (`ml/reports/quantization_experiment.json`).
 - **Licence of the weights:** CC BY-NC-SA 4.0 (several training sets are non-commercial and
   share-alike). Code: MIT.
 
@@ -30,6 +30,14 @@ they drift from the reports. The app's Model card page shows the same reports.
 Sources, licences and label mappings are documented in `ml/data/raw/SOURCES.md`.
 
 <!-- results:data -->
+| Language | Not hate | Hate | Total |
+|---|---|---|---|
+| English | 7,494 | 7,498 | 14,992 |
+| Hindi | 19,951 | 19,316 | 39,267 |
+| Marathi | 14,778 | 14,676 | 29,454 |
+| Bengali | 19,784 | 9,907 | 29,691 |
+
+After cleaning and deduplication (580 exact and 699 normalised duplicates removed, 88 groups with conflicting labels dropped). Split 90,624 / 11,499 / 11,281. A plain random split would have leaked 203 test rows into training.
 <!-- /results:data -->
 
 The test split (10%) was never used for training, checkpoint selection or threshold tuning. Splits
@@ -47,6 +55,14 @@ protected groups" classifier.
 ## Results
 
 <!-- results:comparison -->
+| Model | Overall | English | Hindi | Marathi | Bengali | Hate P | Hate R |
+|---|---|---|---|---|---|---|---|
+| **MuRIL, fine-tuned (deployed)** | **0.885** | **0.821** | **0.879** | **0.907** | **0.894** | **0.855** | **0.901** |
+| XLM-R base, fine-tuned | 0.884 | 0.835 | 0.875 | 0.907 | 0.891 | 0.848 | 0.911 |
+| TF-IDF + logistic regression | 0.865 | 0.776 | 0.849 | 0.893 | 0.892 | 0.831 | 0.884 |
+| CNERG abusive-speech MuRIL, published (zero-shot) | 0.828 | 0.694 | 0.813 | 0.833 | 0.908 | 0.794 | 0.844 |
+
+Test macro-F1 on 11,281 held-out comments (English 1,514, Hindi 3,851, Marathi 2,960, Bengali 2,956). Hate P/R: hate-class precision and recall. Thresholds tuned on validation.
 <!-- /results:comparison -->
 
 The published CNERG model predicts "abusive" rather than this project's label, and it may have
@@ -56,11 +72,25 @@ competitor.
 ### Hindi before and after the data fix
 
 <!-- results:hindi -->
+| Model | Original Hindi data | Rebuilt Hindi data | Original data, own old test split |
+|---|---|---|---|
+| MuRIL | 0.600 | **0.879** | 0.545 |
+| TF-IDF + LR | 0.562 | **0.849** | 0.618 |
+
+Hindi test macro-F1 on the same 3,851 rebuilt Hindi test comments (official labels) for the first two columns. The last column is what the old setup would have reported on its own, mislabelled test split.
+Hand audit: 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
 <!-- /results:hindi -->
 
 ### Compression
 
 <!-- results:compression -->
+| Variant | Size (MB) | p50 / p95 ms, 1 comment | p50 / p95 ms, 64 comments | Comments/s | Test macro-F1 |
+|---|---|---|---|---|---|
+| PyTorch fp32 | 950 | 32.7 / 90.8 | 7096 / 8728 | 9 | 0.885 |
+| ONNX Runtime fp32 | 952 | 29.6 / 87.0 | 7623 / 9945 | 8 | 0.885 |
+| ONNX Runtime INT8 (deployed) | 250 | 227.2 / 303.1 | 8038 / 10359 | 8 | 0.886 |
+
+INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 0.3x lower, macro-F1 change +0.001 (bn +0.002, en +0.001, hi +0.000, mr +0.001); same decision on 98.31% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, on a laptop shared with other jobs, so latency is noisy.
 <!-- /results:compression -->
 
 ### Error analysis

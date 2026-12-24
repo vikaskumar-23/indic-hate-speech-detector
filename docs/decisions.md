@@ -93,9 +93,20 @@ from the committed reports in `ml/reports/`.
   128 (1.5% of texts are longer), batch 16 with 2 accumulation steps, 3 epochs, learning rate 3e-5,
   dynamic padding with length-grouped batches.
 
-## 9. Models compared
+## 9. MuRIL as the deployed model, chosen on validation
 
-Filled in from `ml/reports/metrics.json` once all runs finish.
+- **Context.** Four candidates on the same splits: MuRIL and XLM-R base fine-tuned with identical
+  settings, TF-IDF + logistic regression, and the published CNERG abusive-speech model zero-shot.
+- **Rule.** The deployed ("primary") model is the one with the best **validation** macro-F1. Test
+  scores are reported, never used to choose.
+- **Evidence** (`ml/reports/metrics.json`). Validation macro-F1: MuRIL 0.8825, XLM-R 0.8797, TF-IDF
+  0.8617, CNERG 0.8234. On test MuRIL and XLM-R are level (0.8847 vs 0.8844 at their tuned
+  thresholds; XLM-R 0.8896 vs MuRIL 0.8861 at 0.5). XLM-R is better on English (0.835 vs 0.821),
+  MuRIL slightly better on Hindi (0.879 vs 0.875) and Bengali (0.894 vs 0.891). Both beat TF-IDF by
+  about 2 points overall and 3 on Hindi.
+- **Trade-off.** The two transformers are statistically indistinguishable here; MuRIL also needs
+  fewer tokens for Indic text (median 21 vs 25), which makes inference slightly cheaper. With a
+  single seed per model, a different seed could flip the order.
 
 ## 10. INT8 ONNX for serving
 
