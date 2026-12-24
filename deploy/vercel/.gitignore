@@ -4,3 +4,4 @@ indic_text/
 reports/
 model/
 web_dist/
+fetch_model.py

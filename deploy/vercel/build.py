@@ -1,14 +1,15 @@
-"""Vercel build step: put the API code, reports, model and built web app next to server.py.
+"""Vercel build step: put the API code, reports, model fetcher and built web app next to
+server.py.
 
-Runs after Vercel installs pyproject.toml's dependencies. The model comes from the Hub at
-the commit pinned in MODEL_REVISION (deploy/fetch_model.py). Set LOCAL_MODEL_DIR to copy a
-local serving bundle instead, to assemble and measure the bundle without downloading.
+Runs after Vercel installs pyproject.toml's dependencies. The model is NOT bundled: Vercel
+caps a function's own files at 225 MB after dependency optimisation, and the model alone is
+250 MB, so server.py downloads it from the Hub (pinned MODEL_REVISION) into /tmp at a cold
+start. Set LOCAL_MODEL_DIR to copy a local serving bundle into ./model for local runs.
 """
 
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -35,17 +36,14 @@ def main() -> None:
     subprocess.run([npm, "run", "build"], cwd=REPO / "web", check=True)
     replace_tree(REPO / "web" / "dist", HERE / "web_dist")
 
-    model = HERE / "model"
+    shutil.copy2(REPO / "deploy" / "fetch_model.py", HERE / "fetch_model.py")
     if local := os.environ.get("LOCAL_MODEL_DIR"):
+        model = HERE / "model"
         model.mkdir(exist_ok=True)
         for name in MODEL_FILES:
             shutil.copy2(Path(local) / name, model / name)
-    else:
-        subprocess.run(
-            [sys.executable, str(REPO / "deploy" / "fetch_model.py"), str(model)], check=True
-        )
-        if not (model / "model.onnx").exists():
-            raise SystemExit("MODEL_REPO is not set, so the deployment would have no model.")
+    elif not os.environ.get("MODEL_REPO"):
+        raise SystemExit("MODEL_REPO is not set, so the deployment would have no model.")
 
 
 if __name__ == "__main__":
