@@ -24,7 +24,10 @@ _DETAILS: dict[str, tuple[int, str]] = {
     "VIDEO_NOT_FOUND": (404, "No public YouTube video was found for that link."),
     "COMMENTS_DISABLED": (422, "Comments are turned off for this video."),
     "QUOTA_EXCEEDED": (429, "The daily YouTube API quota is used up. Try again tomorrow."),
-    "YOUTUBE_NOT_CONFIGURED": (503, "The server's YouTube API key is missing or invalid."),
+    "YOUTUBE_NOT_CONFIGURED": (
+        503,
+        "YouTube scanning is switched off on this server: it has no working YouTube API key.",
+    ),
     "UPSTREAM_TIMEOUT": (504, "YouTube took too long to answer. Try again."),
     "UPSTREAM_ERROR": (502, "YouTube returned an unexpected error. Try again."),
     "MODEL_UNAVAILABLE": (503, "The model is not loaded on the server."),
