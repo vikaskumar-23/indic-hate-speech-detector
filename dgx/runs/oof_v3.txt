@@ -1,0 +1,11 @@
+# Out-of-fold scores on v3's training split (English, Hindi, romanised) for the doubtful-label search.
+oof-muril-v3-f0 --model muril --data v3 --seed 1 --epochs 2 --fold 0
+oof-xlmr-v3-f0 --model xlmr --data v3 --seed 1 --epochs 2 --fold 0
+oof-muril-v3-f1 --model muril --data v3 --seed 1 --epochs 2 --fold 1
+oof-xlmr-v3-f1 --model xlmr --data v3 --seed 1 --epochs 2 --fold 1
+oof-muril-v3-f2 --model muril --data v3 --seed 1 --epochs 2 --fold 2
+oof-xlmr-v3-f2 --model xlmr --data v3 --seed 1 --epochs 2 --fold 2
+oof-muril-v3-f3 --model muril --data v3 --seed 1 --epochs 2 --fold 3
+oof-xlmr-v3-f3 --model xlmr --data v3 --seed 1 --epochs 2 --fold 3
+oof-muril-v3-f4 --model muril --data v3 --seed 1 --epochs 2 --fold 4
+oof-xlmr-v3-f4 --model xlmr --data v3 --seed 1 --epochs 2 --fold 4
