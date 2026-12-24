@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { YouTubeResponse } from '../api/types'
 import { CommentTable } from './CommentTable'
@@ -11,10 +11,31 @@ type State =
   | { status: 'done'; scan: YouTubeResponse }
   | { status: 'error'; error: unknown }
 
+/** Seconds since `running` became true, ticking once a second; 0 while idle. */
+function useElapsedSeconds(running: boolean): number {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    if (!running) return
+    const started = Date.now()
+    const timer = window.setInterval(
+      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    )
+    return () => {
+      window.clearInterval(timer)
+      setSeconds(0)
+    }
+  }, [running])
+  return seconds
+}
+
 export function YouTubeScanner() {
   const [url, setUrl] = useState('')
-  const [maxComments, setMaxComments] = useState(500)
+  // A full 500-comment scan takes about a minute on a small CPU server, so start smaller.
+  const [maxComments, setMaxComments] = useState(100)
   const [state, setState] = useState<State>({ status: 'idle' })
+
+  const elapsed = useElapsedSeconds(state.status === 'loading')
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -72,7 +93,11 @@ export function YouTubeScanner() {
           </p>
         )}
         {state.status === 'loading' && (
-          <Loading>Fetching up to {maxComments} comments and scoring them…</Loading>
+          <Loading>
+            Fetching up to {maxComments} comments and scoring them…{' '}
+            {/* Hidden from screen readers so the live region is not re-announced every second. */}
+            <span aria-hidden="true">{elapsed} s</span>
+          </Loading>
         )}
         {state.status === 'error' && <ErrorNotice error={state.error} />}
       </div>
