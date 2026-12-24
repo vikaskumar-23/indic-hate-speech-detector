@@ -18,7 +18,7 @@ import mlflow
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, SequentialSampler
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -32,7 +32,7 @@ from transformers import (
 
 from indic_hate_ml.gpu_lock import gpu_lock
 from indic_hate_ml.inference import batched_probs
-from indic_hate_ml.metrics import binary_report
+from indic_hate_ml.metrics import SELECTION_RULE, binary_report, selection_score
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR
 from indic_hate_ml.predictions import eval_splits, load_split, save_predictions
 from indic_hate_ml.tracking import setup_mlflow
@@ -60,9 +60,28 @@ def hate_probability(logits: np.ndarray) -> np.ndarray:
     return shifted[:, 1] / shifted.sum(axis=1)
 
 
-def compute_metrics(prediction: EvalPrediction) -> dict[str, float]:
-    report = binary_report(prediction.label_ids, hate_probability(prediction.predictions), 0.5)
-    return {"macro_f1": report["macro_f1"], "hate_f1": report["hate_f1"]}
+def make_compute_metrics(val_groups: np.ndarray):
+    """Validation metrics in dataset order (SequentialEvalTrainer keeps that order), including
+    the selection number from metrics.SELECTION_RULE that picks the best checkpoint."""
+
+    def compute_metrics(prediction: EvalPrediction) -> dict[str, float]:
+        prob = hate_probability(prediction.predictions)
+        report = binary_report(prediction.label_ids, prob, 0.5)
+        return {
+            "macro_f1": report["macro_f1"],
+            "hate_f1": report["hate_f1"],
+            "selection": selection_score(prediction.label_ids, prob, val_groups),
+        }
+
+    return compute_metrics
+
+
+class SequentialEvalTrainer(Trainer):
+    """Transformers 5 length-groups evaluation batches too when training uses
+    group_by_length; evaluation here must keep row order so per-group metrics line up."""
+
+    def _get_eval_sampler(self, eval_dataset):
+        return SequentialSampler(eval_dataset) if eval_dataset is not None else None
 
 
 def split_probabilities(
@@ -149,7 +168,7 @@ def train(args: argparse.Namespace) -> None:
         save_strategy="steps",
         save_steps=steps_per_epoch // 2,
         save_total_limit=2,
-        metric_for_best_model="macro_f1",
+        metric_for_best_model="selection",
         greater_is_better=True,
         load_best_model_at_end=True,
         logging_steps=100,
@@ -169,14 +188,14 @@ def train(args: argparse.Namespace) -> None:
                     "frozen_word_embeddings": not args.train_embeddings,
                 }
             )
-            trainer = Trainer(
+            trainer = SequentialEvalTrainer(
                 model=model,
                 args=training_args,
                 train_dataset=datasets["train"],
                 eval_dataset=datasets["val"],
                 processing_class=tokenizer,
                 data_collator=DataCollatorWithPadding(tokenizer, pad_to_multiple_of=8),
-                compute_metrics=compute_metrics,
+                compute_metrics=make_compute_metrics(frames["val"]["language"].to_numpy()),
             )
             started = time.monotonic()
             resume = resumable(checkpoint_dir, vars(args))
@@ -187,10 +206,12 @@ def train(args: argparse.Namespace) -> None:
                 for split in frames
                 if split != "train"
             }
-            val_f1 = binary_report(
-                frames["val"]["label"].to_numpy(), probs["val"]["prob"].to_numpy(), 0.5
-            )["macro_f1"]
-            check_against_trainer(val_f1, trainer.state.best_metric)
+            val_score = selection_score(
+                frames["val"]["label"].to_numpy(),
+                probs["val"]["prob"].to_numpy(),
+                frames["val"]["language"].to_numpy(),
+            )
+            check_against_trainer(val_score, trainer.state.best_metric)
             trainer.save_model(str(MODELS_DIR / run))
             peak_gb = torch.cuda.max_memory_allocated() / 1e9
             mlflow.log_metrics({"train_seconds": train_seconds, "peak_gpu_memory_gb": peak_gb})
@@ -202,7 +223,8 @@ def train(args: argparse.Namespace) -> None:
                     "model": model_name,
                     "data_version": args.data,
                     "mlflow_run_id": active_run.info.run_id,
-                    "best_val_macro_f1_at_0.5": trainer.state.best_metric,
+                    "best_val_selection_at_0.5": trainer.state.best_metric,
+                    "selection_rule": SELECTION_RULE,
                     "train_seconds": round(train_seconds),
                     "peak_gpu_memory_gb": round(peak_gb, 2),
                     "params": {k: v for k, v in vars(args).items() if k not in ("model", "data")},

@@ -11,7 +11,7 @@ import json
 
 import pandas as pd
 
-from indic_hate_ml.paths import PREDICTIONS_DIR, PROCESSED_DIR
+from indic_hate_ml.paths import ML_DIR, PREDICTIONS_DIR, PROCESSED_DIR
 
 
 def load_split(version: str, split: str) -> pd.DataFrame:
@@ -23,6 +23,16 @@ def eval_splits(data: str) -> dict[str, pd.DataFrame]:
     splits = {"val": load_split(data, "val"), "test": load_split(data, "test")}
     if data == "v1":
         splits["test_v2"] = load_split("v2", "test")
+    if data != "v1" and (PROCESSED_DIR / "v3").exists():
+        # Every v2 and v3 model also scores the v3 splits and the frozen v3 test files, so they
+        # can be compared on the same rows with the same selection number.
+        for split in ("val", "test"):
+            if data != "v3":
+                splits[f"{split}_v3"] = load_split("v3", split)
+        for name in ("everyday_test", "romanised_test"):
+            path = ML_DIR / "data" / "v3" / f"{name}.csv"
+            if path.exists():
+                splits[name] = pd.read_csv(path)
     return splits
 
 

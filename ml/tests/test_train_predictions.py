@@ -15,7 +15,14 @@ import pytest
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
-from indic_hate_ml.train import check_against_trainer, resumable, split_probabilities  # noqa: E402
+from indic_hate_ml.metrics import selection_score  # noqa: E402
+from indic_hate_ml.train import (  # noqa: E402
+    EncodedDataset,
+    SequentialEvalTrainer,
+    check_against_trainer,
+    resumable,
+    split_probabilities,
+)
 
 WORDS = ["alpha", "beta", "gamma", "delta", "omega", "kappa", "sigma", "theta"]
 
@@ -63,6 +70,40 @@ def test_split_probabilities_follow_input_order(tmp_path: Path) -> None:
     expected = 1 / (1 + np.exp(-(lengths * 0.2 - 3)))
     assert got["id"].tolist() == frame["id"].tolist()
     assert got["prob"].to_numpy() == pytest.approx(expected, abs=1e-4)
+
+
+def test_evaluation_keeps_row_order_so_group_metrics_line_up(tmp_path: Path) -> None:
+    # Per-group validation metrics pair predictions with a group array in dataset order.
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", *WORDS]))
+    tokenizer = transformers.BertTokenizerFast(vocab_file=str(vocab))
+    rng = np.random.default_rng(1)
+    texts = [" ".join(rng.choice(WORDS, size=rng.integers(1, 30))) for _ in range(40)]
+    encodings = dict(tokenizer(texts, truncation=True, max_length=64))
+    dataset = EncodedDataset(encodings, [0] * len(texts))
+    trainer = SequentialEvalTrainer(
+        model=LengthModel(),
+        args=transformers.TrainingArguments(
+            output_dir=str(tmp_path / "out"),
+            per_device_eval_batch_size=4,
+            train_sampling_strategy="group_by_length",
+            use_cpu=True,
+            report_to=[],
+        ),
+        processing_class=tokenizer,
+        data_collator=transformers.DataCollatorWithPadding(tokenizer),
+    )
+    logits = trainer.predict(dataset).predictions
+    lengths = np.array([len(ids) for ids in encodings["input_ids"]])
+    assert logits[:, 1] == pytest.approx(lengths * 0.2 - 3, abs=1e-4)
+
+
+def test_selection_score_averages_groups_equally() -> None:
+    y = np.array([1, 0, 1, 0, 1, 0, 1, 0])
+    p = np.array([0.9, 0.1, 0.9, 0.1, 0.9, 0.1, 0.1, 0.9])
+    groups = np.array(["big"] * 6 + ["small"] * 2)
+    # big is perfect (1.0), small is all wrong (0.0): the plain average is 0.5.
+    assert selection_score(y, p, groups) == pytest.approx(0.5)
 
 
 def test_check_against_trainer_rejects_a_mismatch() -> None:
