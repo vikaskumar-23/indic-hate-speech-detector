@@ -34,3 +34,8 @@ def test_variants_are_reproducible_and_varied() -> None:
     spellings = {romanise(text, random.Random(seed)) for seed in range(30)}
     assert len(spellings) > 3
     assert romanise(text, random.Random(5)) == romanise(text, random.Random(5))
+
+
+def test_a_stray_vowel_sign_after_a_vowel_is_romanised_not_left_in_devanagari():
+    out = romanise("अा")  # a vowel sign typed after a full vowel, common in scraped text
+    assert out.isascii()

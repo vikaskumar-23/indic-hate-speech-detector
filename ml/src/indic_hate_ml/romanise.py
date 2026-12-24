@@ -72,6 +72,8 @@ def _letters(word: str) -> list[tuple[str, str]]:
             units.append(("C", CONSONANTS[ch]))  # inherent vowel, decided below
         elif ch in VOWELS:
             units.append(("V", VOWELS[ch]))
+        elif ch in MATRAS:  # a vowel sign with no consonant before it (typo in the source)
+            units.append(("V", MATRAS[ch]))
         elif ch in SIGNS:
             units.append(("O", SIGNS[ch]))
         else:
