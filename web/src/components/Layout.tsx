@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-sm px-1 pb-1 border-b-[3px] transition-colors ${
+  `rounded-sm px-1 pb-1 border-b-2 transition-colors ${
     isActive ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
   }`
 

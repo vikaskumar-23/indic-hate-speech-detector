@@ -10,6 +10,7 @@ import type {
 } from '../api/types'
 import { ConfusionMatrix } from '../components/charts/ConfusionMatrix'
 import { LanguageBarChart } from '../components/charts/LanguageBarChart'
+import { ScrollRegion } from '../components/ScrollRegion'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
 import { DATA_SOURCES, familyName, modelName } from '../lib/catalog'
 import { formatCount, formatMs, formatPercent, formatScore } from '../lib/format'
@@ -51,7 +52,7 @@ function Headline({ metrics }: { metrics: Metrics }) {
 function ComparisonTable({ metrics }: { metrics: Metrics }) {
   const languages = Object.entries(metrics.languages) as [keyof Metrics['languages'], string][]
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label="Model comparison">
       <table className="w-full min-w-[42rem] text-left">
         <caption className="pb-2 text-left text-sm text-muted">
           Test macro-F1 by language. Every model&apos;s threshold was tuned on validation data.
@@ -92,7 +93,7 @@ function ComparisonTable({ metrics }: { metrics: Metrics }) {
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   )
 }
 
@@ -123,7 +124,7 @@ function HindiFix({ metrics, audit }: { metrics: Metrics; audit: HindiAudit | nu
           split.
         </p>
       </div>
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Hindi before and after">
         <table className="w-full min-w-[36rem] text-left">
           <thead className="border-b border-rule">
             <tr>
@@ -158,7 +159,7 @@ function HindiFix({ metrics, audit }: { metrics: Metrics; audit: HindiAudit | nu
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </>
   )
 }
@@ -193,7 +194,7 @@ function Compression({ parity }: { parity: Parity }) {
   const agreement = parity.agreement.onnx_int8_vs_pytorch
   return (
     <>
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Compression results">
         <table className="w-full min-w-[44rem] text-left">
           <caption className="pb-2 text-left text-sm text-muted">
             CPU latency in milliseconds per request, measured on {parity.hardware.cpu} with{' '}
@@ -243,7 +244,7 @@ function Compression({ parity }: { parity: Parity }) {
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       {agreement && (
         <p className="max-w-prose text-muted">
           The INT8 model gives the same label as the PyTorch model on{' '}
@@ -259,7 +260,7 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
   return (
     <>
       <p className="max-w-prose">{metrics.label_definition}</p>
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Data sources">
         <table className="w-full min-w-[44rem] text-left">
           <thead className="border-b border-rule">
             <tr>
@@ -298,7 +299,7 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       {split && (
         <p className="max-w-prose text-muted">
           Splits are {formatCount(split.split_totals.train)} train,{' '}

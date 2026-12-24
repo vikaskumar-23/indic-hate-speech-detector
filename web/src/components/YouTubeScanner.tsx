@@ -39,7 +39,7 @@ export function YouTubeScanner() {
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             placeholder="https://www.youtube.com/watch?v=…"
-            className="rounded-md border border-rule bg-surface px-4 py-2.5 text-lg placeholder:text-muted/80 focus:border-accent"
+            className="rounded-lg border border-rule bg-surface px-4 py-2 text-lg placeholder:text-muted/80 focus:border-accent"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -47,7 +47,7 @@ export function YouTubeScanner() {
           <select
             value={maxComments}
             onChange={(event) => setMaxComments(Number(event.target.value))}
-            className="rounded-md border border-rule bg-surface px-3 py-3 text-base focus:border-accent"
+            className="rounded-lg border border-rule bg-surface px-3 py-3 text-base focus:border-accent"
           >
             {[100, 250, 500].map((n) => (
               <option key={n} value={n}>
@@ -59,7 +59,7 @@ export function YouTubeScanner() {
         <button
           type="submit"
           disabled={!url.trim() || state.status === 'loading'}
-          className="rounded-md bg-accent px-5 py-3 text-base font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent px-5 py-3 text-base font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           Scan comments
         </button>

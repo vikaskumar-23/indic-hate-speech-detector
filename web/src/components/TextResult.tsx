@@ -35,7 +35,7 @@ export function TextResult({
   return (
     <section
       aria-label="Result"
-      className="grid gap-5 rounded-lg border border-rule bg-surface p-5 sm:grid-cols-[auto_1fr] sm:items-start sm:gap-8"
+      className="grid gap-5 rounded-xl border border-rule bg-surface p-5 sm:grid-cols-[auto_1fr] sm:items-start sm:gap-8"
     >
       <div className="flex flex-col items-start gap-2">
         <LabelPill label={prediction.label} size="lg" />

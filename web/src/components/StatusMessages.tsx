@@ -18,9 +18,13 @@ export function ErrorNotice({ error }: { error: unknown }) {
   return (
     <div
       role="alert"
-      className="flex gap-3 rounded-md border border-ink/15 bg-surface p-4 text-ink"
+      className="flex gap-3 rounded-xl border border-ink/15 bg-surface p-4 text-ink"
     >
-      <CircleAlert className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
+      <CircleAlert
+        className="mt-1 size-[18px] shrink-0 text-ink"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
       <div>
         <p className="font-medium">{message}</p>
         {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
@@ -32,7 +36,7 @@ export function ErrorNotice({ error }: { error: unknown }) {
 export function Loading({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="flex items-center gap-2 text-muted">
-      <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+      <LoaderCircle className="size-[18px] animate-spin" strokeWidth={1.5} aria-hidden="true" />
       {children}
     </p>
   )

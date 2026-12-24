@@ -47,7 +47,7 @@ export function Tabs({ tabs, label }: { tabs: Tab[]; label: string }) {
             aria-controls={`${baseId}-panel-${tab.id}`}
             tabIndex={index === active ? 0 : -1}
             onClick={() => setActive(index)}
-            className={`rounded-full px-4 py-1.5 text-base font-medium transition-colors ${
+            className={`rounded-full px-4 py-2 text-base font-medium transition-colors ${
               index === active
                 ? 'bg-ink text-paper'
                 : 'text-muted ring-1 ring-rule ring-inset hover:text-ink'

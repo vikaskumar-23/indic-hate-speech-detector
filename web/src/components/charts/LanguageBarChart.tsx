@@ -37,12 +37,21 @@ export function LanguageBarChart({ metrics }: { metrics: Metrics }) {
   return (
     <div className="h-80 w-full" aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 8, left: 0 }} barGap={2}>
+        <BarChart
+          data={data}
+          margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
+          barGap={2}
+          // The table below carries the same numbers for screen readers, so the chart stays out of the tab order.
+          accessibilityLayer={false}
+        >
           <CartesianGrid vertical={false} stroke="#e6e8ec" />
           <XAxis dataKey="name" tickLine={false} axisLine={{ stroke: '#d9dbe0' }} />
           <YAxis domain={[0.4, 1]} tickCount={7} tickLine={false} axisLine={false} width={40} />
           <Tooltip cursor={{ fill: '#f0f1f4' }} />
-          <Legend wrapperStyle={{ fontSize: 14 }} />
+          <Legend
+            wrapperStyle={{ fontSize: 14 }}
+            formatter={(value: string) => <span style={{ color: '#1a1c23' }}>{value}</span>}
+          />
           {runs.map((run) => (
             <Bar
               key={run}

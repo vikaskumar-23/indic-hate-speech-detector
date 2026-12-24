@@ -50,7 +50,7 @@ export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
           rows={4}
           maxLength={5000}
           placeholder="Type or paste a comment in English, Hindi, Marathi or Bengali"
-          className="w-full max-w-3xl resize-y rounded-md border border-rule bg-surface px-4 py-3 text-lg leading-relaxed placeholder:text-muted/80 focus:border-accent focus:outline-none focus-visible:outline-3 focus-visible:outline-accent"
+          className="w-full max-w-3xl resize-y rounded-lg border border-rule bg-surface px-4 py-3 text-lg leading-relaxed placeholder:text-muted/80 focus:border-accent focus:outline-none focus-visible:outline-3 focus-visible:outline-accent"
         />
         <div className="flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-2">
           <span className="text-sm text-muted">Try an example:</span>
@@ -60,7 +60,7 @@ export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
               type="button"
               lang={example.lang}
               onClick={() => setText(example.text)}
-              className="min-h-8 rounded-full px-3 py-1.5 text-sm text-accent transition-colors ring-1 ring-accent/40 ring-inset hover:bg-accent-wash"
+              className="min-h-8 rounded-full px-3 py-2 text-sm text-accent transition-colors ring-1 ring-accent/40 ring-inset hover:bg-accent-wash"
             >
               {example.language}
             </button>
@@ -69,7 +69,7 @@ export function TextAnalyzer({ metrics }: { metrics: Metrics | null }) {
         <button
           type="submit"
           disabled={!text.trim() || state.status === 'loading'}
-          className="rounded-md bg-accent px-5 py-2.5 text-base font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent px-5 py-3 text-base font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           Check comment
         </button>

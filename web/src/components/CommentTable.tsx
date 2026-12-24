@@ -3,6 +3,7 @@ import type { Label, Prediction, Script } from '../api/types'
 import { paginate, selectComments, type CommentQuery, type SortOrder } from '../lib/comments'
 import { formatCount, formatPercent } from '../lib/format'
 import { LabelPill } from './LabelPill'
+import { ScrollRegion } from './ScrollRegion'
 
 const PAGE_SIZE = 25
 
@@ -23,7 +24,7 @@ function Select<T extends string>({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
-        className="rounded-md border border-rule bg-surface px-3 py-2 text-base text-ink focus:border-accent"
+        className="rounded-lg border border-rule bg-surface px-3 py-2 text-base text-ink focus:border-accent"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -49,7 +50,7 @@ function PagerButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded-md px-3 py-1.5 ring-1 ring-rule ring-inset hover:bg-wash disabled:opacity-40"
+      className="rounded-lg px-3 py-2 ring-1 ring-rule ring-inset hover:bg-wash disabled:opacity-40"
     >
       {children}
     </button>
@@ -117,11 +118,11 @@ export function CommentTable({ comments }: { comments: Prediction[] }) {
       </div>
 
       {selected.length === 0 ? (
-        <p className="rounded-md border border-dashed border-rule p-6 text-muted">
+        <p className="rounded-lg border border-dashed border-rule p-6 text-muted">
           No comments match these filters. Choose “All labels” or “All scripts” to see more.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-rule bg-surface">
+        <ScrollRegion label="Scanned comments" className="rounded-xl border border-rule bg-surface">
           <table className="w-full min-w-[40rem] border-collapse text-left">
             <caption className="sr-only">Scanned comments with their labels</caption>
             <thead className="border-b border-rule text-sm text-muted">
@@ -144,7 +145,7 @@ export function CommentTable({ comments }: { comments: Prediction[] }) {
               {view.items.map((comment, index) => (
                 <tr
                   key={`${view.page}-${index}`}
-                  className="border-b border-rule/70 align-top last:border-0"
+                  className="border-b border-rule/70 align-top transition-colors last:border-0 hover:bg-wash/60"
                 >
                   <td className="max-w-xl px-4 py-3 break-words whitespace-pre-line">
                     {comment.text}
@@ -160,7 +161,7 @@ export function CommentTable({ comments }: { comments: Prediction[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
 
       {view.pageCount > 1 && (

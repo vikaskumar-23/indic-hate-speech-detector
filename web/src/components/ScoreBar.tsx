@@ -12,7 +12,7 @@ export function ScoreBar({ probability, threshold }: { probability: number; thre
         </span>
       </div>
       <div
-        className="relative mt-1.5 h-3 rounded-full bg-wash"
+        className="relative mt-2 h-3 rounded-full bg-wash"
         role="meter"
         aria-label="Hate score"
         aria-valuemin={0}
@@ -30,7 +30,7 @@ export function ScoreBar({ probability, threshold }: { probability: number; thre
           aria-hidden="true"
         />
       </div>
-      <p className="mt-1.5 text-sm text-muted">
+      <p className="mt-2 text-sm text-muted">
         Comments scoring {formatPercent(threshold)} or more are flagged. The cut-off was tuned on
         validation data.
       </p>

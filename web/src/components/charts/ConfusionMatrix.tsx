@@ -34,7 +34,7 @@ export function ConfusionMatrix({ report }: { report: BinaryReport }) {
                 return (
                   <td
                     key={j}
-                    className="h-24 w-36 rounded-md tabular-nums"
+                    className="h-24 w-36 rounded-lg tabular-nums"
                     style={{
                       background: `rgba(26, 28, 35, ${0.06 + share * 0.84})`,
                       color: share > 0.45 ? '#ffffff' : '#1a1c23',
