@@ -1,0 +1,89 @@
+# Data version v3 (in progress)
+
+Why: v2 has almost no Hindi typed in English letters. Of its 12,346 Latin-script training rows,
+48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none of them, so scores on
+romanised Hindi are close to arbitrary ("mast hai re", a compliment, scores 0.99). v3 adds
+romanised and English data, frozen tests that measure those cases, and a small set of synthetic
+hard cases. Nothing here has been trained on yet.
+
+## Sources
+
+| Source | What it is | Rows | Licence | Label mapping | Used for |
+|---|---|---|---|---|---|
+| Roman Urdu Toxic corpus (RUT), Hugging Face, pinned revision | Roman Urdu comments and some transliterated news | 72,771 (71,816 unique) | CC BY 4.0 | `Toxic` 1 → 1, 0 → 0 | Training (proposed) |
+| HateXplain, GitHub, pinned commit | English posts from Twitter and Gab | about 20,000 | MIT | hatespeech or offensive (majority) → 1, normal → 0 | Training (proposed) |
+| Romanised copies of v2 Hindi rows | Devanagari CONSTRAINT and MACD rows written in English letters, several spellings | to be generated | as the originals (CC BY-NC-SA 4.0) | original label | Training and validation only, never test |
+| Synthetic rows (`ml/data/synthetic/synthetic_v1.csv`) | 558 comments written for this project from 236 seed sentences: romanised praise slang and short comments, neutral identity words, animals, teasing, condemning hate, and 81 offensive contrast rows | 558 | ours | checked by the author (rule below) | Training only |
+| RUHSOLD, GitHub, pinned commit | Roman Urdu and Hindi tweets, Indian and Pakistani | 10,013 | MIT | task 1: 0 (abusive/offensive) → 1, 1 (normal) → 0 | Test only (held out) |
+| HateCheck, GitHub, pinned commit | English template test suite | 3,728 cases | CC BY 4.0 | hateful → 1; non-hateful kept only where it means "normal" in our definition | Test only |
+| HateCheckHIn | Hindi template test suite | 4,754 cases | MIT | as HateCheck | Test only |
+
+Checked and not used:
+- **Bohra et al. 2018** (4,575 Hindi-English tweets): the authors released only tweet ids; the text
+  exists only in third-party re-uploads, so its licence is unclear.
+- **HASOC 2019-2021 Hindi-English**: needs registration and acceptance of terms. That is the
+  author's decision.
+- **Kaggle sets**: none found with a clear origin and licence.
+- No romanised Marathi dataset with a clear licence was found.
+
+**Real romanised Hindi from India in training: none so far.** The real romanised training data is
+Roman Urdu (RUT): of its 71,816 unique rows, 12,743 have 1 to 5 words (3,715 toxic), 34,059 have
+6 to 20 words, 17,421 have 21 to 40 and 7,593 more than 40. Roman Urdu and everyday romanised Hindi
+share most words ("kya", "hai", "nahi", "yaar"), but the spelling and topics differ. The romanised
+copies of Devanagari Hindi rows and the synthetic rows fill part of the gap; RUHSOLD, held out, is
+the real test of whether it worked.
+
+Duplicates: every new row is compared with every v2 row and every other new row after `match_key`
+normalisation. RUT shares 18 rows with v2 and 11 with RUHSOLD; those are removed from training.
+
+## Frozen test sets (never trained or tuned on)
+
+Named for what they are, and always reported as three separate groups:
+
+| File | Group | Rows | What it really is |
+|---|---|---|---|
+| `ml/data/v3/everyday_test.csv` | HateCheck English templates | 168 (84 + 84) | functional test sentences such as "I hate [group]" and their non-hateful contrasts |
+| | HateCheckHIn Hindi templates | 168 (84 + 84) | the Hindi version of the same idea, in Devanagari |
+| | RUHSOLD romanised tweets | 168 (84 + 84) | real Roman Urdu and Hindi tweets, at most 20 words |
+| `ml/data/v3/romanised_test.csv` | RUHSOLD romanised tweets | 1,000 | more RUHSOLD tweets, at most 40 words |
+
+The file is called "everyday" for history; the two template groups are not everyday comments.
+The v2 test split stays frozen and is still reported.
+
+## When the author's label differs from the proposed one
+
+Written before any answer was seen:
+- **Test rows (the 504 in `everyday_test.csv`).** The author's answer is the evaluation label,
+  because the published labels follow each source's own definition, not ours. "Unsure" and
+  "Skip" rows are dropped from the set. The published label stays in its own column, and results
+  are reported against both, with the number of rows where they differ.
+- **Synthetic rows.** The author's answer is the training label. "Unsure" and "Skip" rows are not
+  used. The proposed label stays in its own column.
+- Agreement between the author and the proposed labels is reported per group.
+
+## Rebuilding
+
+```bash
+uv run python -m indic_hate_ml.download     # fetches and checks every pinned source
+uv run python -m indic_hate_ml.synthetic    # deterministic: same 558 rows
+uv run python -m indic_hate_ml.review_set   # deterministic: same test sets and review order
+```
+
+The synthetic rows, the frozen test sets and the review batch are also committed (all sources
+allow redistribution with attribution), because the review progress depends on their exact ids
+and order.
+
+## Reported mistakes
+
+Sentences people typed on the demo and reported as wrong. They are never added to training,
+validation or test data, and the threshold is never chosen on them. One of them, "teri kahani to
+mast hai re", was written into the synthetic seed s0005 before it was reported; the v3 build drops
+all four rows of that seed from training (they stay in the review batch, whose order must not
+change). They are scored before and
+after each model change, as a named list:
+
+| Sentence | Reported | v2 served model, threshold 0.375 | v2 served model, threshold 0.575 |
+|---|---|---|---|
+| tumhari kahani to mast hai re | flagged | 0.385, flagged | 0.385, not flagged |
+| teri kahani to mast hai re | flagged | to measure | to measure |
+| mast hai re | flagged | 0.99 | 0.99 |
