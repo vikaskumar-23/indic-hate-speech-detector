@@ -14,7 +14,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-REPORTS = ("metrics.json", "parity.json", "data/split_report_v2.json", "data/hindi_audit.json")
+REPORTS = (
+    "metrics.json",
+    "parity.json",
+    "threshold_sensitivity.json",
+    "data/split_report_v2.json",
+    "data/hindi_audit.json",
+)
 MODEL_FILES = ("model.onnx", "tokenizer.json", "model_meta.json")
 
 

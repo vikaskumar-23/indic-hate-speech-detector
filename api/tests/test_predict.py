@@ -82,6 +82,27 @@ def test_model_card_returns_committed_reports(make_client: Callable[..., TestCli
     assert body["parity"] is None
 
 
+def test_examples_are_our_own_comments_scored_once_by_the_model(settings) -> None:
+    from app.examples import EXAMPLE_COMMENTS
+
+    calls: list[int] = []
+
+    class Counting(StubClassifier):
+        def predict_proba(self, texts):
+            calls.append(len(texts))
+            return super().predict_proba(texts)
+
+    app = create_app(settings)
+    app.dependency_overrides[get_classifier] = Counting
+    with TestClient(app) as client:
+        first = client.get("/api/examples").json()
+        second = client.get("/api/examples").json()
+    assert [r["text"] for r in first["results"]] == list(EXAMPLE_COMMENTS)
+    assert first == second
+    assert calls == [len(EXAMPLE_COMMENTS)]  # scored once, then reused
+    assert first["note"].startswith("Example comments written for this demo")
+
+
 def test_predict_without_a_model_returns_503(settings) -> None:
     from app.main import create_app
 

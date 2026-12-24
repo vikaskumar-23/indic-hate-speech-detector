@@ -34,7 +34,12 @@ export function Tabs({ tabs, label }: { tabs: Tab[]; label: string }) {
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-2" onKeyDown={onKeyDown}>
+      <div
+        role="tablist"
+        aria-label={label}
+        className="grid grid-cols-2 gap-2"
+        onKeyDown={onKeyDown}
+      >
         {tabs.map((tab, index) => (
           <button
             key={tab.id}
@@ -47,7 +52,7 @@ export function Tabs({ tabs, label }: { tabs: Tab[]; label: string }) {
             aria-controls={`${baseId}-panel-${tab.id}`}
             tabIndex={index === active ? 0 : -1}
             onClick={() => setActive(index)}
-            className={`rounded-full px-4 py-2 text-base font-medium transition-colors ${
+            className={`rounded-lg px-4 py-3 text-base font-semibold transition-colors sm:text-lg ${
               index === active
                 ? 'bg-ink text-paper'
                 : 'text-muted ring-1 ring-rule ring-inset hover:text-ink'

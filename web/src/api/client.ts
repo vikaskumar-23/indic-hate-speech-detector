@@ -1,4 +1,4 @@
-import type { ModelCard, PredictResponse, YouTubeResponse } from './types'
+import type { ExamplesResponse, ModelCard, PredictResponse, YouTubeResponse } from './types'
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
@@ -46,4 +46,5 @@ export const api = {
       body: JSON.stringify({ url, max_comments: maxComments }),
     }),
   modelCard: () => request<ModelCard>('/api/model-card'),
+  examples: () => request<ExamplesResponse>('/api/examples'),
 }

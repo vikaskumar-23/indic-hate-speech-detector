@@ -144,9 +144,31 @@ export interface HindiAudit {
   }
 }
 
+export interface LanguageSlice {
+  hate_recall: number
+  hate_precision: number
+  normal_flagged_pct: number
+  macro_f1: number
+}
+
+export interface ThresholdSensitivity {
+  served_threshold_change?: {
+    new_threshold: number
+    test: { new: Record<'all' | LanguageCode, LanguageSlice> }
+  }
+}
+
+export interface ExamplesResponse {
+  results: Prediction[]
+  model_version: string
+  threshold: number
+  note: string
+}
+
 export interface ModelCard {
   metrics: Metrics | null
   parity: Parity | null
   split_report: SplitReport | null
   hindi_audit: HindiAudit | null
+  threshold_sensitivity: ThresholdSensitivity | null
 }

@@ -27,10 +27,10 @@ export function Layout() {
           <div className="flex items-end gap-4">
             <nav aria-label="Main" className="flex gap-6 text-lg font-medium">
               <NavLink to="/" end className={navClass}>
-                Analyze
+                Check comments
               </NavLink>
               <NavLink to="/model-card" className={navClass}>
-                Model card
+                How good is it?
               </NavLink>
             </nav>
             <ThemeToggle />

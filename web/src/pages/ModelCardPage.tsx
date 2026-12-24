@@ -15,12 +15,60 @@ import { ErrorNotice, Loading } from '../components/StatusMessages'
 import { DATA_SOURCES, familyName, modelName } from '../lib/catalog'
 import { formatCount, formatMs, formatPercent, formatScore } from '../lib/format'
 
+/** A detail section, closed until asked for, so the plain answers come first. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4">
-      <h2 className="head-rule stretch-wide text-2xl font-semibold">{title}</h2>
-      {children}
-    </section>
+    <details className="group border-t border-rule py-2">
+      <summary className="cursor-pointer py-3 text-xl font-semibold marker:text-muted">
+        {title}
+      </summary>
+      <div className="space-y-4 pt-2 pb-6">{children}</div>
+    </details>
+  )
+}
+
+/** Plain questions with a large answer, from the served model's test numbers. */
+function QuickAnswers({ card }: { card: ModelCard }) {
+  const served = card.threshold_sensitivity?.served_threshold_change?.test.new
+  const metrics = card.metrics
+  if (!served || !metrics) return null
+  const muril = metrics.models['muril-v2']?.test.overall.macro_f1
+  const xlmr = metrics.models['xlmr-v2']?.test.overall.macro_f1
+  const answers = [
+    {
+      q: 'How often does it flag a normal comment?',
+      a: formatPercent(served.all.normal_flagged_pct / 100, 0),
+      more: `About 1 in ${Math.round(100 / served.all.normal_flagged_pct)}. English is the worst at ${formatPercent(served.en.normal_flagged_pct / 100, 0)}.`,
+    },
+    {
+      q: 'How many hateful or offensive comments does it find?',
+      a: formatPercent(served.all.hate_recall, 0),
+      more: `It misses about ${formatPercent(1 - served.all.hate_recall, 0)}; English misses the most (${formatPercent(1 - served.en.hate_recall, 0)}).`,
+    },
+    {
+      q: 'When it flags a comment, how often is that right?',
+      a: formatPercent(served.all.hate_precision, 0),
+      more: `Measured on ${formatCount(metrics.test_set.rows)} test comments it never saw.`,
+    },
+    {
+      q: 'Is this the best model?',
+      a: 'Too close to call',
+      more:
+        muril && xlmr
+          ? `XLM-R scores ${formatScore(xlmr)} and MuRIL ${formatScore(muril)} on the test set, within noise. MuRIL was chosen on validation data.`
+          : 'MuRIL was chosen on validation data.',
+    },
+  ]
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {answers.map(({ q, a, more }) => (
+        <div key={q} className="rounded-xl border border-rule bg-surface p-5">
+          <h2 className="font-semibold">{q}</h2>
+          <p className="stretch-wide mt-2 text-4xl font-semibold">{a}</p>
+          <p className="mt-2 text-muted">{more}</p>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -337,43 +385,48 @@ function Card({ card }: { card: ModelCard }) {
     return <p className="text-lg">The report does not include the deployed model yet.</p>
   }
   return (
-    <div className="space-y-14">
-      <div className="space-y-6">
-        <p className="max-w-prose text-lg">
-          {modelName(metrics.primary_model)} (google/muril-base-cased) as a binary classifier for
-          English, Hindi, Marathi and Bengali comments. Scores below are on{' '}
-          {formatCount(metrics.test_set.rows)} held-out test comments that played no part in
-          training or threshold tuning.
+    <div className="space-y-10">
+      <QuickAnswers card={card} />
+      <div>
+        <p className="mb-2 max-w-prose text-muted">
+          {modelName(metrics.primary_model)} (google/muril-base-cased), served as an 8-bit model.
+          Every number comes from {formatCount(metrics.test_set.rows)} held-out test comments that
+          played no part in training or in choosing the cut-off. Open a section for details.
         </p>
-        <Headline metrics={metrics} />
+        <Section title="Scores per language">
+          <Headline metrics={metrics} />
+        </Section>
+        <Section title="How it compares">
+          <LanguageBarChart metrics={metrics} />
+          <ComparisonTable metrics={metrics} />
+        </Section>
+        <Section title="Hindi before and after the data fix">
+          <HindiFix metrics={metrics} audit={card.hindi_audit} />
+        </Section>
+        <Section title="Where it goes wrong">
+          <ErrorsSection report={primary.test.overall} threshold={primary.threshold} />
+        </Section>
+        <Section title="Compression for CPU serving">
+          {card.parity ? (
+            <Compression parity={card.parity} />
+          ) : (
+            <p className="text-muted">
+              The compression report is not bundled with this deployment.
+            </p>
+          )}
+        </Section>
+        <Section title="Data and labels">
+          <DataSection metrics={metrics} split={card.split_report} />
+        </Section>
       </div>
-      <Section title="How it compares">
-        <LanguageBarChart metrics={metrics} />
-        <ComparisonTable metrics={metrics} />
-      </Section>
-      <Section title="Hindi before and after the data fix">
-        <HindiFix metrics={metrics} audit={card.hindi_audit} />
-      </Section>
-      <Section title="Where it goes wrong">
-        <ErrorsSection report={primary.test.overall} threshold={primary.threshold} />
-      </Section>
-      <Section title="Compression for CPU serving">
-        {card.parity ? (
-          <Compression parity={card.parity} />
-        ) : (
-          <p className="text-muted">The compression report is not bundled with this deployment.</p>
-        )}
-      </Section>
-      <Section title="Data and labels">
-        <DataSection metrics={metrics} split={card.split_report} />
-      </Section>
-      <Section title="Limitations and responsible use">
+      <section className="space-y-3">
+        <h2 className="head-rule stretch-wide text-2xl font-semibold">What it cannot do</h2>
         <ul className="max-w-prose list-disc space-y-2 pl-5">
           {LIMITATIONS.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-      </Section>
+      </section>
     </div>
   )
 }
@@ -382,7 +435,7 @@ export function ModelCardPage() {
   const state = useModelCard()
   return (
     <article className="space-y-8">
-      <h1 className="stretch-wide text-4xl font-semibold sm:text-5xl">Model card</h1>
+      <h1 className="stretch-wide text-3xl font-semibold sm:text-4xl">How good is it?</h1>
       <p className="max-w-prose text-lg">
         I wanted to scan a YouTube video&rsquo;s comments for hate in English, Hindi, Marathi and
         Bengali. I didn&rsquo;t find a ready tool that did all four, so I built one. It flags
