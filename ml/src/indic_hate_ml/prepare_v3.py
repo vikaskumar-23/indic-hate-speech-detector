@@ -204,6 +204,8 @@ def build_arm(arm: str, extra_train: pd.DataFrame | None = None) -> dict:
             [train[train["source"] != "romanised_copy"], all_romanised(train, taken)],
             ignore_index=True,
         )
+    if arm == "v3-nohx":  # tests whether HateXplain's label definition pulls old English away
+        train = train[train["source"] != "hatexplain"]
     if extra_train is not None:
         keys = extra_train["text"].map(match_key)
         train = pd.concat([train, extra_train[~keys.isin(taken)]], ignore_index=True)
@@ -232,7 +234,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--with-synthetic", help="the review page's exported answers CSV")
     parser.add_argument(
-        "--arm", choices=["v3-rom", "v3-syn"], help="build a training-data arm on v3"
+        "--arm", choices=["v3-rom", "v3-syn", "v3-nohx"], help="build a training-data arm on v3"
     )
     args = parser.parse_args()
     if args.arm == "v3-syn":
