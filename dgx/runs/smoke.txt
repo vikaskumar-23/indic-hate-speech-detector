@@ -1,0 +1,2 @@
+# Smoke test: 2,000 rows per split, half an epoch per checkpoint, about 5 minutes on one A100.
+smoke-muril-v2 --model muril --data v2 --limit 2000 --epochs 2 --seed 1

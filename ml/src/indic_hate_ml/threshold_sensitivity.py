@@ -13,7 +13,7 @@ import json
 import numpy as np
 from transformers import AutoTokenizer
 
-from indic_hate_ml.export_onnx import onnx_probs, serving_tokenizer, session
+from indic_hate_ml.export_onnx import SCORING_THREADS, onnx_probs, serving_tokenizer, session
 from indic_hate_ml.metrics import binary_report
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR
 from indic_hate_ml.predictions import load_predictions, load_split
@@ -46,7 +46,7 @@ def run(run_name: str) -> dict:
     int8_path = ARTIFACTS_DIR / "onnx" / run_name / "model_int8_weight_only.onnx"
     probs = {
         "pytorch_fp32": val["prob"].to_numpy(),
-        "onnx_int8": onnx_probs(session(int8_path), tok, val["text"].tolist()),
+        "onnx_int8": onnx_probs(session(int8_path, SCORING_THREADS), tok, val["text"].tolist()),
     }
     low, high = sorted([tuned["pytorch_fp32"], tuned["onnx_int8"]])
     thresholds = sorted({*GRID, low, high})

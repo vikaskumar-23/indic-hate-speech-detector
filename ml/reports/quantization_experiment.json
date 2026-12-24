@@ -3,41 +3,56 @@
   "model": "muril-v2",
   "sample": "1000 random validation rows (seed 0); reference = ONNX fp32",
   "batch_dependence": "largest change in P(hate) between scoring alone and in a batch of 64, over the first 200 sampled rows",
+  "onnx_threads": 10,
+  "latency_note": "batch_1_p50_ms is for comparing variants within this run only; the published timings come from benchmark_latency on a quiet machine",
   "variants": {
     "dynamic_int8_default": {
       "size_mb": 239.4,
       "agreement_at_0.5": 0.615,
       "mean_abs_prob_diff": 0.3882,
       "max_abs_prob_diff": 0.9555,
-      "batch_dependence_max": 0.2322
+      "batch_dependence_max": 0.2322,
+      "batch_1_p50_ms": 10.7
     },
     "dynamic_int8_per_channel": {
       "size_mb": 239.8,
       "agreement_at_0.5": 0.872,
       "mean_abs_prob_diff": 0.1346,
       "max_abs_prob_diff": 0.9376,
-      "batch_dependence_max": 0.7767
+      "batch_dependence_max": 0.7767,
+      "batch_1_p50_ms": 13.1
     },
     "dynamic_int8_matmul_only": {
       "size_mb": 695.1,
       "agreement_at_0.5": 0.63,
       "mean_abs_prob_diff": 0.3836,
       "max_abs_prob_diff": 0.9612,
-      "batch_dependence_max": 0.2015
+      "batch_dependence_max": 0.2015,
+      "batch_1_p50_ms": 13.2
     },
     "dynamic_int8_matmul_only_per_channel": {
       "size_mb": 695.5,
       "agreement_at_0.5": 0.88,
       "mean_abs_prob_diff": 0.1204,
       "max_abs_prob_diff": 0.9647,
-      "batch_dependence_max": 0.6202
+      "batch_dependence_max": 0.6202,
+      "batch_1_p50_ms": 11.2
     },
     "weight_only_8bit": {
+      "size_mb": 250.0,
+      "agreement_at_0.5": 0.987,
+      "mean_abs_prob_diff": 0.0141,
+      "max_abs_prob_diff": 0.4808,
+      "batch_dependence_max": 0.0,
+      "batch_1_p50_ms": 24.1
+    },
+    "weight_only_8bit_fp32_compute": {
       "size_mb": 250.0,
       "agreement_at_0.5": 0.986,
       "mean_abs_prob_diff": 0.0147,
       "max_abs_prob_diff": 0.5405,
-      "batch_dependence_max": 0.0
+      "batch_dependence_max": 0.0,
+      "batch_1_p50_ms": 177.7
     }
   },
   "chosen": "weight_only_8bit"

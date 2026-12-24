@@ -41,7 +41,9 @@ from indic_hate_ml.metrics import binary_report, sliced_reports, tune_threshold
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR, SERVING_DIR
 from indic_hate_ml.predictions import load_split
 
-THREADS = 2
+THREADS = 2  # for timings, so they stay comparable between runs
+# Scoring whole splits is not timed, so it uses half the logical CPUs.
+SCORING_THREADS = max(THREADS, (os.cpu_count() or 2) // 2)
 MAX_LEN = 128
 INPUT_NAMES = ["input_ids", "attention_mask", "token_type_ids"]
 Batch = dict[str, np.ndarray]
@@ -100,9 +102,9 @@ def quantize_weights(fp32_path: Path, out_path: Path, accuracy_level: int = 4) -
         gather_path.unlink(missing_ok=True)
 
 
-def session(path: Path) -> ort.InferenceSession:
+def session(path: Path, threads: int = THREADS) -> ort.InferenceSession:
     options = ort.SessionOptions()
-    options.intra_op_num_threads = THREADS
+    options.intra_op_num_threads = threads
     return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 
 
@@ -177,7 +179,7 @@ def run(run_name: str) -> None:
     model_dir = MODELS_DIR / run_name
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
     model = AutoModelForSequenceClassification.from_pretrained(model_dir, use_kernels=False).eval()
-    torch.set_num_threads(THREADS)
+    torch.set_num_threads(SCORING_THREADS)
 
     work = ARTIFACTS_DIR / "onnx" / run_name
     work.mkdir(parents=True, exist_ok=True)
@@ -188,7 +190,10 @@ def run(run_name: str) -> None:
         export_fp32(model, tokenizer, fp32_path)
     if not int8_path.exists() or int8_path.stat().st_mtime < fp32_path.stat().st_mtime:
         quantize_weights(fp32_path, int8_path)
-    sessions = {"onnx_fp32": session(fp32_path), "onnx_int8": session(int8_path)}
+    sessions = {
+        "onnx_fp32": session(fp32_path, SCORING_THREADS),
+        "onnx_int8": session(int8_path, SCORING_THREADS),
+    }
     tok = serving_tokenizer(
         model_dir / "tokenizer.json", tokenizer.pad_token_id, tokenizer.pad_token
     )
@@ -221,12 +226,12 @@ def run(run_name: str) -> None:
         with torch.inference_mode():
             return model(**{k: torch.from_numpy(v) for k, v in batch.items()}).logits
 
+    # Timed with THREADS; benchmark_latency.py re-times these on a quiet machine.
+    torch.set_num_threads(THREADS)
+    timed = {"onnx_fp32": session(fp32_path), "onnx_int8": session(int8_path)}
     runners: dict[str, Callable[[Batch], object]] = {
         "pytorch_fp32": torch_runner,
-        **{
-            name: (lambda batch, s=sess: s.run(["logits"], batch))
-            for name, sess in sessions.items()
-        },
+        **{name: (lambda batch, s=sess: s.run(["logits"], batch)) for name, sess in timed.items()},
     }
     sizes = {
         "pytorch_fp32": file_mb(model_dir / "model.safetensors"),

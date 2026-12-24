@@ -17,7 +17,13 @@ import numpy as np
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from transformers import AutoTokenizer
 
-from indic_hate_ml.export_onnx import onnx_probs, quantize_weights, serving_tokenizer, session
+from indic_hate_ml.export_onnx import (
+    SCORING_THREADS,
+    onnx_probs,
+    quantize_weights,
+    serving_tokenizer,
+    session,
+)
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR
 from indic_hate_ml.predictions import load_split
 
@@ -46,7 +52,7 @@ def run(run_name: str) -> dict:
     metrics = json.loads((REPORTS_DIR / "metrics.json").read_text("utf-8"))
     data = metrics["models"][run_name]["data_version"]
     texts = load_split(data, "val").sample(SAMPLE, random_state=0)["text"].tolist()
-    reference = onnx_probs(session(fp32), tokenizer, texts)
+    reference = onnx_probs(session(fp32, SCORING_THREADS), tokenizer, texts)
 
     candidates = {}
     for name, options in DYNAMIC.items():
@@ -67,7 +73,7 @@ def run(run_name: str) -> dict:
 
     results = {}
     for name, path in candidates.items():
-        sess = session(path)
+        sess = session(path, SCORING_THREADS)
         batched = onnx_probs(sess, tokenizer, texts)
         alone, seconds = [], []
         for text in texts[:200]:
@@ -90,6 +96,7 @@ def run(run_name: str) -> dict:
         "sample": f"{SAMPLE} random validation rows (seed 0); reference = ONNX fp32",
         "batch_dependence": "largest change in P(hate) between scoring alone and in a batch of 64, "
         "over the first 200 sampled rows",
+        "onnx_threads": SCORING_THREADS,
         "latency_note": "batch_1_p50_ms is for comparing variants within this run only; "
         "the published timings come from benchmark_latency on a quiet machine",
         "variants": results,

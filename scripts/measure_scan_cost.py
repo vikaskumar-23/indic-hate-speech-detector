@@ -16,8 +16,6 @@ import time
 from pathlib import Path
 
 import psutil
-from indic_hate_ml.gpu_lock import gpu_lock
-from indic_hate_ml.predictions import load_split
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -57,6 +55,12 @@ def measure(texts: list[str], threads: int, out: multiprocessing.Queue) -> None:
 
 
 def main() -> None:
+    # Imported here, not at the top: worker processes re-import this module, and these pull in
+    # pandas and PyTorch, which would inflate the memory being measured.
+    from indic_hate_ml.benchmark_latency import cpu_effective_mhz
+    from indic_hate_ml.gpu_lock import gpu_lock
+    from indic_hate_ml.predictions import load_split
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--threads", type=int, default=1)
     args = parser.parse_args()
@@ -64,6 +68,7 @@ def main() -> None:
     results = []
     with gpu_lock(poll_seconds=60):
         load = psutil.cpu_percent(interval=5)
+        mhz = [cpu_effective_mhz()]
         for size in SIZES:
             queue: multiprocessing.Queue = multiprocessing.Queue()
             worker = multiprocessing.Process(
@@ -72,6 +77,7 @@ def main() -> None:
             worker.start()
             results.append(queue.get())
             worker.join()
+            mhz.append(cpu_effective_mhz())
             print(results[-1], flush=True)
     meta = json.loads((SERVING / "model_meta.json").read_text("utf-8"))
     report = {
@@ -80,6 +86,7 @@ def main() -> None:
         "onnx_threads": args.threads,
         "machine": f"{platform.processor()} ({platform.system()}), laptop",
         "cpu_load_before_pct": load,
+        "cpu_effective_mhz_before_and_after_each_scan": mhz,
         "comments": "random test-split comments (seed 0), cleaned text as the API scores it",
         "scans": results,
     }

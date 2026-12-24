@@ -90,7 +90,7 @@ def hindi_fix(metrics: dict, audit: dict | None) -> str:
     return "\n".join(lines)
 
 
-def compression(parity: dict) -> str:
+def compression(parity: dict, scan_cost: dict | None = None) -> str:
     lines = [
         "| Variant | Size (MB) | p50 / p95 ms, 1 comment | p50 / p95 ms, 64 comments "
         "| Comments/s | Test macro-F1 |",
@@ -123,7 +123,20 @@ def compression(parity: dict) -> str:
         f"{delta['macro_f1_delta']:+.3f} ({by_lang}); same decision on {agree:.2f}% of "
         f"{parity['test_rows']:,} test comments. CPU: {hw['cpu']}, {hw['threads']} threads, "
         f"{load}.",
+        "",
+        "What the columns measure: *1 comment* is one comment at a time. *64 comments* are "
+        "random batches, each padded to its longest comment (several times the typical length), "
+        "so they show a worst case, not the app. The app sorts comments by length before batching.",
     ]
+    if scan_cost:
+        scans = {s["comments"]: s for s in scan_cost["scans"]}
+        big = scans[max(scans)]
+        lines.append(
+            f"A real {big['comments']}-comment scan with the API's own classifier on "
+            f"{scan_cost['onnx_threads']} thread took {big['scan_cpu_seconds']:.0f} CPU-seconds "
+            f"({big['comments'] / big['scan_wall_seconds']:.1f} comments/s) and peaked at "
+            f"{big['peak_rss_mb']:,} MB of memory (`ml/reports/scan_cost.json`)."
+        )
     return "\n".join(lines)
 
 
@@ -155,7 +168,7 @@ def blocks() -> dict[str, str]:
         if metrics["hindi_fix"]["models"]:
             out["hindi"] = hindi_fix(metrics, audit)
     if parity:
-        out["compression"] = compression(parity)
+        out["compression"] = compression(parity, _load("scan_cost.json"))
     if split:
         out["data"] = data_table(split)
     return out

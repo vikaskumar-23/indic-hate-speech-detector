@@ -104,11 +104,13 @@ def check_against_trainer(recomputed: float, trainer_best: float, tolerance: flo
 
 
 def train(args: argparse.Namespace) -> None:
-    run = f"{args.model}-{args.data}"
+    run = args.run_name or f"{args.model}-{args.data}"
     set_seed(args.seed)
     model_name = MODELS[args.model]
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     frames = {"train": load_split(args.data, "train"), **eval_splits(args.data)}
+    if args.limit:  # smoke tests only: a small random sample of every split
+        frames = {k: v.sample(min(args.limit, len(v)), random_state=0) for k, v in frames.items()}
     datasets = {
         split: EncodedDataset(
             dict(tokenizer(df["text"].tolist(), truncation=True, max_length=args.max_len)),
@@ -126,7 +128,7 @@ def train(args: argparse.Namespace) -> None:
     )
     # The token embedding matrix is most of each model's parameters (151M of 237M
     # for MuRIL); freezing it saves ~2 GB of gradient and Adam state on a 6 GB GPU.
-    model.base_model.embeddings.word_embeddings.weight.requires_grad_(False)
+    model.base_model.embeddings.word_embeddings.weight.requires_grad_(args.train_embeddings)
     steps_per_epoch = math.ceil(len(datasets["train"]) / (args.batch_size * args.grad_accum))
     checkpoint_dir = ARTIFACTS_DIR / "checkpoints" / run
     training_args = TrainingArguments(
@@ -164,7 +166,7 @@ def train(args: argparse.Namespace) -> None:
                 {
                     "model_name": model_name,
                     "data_version": args.data,
-                    "frozen_word_embeddings": True,
+                    "frozen_word_embeddings": not args.train_embeddings,
                 }
             )
             trainer = Trainer(
@@ -214,13 +216,16 @@ def train(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", choices=sorted(MODELS), required=True)
-    parser.add_argument("--data", choices=["v1", "v2"], required=True)
+    parser.add_argument("--data", required=True, help="a folder in ml/data/processed, e.g. v2")
     parser.add_argument("--epochs", type=float, default=3)
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--grad-accum", type=int, default=2)
     parser.add_argument("--max-len", type=int, default=128)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--run-name", help="default: <model>-<data>")
+    parser.add_argument("--train-embeddings", action="store_true", help="unfreeze word embeddings")
+    parser.add_argument("--limit", type=int, help="rows per split, for smoke tests only")
     train(parser.parse_args())
 
 

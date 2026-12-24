@@ -55,11 +55,14 @@ Label review (an assisted first pass, still to be repeated by the author): 80 of
 <!-- results:compression -->
 | Variant | Size (MB) | p50 / p95 ms, 1 comment | p50 / p95 ms, 64 comments | Comments/s | Test macro-F1 |
 |---|---|---|---|---|---|
-| PyTorch fp32 | 950 | 32.7 / 90.8 | 7096 / 8728 | 9 | 0.885 |
-| ONNX Runtime fp32 | 952 | 29.6 / 87.0 | 7623 / 9945 | 8 | 0.885 |
-| ONNX Runtime INT8 (deployed) | 250 | 227.2 / 303.1 | 8038 / 10359 | 8 | 0.886 |
+| PyTorch fp32 | 950 | 33.2 / 77.8 | 9722 / 11506 | 7 | 0.885 |
+| ONNX Runtime fp32 | 952 | 41.0 / 135.6 | 9719 / 15977 | 6 | 0.885 |
+| ONNX Runtime INT8 (deployed) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.884 |
 
-INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 3.3x slower, macro-F1 change +0.001 (bn +0.002, en +0.001, hi +0.000, mr +0.001); same decision on 98.31% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed on a laptop shared with other jobs, so latency is noisy.
+INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 1.8x slower, macro-F1 change -0.000 (bn +0.001, en +0.001, hi -0.003, mr +0.002); same decision on 98.46% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed with other processes using 11% of the CPU.
+
+What the columns measure: *1 comment* is one comment at a time. *64 comments* are random batches, each padded to its longest comment (several times the typical length), so they show a worst case, not the app. The app sorts comments by length before batching.
+A real 500-comment scan with the API's own classifier on 1 thread took 43 CPU-seconds (11.6 comments/s) and peaked at 912 MB of memory (`ml/reports/scan_cost.json`).
 <!-- /results:compression -->
 
 ### Data

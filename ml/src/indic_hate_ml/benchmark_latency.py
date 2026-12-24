@@ -45,6 +45,27 @@ def gpu_utilisation() -> str:
         return "unknown"
 
 
+def cpu_effective_mhz() -> int | None:
+    """Current effective CPU clock. A hot laptop throttles, which slows every timing, so the
+    clock is recorded before and after. Windows only (performance counter); None elsewhere."""
+    try:
+        out = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Get-Counter '\\Processor Information(_Total)\\% Processor Performance')"
+                ".CounterSamples.CookedValue",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        return round(psutil.cpu_freq().max * float(out.stdout.strip()) / 100)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
 def wait_for_quiet(max_wait_minutes: int = 30) -> float:
     for _ in range(max_wait_minutes):
         load = cpu_load_percent()
@@ -93,9 +114,11 @@ def run(run_name: str) -> None:
     with gpu_lock(poll_seconds=60):
         load_before = wait_for_quiet()
         gpu_before = gpu_utilisation()
+        mhz_before = cpu_effective_mhz()
         timings = {name: (latency(r, single), latency(r, batched)) for name, r in runners.items()}
         repeat = latency(runners["onnx_int8"], batched)
         load_after = cpu_load_percent(2)
+        mhz_after = cpu_effective_mhz()
 
     for name, (one, many) in timings.items():
         variant = parity["variants"][name]
@@ -115,6 +138,8 @@ def run(run_name: str) -> None:
         "cpu_load_before_pct": load_before,
         "cpu_load_after_pct": load_after,
         "gpu_utilisation_before": gpu_before,
+        "cpu_effective_mhz_before": mhz_before,
+        "cpu_effective_mhz_after": mhz_after,
         "sanity_repeat_int8_batch_64": {
             "p50": repeat["p50"],
             "comments_per_second": repeat["comments_per_second"],

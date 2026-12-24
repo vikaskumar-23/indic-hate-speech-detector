@@ -108,9 +108,28 @@ from the committed reports in `ml/reports/`.
   fewer tokens for Indic text (median 21 vs 25), which makes inference slightly cheaper. With a
   single seed per model, a different seed could flip the order.
 
-## 10. INT8 ONNX for serving
+## 10. 8-bit ONNX for serving, with its own threshold
 
-Filled in from `ml/reports/parity.json` once the export runs.
+- **Context.** The fine-tuned model is 950 MB in PyTorch. The host has no GPU, limits the code
+  bundle to 500 MB and bills CPU time.
+- **Options.** PyTorch on CPU; ONNX fp32; dynamic INT8 (weights and activations); weight-only
+  8-bit (`MatMulNBits`, 8-bit blocks of 32) with fp32 or int8 arithmetic.
+- **Evidence** (`ml/reports/quantization_experiment.json`, 1,000 validation comments). Dynamic INT8
+  agreed with fp32 on only 62-88% of decisions and made a comment's score depend on the other
+  comments in its batch (up to 0.78), because activations are quantized with one scale per batch.
+  Weight-only 8-bit agreed on 98.7% with no batch dependence. With `accuracy_level=4` the MatMul
+  quantizes each row on the fly: about 7 times faster at batch 1 than the same weights with fp32
+  arithmetic in that run, with the same agreement.
+- **Choice.** Weight-only 8-bit, `accuracy_level=4`. On the test set (`ml/reports/parity.json`): 250
+  MB (3.8 times smaller), macro-F1 0.8843 vs 0.8846, the same decision on 98.5% of comments. On a
+  quiet laptop it is about as fast as PyTorch per comment, not faster; the gain is size and an image
+  without PyTorch.
+- **Threshold.** The 8-bit model gets its own threshold, tuned on validation by the same rule:
+  0.375 vs 0.281 for fp32. `ml/reports/threshold_sensitivity.json` shows why the two differ without
+  it mattering: validation hate-class F1 changes by at most 0.003 anywhere between 0.2 and 0.5 for
+  either model, and only about 1.7% of comments fall between the two thresholds. They are two points
+  on a flat curve, not a shift in probabilities (mean probability 0.446 vs 0.440). The serving
+  bundle's `model_meta.json` carries the 8-bit threshold.
 
 ## 11. Model repo visibility on the Hub (open)
 
