@@ -1,0 +1,88 @@
+"""Compare quantization settings against the fp32 ONNX model.
+
+    uv run python -m indic_hate_ml.quantization_experiment [--run muril-v2]
+
+Needs `export_onnx.py` to have written the fp32 model first. Writes
+``ml/reports/quantization_experiment.json``: for each setting, file size, decision
+agreement with fp32 at 0.5, probability shift, and how much a comment's score changes
+between scoring it alone and in a batch of 64. This is the evidence for using
+weight-only 8-bit quantization in ``export_onnx.py``.
+"""
+
+import argparse
+import json
+
+import numpy as np
+from onnxruntime.quantization import QuantType, quantize_dynamic
+
+from indic_hate_ml.export_onnx import onnx_probs, quantize_weights, serving_tokenizer, session
+from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR
+from indic_hate_ml.predictions import load_split
+
+SAMPLE = 1000
+DYNAMIC = {
+    "dynamic_int8_default": {},
+    "dynamic_int8_per_channel": {"per_channel": True, "reduce_range": True},
+    "dynamic_int8_matmul_only": {"op_types_to_quantize": ["MatMul"]},
+    "dynamic_int8_matmul_only_per_channel": {
+        "op_types_to_quantize": ["MatMul"],
+        "per_channel": True,
+        "reduce_range": True,
+    },
+}
+
+
+def run(run_name: str) -> dict:
+    work = ARTIFACTS_DIR / "onnx" / run_name
+    fp32 = work / "model_fp32.onnx"
+    out_dir = work / "experiment"
+    out_dir.mkdir(exist_ok=True)
+    tokenizer = serving_tokenizer(MODELS_DIR / run_name / "tokenizer.json", 0, "[PAD]")
+    texts = load_split("v2", "val").sample(SAMPLE, random_state=0)["text"].tolist()
+    reference = onnx_probs(session(fp32), tokenizer, texts)
+
+    candidates = {}
+    for name, options in DYNAMIC.items():
+        path = out_dir / f"{name}.onnx"
+        if not path.exists():
+            quantize_dynamic(fp32, path, weight_type=QuantType.QInt8, **options)
+        candidates[name] = path
+    candidates["weight_only_8bit"] = work / "model_int8_weight_only.onnx"
+    if not candidates["weight_only_8bit"].exists():
+        quantize_weights(fp32, candidates["weight_only_8bit"])
+
+    results = {}
+    for name, path in candidates.items():
+        sess = session(path)
+        batched = onnx_probs(sess, tokenizer, texts)
+        alone = np.array([onnx_probs(sess, tokenizer, [t])[0] for t in texts[:200]])
+        results[name] = {
+            "size_mb": round(path.stat().st_size / 1e6, 1),
+            "agreement_at_0.5": round(float(np.mean((batched >= 0.5) == (reference >= 0.5))), 4),
+            "mean_abs_prob_diff": round(float(np.abs(batched - reference).mean()), 4),
+            "max_abs_prob_diff": round(float(np.abs(batched - reference).max()), 4),
+            "batch_dependence_max": round(float(np.abs(batched[:200] - alone).max()), 4),
+        }
+        print(name, results[name], flush=True)
+    report = {
+        "generated_by": f"uv run python -m indic_hate_ml.quantization_experiment --run {run_name}",
+        "model": run_name,
+        "sample": f"{SAMPLE} random validation rows (seed 0); reference = ONNX fp32",
+        "batch_dependence": "largest change in P(hate) between scoring alone and in a batch of 64, "
+        "over the first 200 sampled rows",
+        "variants": results,
+        "chosen": "weight_only_8bit",
+    }
+    out = REPORTS_DIR / "quantization_experiment.json"
+    out.write_text(json.dumps(report, indent=2) + "\n", "utf-8")
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--run", default="muril-v2")
+    run(parser.parse_args().run)
+
+
+if __name__ == "__main__":
+    main()

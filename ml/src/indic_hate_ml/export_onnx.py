@@ -1,4 +1,4 @@
-"""Export the fine-tuned model to ONNX, quantize it to INT8 and check parity.
+"""Export the fine-tuned model to ONNX, quantize its weights to 8 bits and check parity.
 
     uv run python -m indic_hate_ml.export_onnx --run muril-v2
 
@@ -8,6 +8,11 @@ agreement and F1 per language for PyTorch fp32, ONNX fp32 and ONNX INT8, file
 sizes, and CPU latency at batch 1 and 64. Latency uses 2 threads to approximate
 the free Hugging Face Space CPU, on the same pre-tokenized inputs for every
 variant; the laptop is shared, so expect some noise.
+
+Quantization is weight-only: weights are stored as 8-bit integers and activations stay
+in fp32. Dynamic INT8 quantization (activations quantized per batch) was tried first and
+broke parity: 58% label agreement with PyTorch, and a comment's score changed with the
+other comments in its batch, because activation ranges were computed per batch.
 """
 
 import argparse
@@ -22,10 +27,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import pandas as pd
 import torch
 from onnxruntime.quantization import QuantType, quantize_dynamic
+from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 from tokenizers import Tokenizer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -67,6 +74,21 @@ def export_fp32(model: torch.nn.Module, tokenizer: AutoTokenizer, path: Path) ->
         dynamo=True,
         external_data=False,
     )
+
+
+def quantize_weights(fp32_path: Path, out_path: Path) -> None:
+    """8-bit weights, fp32 activations: the embedding lookup (Gather) is quantized by ONNX
+    Runtime's quantizer, then every MatMul weight is stored as 8-bit blocks of 32."""
+    gather_path = out_path.with_name("model_gather_int8.onnx")
+    quantize_dynamic(
+        fp32_path, gather_path, weight_type=QuantType.QInt8, op_types_to_quantize=["Gather"]
+    )
+    quantizer = MatMulNBitsQuantizer(
+        onnx.load(str(gather_path)), bits=8, block_size=32, is_symmetric=True
+    )
+    quantizer.process()
+    quantizer.model.save_model_to_file(str(out_path), use_external_data_format=False)
+    gather_path.unlink()
 
 
 def session(path: Path) -> ort.InferenceSession:
@@ -150,13 +172,13 @@ def run(run_name: str) -> None:
 
     work = ARTIFACTS_DIR / "onnx" / run_name
     work.mkdir(parents=True, exist_ok=True)
-    fp32_path, int8_path = work / "model_fp32.onnx", work / "model_int8.onnx"
+    fp32_path, int8_path = work / "model_fp32.onnx", work / "model_int8_weight_only.onnx"
     weights = model_dir / "model.safetensors"
     # Reuse files from an interrupted run if they are newer than the model they came from.
     if not fp32_path.exists() or fp32_path.stat().st_mtime < weights.stat().st_mtime:
         export_fp32(model, tokenizer, fp32_path)
     if not int8_path.exists() or int8_path.stat().st_mtime < fp32_path.stat().st_mtime:
-        quantize_dynamic(fp32_path, int8_path, weight_type=QuantType.QInt8)
+        quantize_weights(fp32_path, int8_path)
     sessions = {"onnx_fp32": session(fp32_path), "onnx_int8": session(int8_path)}
     tok = serving_tokenizer(
         model_dir / "tokenizer.json", tokenizer.pad_token_id, tokenizer.pad_token

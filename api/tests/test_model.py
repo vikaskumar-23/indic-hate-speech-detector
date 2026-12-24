@@ -57,3 +57,14 @@ def test_serving_bundle_matches_export_time_probabilities() -> None:
     sample = test.head(200)
     probs = OnnxClassifier(BUNDLE).predict_proba(sample["text"].tolist())
     assert probs == pytest.approx(expected.loc[sample["id"]].to_numpy(), abs=1e-4)
+
+
+@pytest.mark.skipif(not (BUNDLE / "model.onnx").exists(), reason="serving bundle not built")
+def test_a_comments_score_does_not_depend_on_its_batch() -> None:
+    import pandas as pd
+
+    texts = pd.read_parquet(REPO / "ml/data/processed/v2/test.parquet")["text"].head(64).tolist()
+    classifier = OnnxClassifier(BUNDLE)
+    batched = classifier.predict_proba(texts)
+    alone = [classifier.predict_proba([text])[0] for text in texts]
+    assert batched == pytest.approx(alone, abs=1e-4)
