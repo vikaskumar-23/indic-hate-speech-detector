@@ -1,0 +1,21 @@
+{
+  "model": "facebook/nllb-200-distilled-1.3B",
+  "judge": "Qwen/Qwen3-8B",
+  "source_rows": 200,
+  "phrasings": 600,
+  "kept": 103,
+  "dropped_by_reason_and_label": {
+    "meaning check": {
+      "0": 208,
+      "1": 231
+    },
+    "still English": {
+      "0": 33,
+      "1": 25
+    }
+  },
+  "kept_share_by_label": {
+    "0": 0.197,
+    "1": 0.147
+  }
+}

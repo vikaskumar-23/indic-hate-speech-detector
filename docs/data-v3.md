@@ -85,6 +85,14 @@ Second candidate, NLLB-200 1.3B (to Devanagari, then our romaniser): 103 of 600 
 normal rows, 14.7% for hateful rows (0.75 times, below the 0.8 line). It kept insults and slurs much
 better, but the Hindi is formal rather than casual, and the meaning check (Qwen3-8B) also dropped
 correct translations. Not viable by the rule.
+Third candidate, Qwen3-32B: 70 of 576 kept; 15.8% for normal rows, 8.6% for hateful rows (0.54
+times). Its Hinglish is casual, but it escalates insults ("bitch" becomes "behenchod") and drifts in
+meaning. Not viable.
+
+**Conclusion: arm v3-tr is not viable with the models tried.** Every translator kept hateful rows
+less often than normal ones, so a translated arm would teach the model that romanised Hinglish
+is mostly harmless. The three pilot reports are in `ml/reports/data/translation_pilot_*.json`;
+the models were deleted from the training server afterwards.
 
 ## Frozen test sets (never trained or tuned on)
 

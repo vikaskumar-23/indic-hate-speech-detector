@@ -1,0 +1,33 @@
+{
+  "model": "Qwen/Qwen3-32B",
+  "judge": "Qwen/Qwen3-8B",
+  "source_rows": 200,
+  "phrasings": 576,
+  "kept": 70,
+  "dropped_by_reason_and_label": {
+    "length": {
+      "0": 15,
+      "1": 14
+    },
+    "meaning check": {
+      "0": 204,
+      "1": 230
+    },
+    "refusal": {
+      "0": 2,
+      "1": 0
+    },
+    "still English": {
+      "0": 14,
+      "1": 16
+    },
+    "unchanged": {
+      "0": 4,
+      "1": 7
+    }
+  },
+  "kept_share_by_label": {
+    "0": 0.158,
+    "1": 0.086
+  }
+}

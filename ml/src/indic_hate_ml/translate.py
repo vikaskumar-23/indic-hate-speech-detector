@@ -35,7 +35,7 @@ ENGINES = {
 }
 JUDGE_MODEL = "Qwen/Qwen3-8B"  # Apache-2.0
 OUT = ML_DIR / "data" / "v3" / "translations.parquet"
-BATCH = 48
+BATCH = 48  # 8 for the 32B model, which shares a GPU with a training run
 
 TRANSLATE = (
     "Translate the English comment into casual Hinglish, the way young Indians type in YouTube "
@@ -213,6 +213,9 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="translate a random sample only (pilot)")
     parser.add_argument("--engine", choices=sorted(ENGINES), default="qwen8b")
     args = parser.parse_args()
+    if args.engine == "qwen32b":
+        global BATCH
+        BATCH = 8
 
     train = pd.read_parquet(PROCESSED_DIR / "v3" / "train.parquet")
     english = train[train["language"] == "en"]
