@@ -42,16 +42,24 @@ ID2LABEL = {0: "not_hate", 1: "hate"}
 
 
 class EncodedDataset(Dataset):
-    def __init__(self, encodings: dict[str, list[list[int]]], labels: list[int]) -> None:
+    def __init__(
+        self,
+        encodings: dict[str, list[list[int]]],
+        labels: list[int],
+        weights: list[float] | None = None,
+    ) -> None:
         self.encodings = encodings
         self.labels = labels
+        self.weights = weights
 
     def __len__(self) -> int:
         return len(self.labels)
 
-    def __getitem__(self, index: int) -> dict[str, list[int] | int]:
-        item: dict[str, list[int] | int] = {k: v[index] for k, v in self.encodings.items()}
+    def __getitem__(self, index: int) -> dict[str, list[int] | int | float]:
+        item: dict[str, list[int] | int | float] = {k: v[index] for k, v in self.encodings.items()}
         item["labels"] = self.labels[index]
+        if self.weights is not None:
+            item["weight"] = self.weights[index]
         return item
 
 
@@ -82,6 +90,20 @@ class SequentialEvalTrainer(Trainer):
 
     def _get_eval_sampler(self, eval_dataset):
         return SequentialSampler(eval_dataset) if eval_dataset is not None else None
+
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+        """Cross-entropy with optional per-row weights: the copies of one source comment (for
+        example its romanised spellings) share a total weight of about one."""
+        weights = inputs.pop("weight", None)
+        labels = inputs.pop("labels")
+        outputs = model(**inputs)
+        losses = torch.nn.functional.cross_entropy(outputs.logits, labels, reduction="none")
+        if weights is None:
+            loss = losses.mean()
+        else:
+            weights = weights.to(losses.dtype)
+            loss = (losses * weights).sum() / weights.sum()
+        return (loss, outputs) if return_outputs else loss
 
 
 def split_probabilities(
@@ -134,8 +156,10 @@ def train(args: argparse.Namespace) -> None:
         split: EncodedDataset(
             dict(tokenizer(df["text"].tolist(), truncation=True, max_length=args.max_len)),
             df["label"].tolist(),
+            df["weight"].tolist() if split == "train" and "weight" in df else None,
         )
         for split, df in frames.items()
+        if split in ("train", "val")
     }
     model = AutoModelForSequenceClassification.from_pretrained(
         model_name,

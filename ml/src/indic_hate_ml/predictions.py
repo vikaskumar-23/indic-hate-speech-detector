@@ -27,7 +27,7 @@ def eval_splits(data: str) -> dict[str, pd.DataFrame]:
         # Every v2 and v3 model also scores the v3 splits and the frozen v3 test files, so they
         # can be compared on the same rows with the same selection number.
         for split in ("val", "test"):
-            if data != "v3":
+            if not data.startswith("v3"):
                 splits[f"{split}_v3"] = load_split("v3", split)
         for name in ("everyday_test", "romanised_test"):
             path = ML_DIR / "data" / "v3" / f"{name}.csv"

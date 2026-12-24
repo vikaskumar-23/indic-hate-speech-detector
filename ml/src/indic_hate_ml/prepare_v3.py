@@ -141,10 +141,85 @@ def prepare(with_synthetic: str | None = None) -> dict:
     return report
 
 
+def _with_weights(df: pd.DataFrame) -> pd.DataFrame:
+    """Rows without a weight (everything but the copies) count once."""
+    if "weight" not in df:
+        return df.assign(weight=1.0)
+    return df.assign(weight=df["weight"].fillna(1.0))
+
+
+def all_romanised(train: pd.DataFrame, taken: set[str], seed: int = SEED) -> pd.DataFrame:
+    """Every Hindi training row in 2 or 3 spellings. The spellings of one comment share a total
+    weight of one, so a comment counts about once however many copies it has."""
+    rng = random.Random(seed)
+    rows = []
+    for _, row in train[train["language"] == "hi"].iterrows():
+        spellings = {}
+        for _ in range(rng.choice((2, 3))):
+            text = clean_text(romanise(row["text"], rng))
+            key = match_key(text)
+            if key and key not in taken and detect_script(text) == "Latin":
+                spellings[key] = text
+        taken |= set(spellings)
+        for key, text in spellings.items():
+            rows.append(
+                {
+                    "id": hashlib.sha1(("rom:" + key).encode()).hexdigest()[:12],
+                    "text": text,
+                    "label": row["label"],
+                    "language": "rom",
+                    "source": "romanised_copy",
+                    "script": "Latin",
+                    "near_dup": False,
+                    "weight": 1 / len(spellings),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def build_arm(arm: str, extra_train: pd.DataFrame | None = None) -> dict:
+    """An arm differs from v3 only in its training rows; validation and test are v3's files."""
+    v3 = {split: pd.read_parquet(PROCESSED_DIR / "v3" / f"{split}.parquet") for split in SPLITS}
+    taken = {match_key(t) for split in SPLITS for t in v3[split]["text"]}
+    train = v3["train"]
+    if arm in ("v3-rom", "v3-both"):
+        train = pd.concat(
+            [train[train["source"] != "romanised_copy"], all_romanised(train, taken)],
+            ignore_index=True,
+        )
+    if extra_train is not None:
+        keys = extra_train["text"].map(match_key)
+        train = pd.concat([train, extra_train[~keys.isin(taken)]], ignore_index=True)
+    out_dir = PROCESSED_DIR / arm
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _with_weights(train)[[*COLUMNS, "weight"]].to_parquet(out_dir / "train.parquet", index=False)
+    for split in ("val", "test"):
+        v3[split].to_parquet(out_dir / f"{split}.parquet", index=False)
+    summary = {
+        "arm": arm,
+        "train_rows": len(train),
+        "train_rows_by_source": train["source"].value_counts().astype(int).to_dict(),
+        "effective_weight_by_source": _with_weights(train)
+        .groupby("source")["weight"]
+        .sum()
+        .round(1)
+        .to_dict(),
+        "validation_and_test": "identical to v3",
+    }
+    path = REPORTS_DIR / "data" / f"split_report_{arm}.json"
+    path.write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
+    return summary
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--with-synthetic", help="the review page's exported answers CSV")
-    report = prepare(parser.parse_args().with_synthetic)
+    parser.add_argument("--arm", choices=["v3-rom"], help="build a training-data arm on v3")
+    args = parser.parse_args()
+    if args.arm:
+        print(json.dumps(build_arm(args.arm), indent=1))
+        return
+    report = prepare(args.with_synthetic)
     print(json.dumps({k: report[k] for k in ("rows_by_source_and_split", "rows")}, indent=1))
 
 

@@ -120,3 +120,21 @@ def test_resume_only_from_a_checkpoint_made_with_the_same_arguments(tmp_path: Pa
     assert resumable(tmp_path, args) is True
     with pytest.raises(SystemExit, match="different arguments"):
         resumable(tmp_path, {"lr": 5e-5, "epochs": 3})
+
+
+def test_row_weights_scale_each_rows_share_of_the_loss(tmp_path: Path) -> None:
+    trainer = SequentialEvalTrainer(
+        model=LengthModel(),
+        args=transformers.TrainingArguments(output_dir=str(tmp_path), use_cpu=True, report_to=[]),
+    )
+    batch = {
+        "input_ids": torch.ones(2, 3, dtype=torch.long),
+        "attention_mask": torch.tensor([[1, 1, 1], [1, 0, 0]]),
+        "labels": torch.tensor([1, 0]),
+    }
+    unweighted = trainer.compute_loss(trainer.model, dict(batch))
+    only_first = trainer.compute_loss(trainer.model, {**batch, "weight": torch.tensor([1.0, 0.0])})
+    logits = trainer.model(batch["input_ids"], batch["attention_mask"]).logits
+    first_loss = torch.nn.functional.cross_entropy(logits[:1], batch["labels"][:1])
+    assert only_first.item() == pytest.approx(first_loss.item(), abs=1e-6)
+    assert unweighted.item() != pytest.approx(only_first.item(), abs=1e-6)
