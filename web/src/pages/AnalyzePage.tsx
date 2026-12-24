@@ -203,7 +203,6 @@ export function AnalyzePage() {
           <p className="sr-only" aria-live="polite">
             {message}
           </p>
-          {busy && shown && <Loading>Scoring… the answers below are from before.</Loading>}
           {shown && (
             <div key={shown.id ?? 0} className={shown.id ? 'fresh-answer rounded-xl' : ''}>
               <ReviewQueue
@@ -211,9 +210,12 @@ export function AnalyzePage() {
                 threshold={shown.threshold}
                 busy={busy}
                 caption={
-                  outdated
-                    ? `Previous answer, for the text you checked before. Press Check to score what is in the box now.`
-                    : shown.caption
+                  // The caption line doubles as the status line, so nothing below it moves.
+                  busy
+                    ? 'Scoring… the answers below are the previous ones.'
+                    : outdated
+                      ? 'Previous answer, for the text you checked before. Press Check to score what is in the box now.'
+                      : shown.caption
                 }
               />
             </div>
