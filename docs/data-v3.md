@@ -70,6 +70,18 @@ macro-F1 over the validation groups English, Hindi, Marathi, Bengali and romanis
 (`metrics.SELECTION_RULE`), so a large group cannot hide a weak one. The threshold rule
 (decision 5) uses the same validation split.
 
+## Translated English (arm v3-tr): pilot and the rule for viability
+
+Pilot: 200 English training rows (100 per label), three phrasings each, through the same filters
+(refusals, unchanged or still-English text, length outside 0.4 to 2.5 times the source, and a
+meaning check by a second model). Written before the candidates' results:
+- **Not viable** if the share of phrasings kept for hateful rows is below 0.8 times the share kept
+  for normal rows (hateful rows dropped much more often would bias the arm towards harmless text),
+- or if more than 4 of 40 kept hateful phrasings, read one by one, soften a slur, invent an insult
+  or garble the meaning.
+First candidate, Qwen3-8B: 54 of 554 phrasings kept; 13.9% for normal rows, 5.7% for hateful rows
+(0.41 times), and the reading showed softened slurs and invented insults. Not viable.
+
 ## Frozen test sets (never trained or tuned on)
 
 Named for what they are, and always reported as three separate groups:
