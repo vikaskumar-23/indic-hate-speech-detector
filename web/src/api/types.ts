@@ -142,6 +142,13 @@ export interface HindiAudit {
     error_rate: number
     error_rate_95ci: [number, number]
   }
+  v1_author_recheck?: {
+    n: number
+    disagrees_with_first_pass: number
+    original_label_errors: number
+    original_error_rate: number
+    original_error_rate_95ci: [number, number]
+  }
 }
 
 export interface LanguageSlice {

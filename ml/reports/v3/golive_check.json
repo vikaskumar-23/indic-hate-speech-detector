@@ -1,0 +1,85 @@
+{
+  "rule": "    uv run python -m indic_hate_ml.golive_check",
+  "live": {
+    "version": "muril-v2-int8-38e951f0",
+    "threshold": 0.5751,
+    "normal_flagged_pct": {
+      "romanised": 28.78,
+      "short_1_to_5_words": 14.15
+    },
+    "rows": {
+      "romanised": 4697,
+      "short_1_to_5_words": 2745
+    },
+    "v2_test_macro_f1": {
+      "en": 0.8169,
+      "hi": 0.8805,
+      "mr": 0.9087,
+      "bn": 0.8986
+    }
+  },
+  "finalists": {
+    "muril": {
+      "version": "c-muril-v3syn-lr2e-05-e4-frz-s3-int8-2c086da0",
+      "threshold": 0.6526,
+      "normal_flagged_pct": {
+        "romanised": 6.74,
+        "short_1_to_5_words": 9.33
+      },
+      "rows": {
+        "romanised": 4697,
+        "short_1_to_5_words": 2745
+      },
+      "v2_test_macro_f1": {
+        "en": 0.7923,
+        "hi": 0.8803,
+        "mr": 0.9003,
+        "bn": 0.9041
+      },
+      "verdict": {
+        "fewer_normal_flagged": {
+          "romanised": true,
+          "short_1_to_5_words": true
+        },
+        "old_language_change": {
+          "en": -0.0246,
+          "hi": -0.0002,
+          "mr": -0.0084,
+          "bn": 0.0055
+        },
+        "passes": false
+      }
+    },
+    "xlmr": {
+      "version": "c-xlmr-v3syn-lr2e-05-e4-frz-s2-int8-1b655b3e",
+      "threshold": 0.5881,
+      "normal_flagged_pct": {
+        "romanised": 4.9,
+        "short_1_to_5_words": 7.67
+      },
+      "rows": {
+        "romanised": 4697,
+        "short_1_to_5_words": 2745
+      },
+      "v2_test_macro_f1": {
+        "en": 0.7881,
+        "hi": 0.8744,
+        "mr": 0.8996,
+        "bn": 0.9033
+      },
+      "verdict": {
+        "fewer_normal_flagged": {
+          "romanised": true,
+          "short_1_to_5_words": true
+        },
+        "old_language_change": {
+          "en": -0.0288,
+          "hi": -0.0061,
+          "mr": -0.0091,
+          "bn": 0.0047
+        },
+        "passes": false
+      }
+    }
+  }
+}

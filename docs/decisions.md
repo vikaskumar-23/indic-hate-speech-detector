@@ -13,7 +13,7 @@ from the committed reports in `ml/reports/`.
 - **Evidence** (`ml/reports/data/hindi_audit.json`). The file mixes 3,689 HateCheckHIn template rows
   (27.7% carry the opposite of the suite's gold label), 2,642 CONSTRAINT-2021 posts whose labels are
   unrelated to the official ones (43.6% of non-hostile and 43.7% of hate/offensive posts are labelled
-  1), and 3,436 rows of unknown origin. An assisted first-pass review of 200 random rows (still to be repeated by the author) found 40% wrong. Relabelling ~10k
+  1), and 3,436 rows of unknown origin. An AI first pass judged 80 of 200 sampled rows wrong (40%). The author then checked 50 of those rows, with the first pass's label preselected, and agreed with all 50; 19 of them had a wrong label in the original file (38%, 95% interval 26% to 52%). Relabelling ~10k
   rows by hand was not feasible, so v2 Hindi is CONSTRAINT-2021 (official tags, fake/defamation-only
   posts dropped) plus MACD Hindi (official labels). The same review of 100 rebuilt rows found 10% wrong,
   all on the over-flagging side. The before/after result is in decision 9.
@@ -200,3 +200,32 @@ from the committed reports in `ml/reports/`.
   doubtful-row search finds real label errors (44% of the 75 checked were wrong, 47% confirmed right,
   the rest unsure), but dropping every row it doubts costs more than it gains. v3-syn stays; the 33 corrected labels are kept in
   `ml/data/v3/labels/review_answers_doubtful-1.csv` for a future, smaller change.
+
+## 15. The v3 finalists do not pass the go-live rule (English); the live model stays
+
+- **Rule, written before any v3 result** (UPDATE-2 W4, `ml/src/indic_hate_ml/golive_check.py`): a
+  v3 model replaces the live 8-bit MuRIL v2 only if fewer normal romanised comments and fewer normal
+  1-5 word comments are flagged, and no original language loses more than 0.01 macro-F1 on the
+  frozen v2 test. Everything else is a trade-off for the author.
+- **Result** (`ml/reports/v3/golive_check_full.json`, 8-bit against 8-bit, each at its own
+  validation threshold). Both finalists pass on romanised text (normal flagged 28.8% to 6.7% for
+  MuRIL, 4.9% for XLM-R; 4,697 rows) and on short comments (14.2% to 9.3% and 7.7%; 2,745 rows),
+  and Hindi, Marathi and Bengali stay within 0.01. English fails: MuRIL 0.8169 to 0.7923 (-0.0246,
+  paired bootstrap 95% interval -0.0412 to -0.0074), XLM-R to 0.7881 (-0.0288, -0.0479 to -0.0094),
+  on 1,514 comments. The reported mistakes improve from 7 of 8 flagged to 1 of 8 (MuRIL) and 0 of
+  8 (XLM-R).
+- **Decision.** The live model stays until the author decides the trade-off. Why English fell is in
+  `docs/data-v3.md` ("Why English fell").
+
+## 16. v3-syn2 (normal comments with teri/tera/tu/tum): a negative result
+
+- **Rule** written and committed before its rows were used (`pronoun_arm.py`, commit 1c7ceb1),
+  with a frozen probe set of 155 normal and 128 offensive comments.
+- **Result** (`ml/reports/v3/pronoun_decision.json`, 3 seeds each against v3-syn rerun with the
+  same setting). MuRIL: normal probe comments flagged 1.1% to 0.2% (interval -1.7 to -0.2 points),
+  recall within 3 points, but English original rows -0.0166 against v2, past the 0.01 limit: fails.
+  XLM-R: probe flags 18.9% to 13.3% (interval -8.6 to -2.8 points), but normal validation comments
+  with those words flagged more (11.4% to 12.8%): fails. The arm is not adopted.
+- **A wording slip, recorded.** The rule text speaks of "the 88 validation rows" (rows with
+  teri/tera/tere); the code counted all five words (161 normal rows). On the teri/tera/tere rows
+  alone (75 normal) XLM-R also rises (11.1% to 13.3%), so the result is the same either way.

@@ -100,5 +100,16 @@
       "claim": 1,
       "counter_speech": 1
     }
+  },
+  "v1_author_recheck": {
+    "n": 50,
+    "unsure_or_blank": 0,
+    "disagrees_with_first_pass": 0,
+    "original_label_errors": 19,
+    "original_error_rate": 0.38,
+    "original_error_rate_95ci": [
+      0.2586,
+      0.5185
+    ]
   }
 }

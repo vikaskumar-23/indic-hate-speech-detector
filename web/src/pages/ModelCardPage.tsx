@@ -159,10 +159,22 @@ function HindiFix({ metrics, audit }: { metrics: Metrics; audit: HindiAudit | nu
           {audit && (
             <>
               {' '}
-              A first-pass label review of {audit.v1_audit.n} rows found{' '}
-              <strong>{formatPercent(audit.v1_audit.error_rate, 0)}</strong> mislabelled. The Hindi
-              data was rebuilt from the original releases with their official labels; a check of{' '}
-              {audit.v2_audit.n} rebuilt rows found {formatPercent(audit.v2_audit.error_rate, 0)}.
+              An AI first pass judged <strong>
+                {formatPercent(audit.v1_audit.error_rate, 0)}
+              </strong>{' '}
+              of {audit.v1_audit.n} sampled rows mislabelled.
+              {audit.v1_author_recheck && (
+                <>
+                  {' '}
+                  The author checked {audit.v1_author_recheck.n} of them, with that label
+                  preselected: {audit.v1_author_recheck.original_label_errors} (
+                  {formatPercent(audit.v1_author_recheck.original_error_rate, 0)}) were wrong in the
+                  original file.
+                </>
+              )}{' '}
+              The Hindi data was rebuilt from the original releases with their official labels; the
+              same first pass on {audit.v2_audit.n} rebuilt rows found{' '}
+              {formatPercent(audit.v2_audit.error_rate, 0)} wrong.
             </>
           )}
         </p>

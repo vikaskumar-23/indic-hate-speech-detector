@@ -71,6 +71,16 @@ The published CNERG model predicts "abusive" rather than this project's label, a
 been trained on some of the same public datasets. It is a reference point, not a like-for-like
 competitor.
 
+### Two English numbers for the same model
+
+The table above reports MuRIL v2 in PyTorch at its own validation threshold (0.593): English test
+macro-F1 0.804. The site serves the 8-bit ONNX version of that model, whose threshold was chosen
+again on validation by the same rule (0.575): on the same 1,514 English test comments it scores
+0.817 (`ml/reports/parity.json`). Both are correct; they are two models with two cut-offs. The
+8-bit model's lower cut-off flags a little more, which happens to suit English (recall 0.780).
+Comparisons with the live site, such as the go-live check in `ml/reports/v3/golive_check_full.json`,
+always use the 8-bit numbers.
+
 ### Hindi before and after the data fix
 
 <!-- results:hindi -->
@@ -80,7 +90,7 @@ competitor.
 | TF-IDF + LR | 0.553 | **0.860** | 0.630 |
 
 Hindi test macro-F1 on the same 3,851 rebuilt Hindi test comments (official labels) for the first two columns. The last column is what the old setup would have reported on its own, mislabelled test split.
-Label review (an assisted first pass, still to be repeated by the author): 80 of 200 original Hindi rows mislabelled (40%); 10 of 100 rebuilt rows (10%).
+Label review: an AI first pass judged 80 of 200 sampled original Hindi rows wrong (40%). The author then checked 50 of those rows, with the first pass's label preselected, and agreed with all 50; 19 of them had a wrong label in the original file (38%, 95% interval 26% to 52%). The same first pass found 10 of 100 rebuilt rows wrong (10%).
 <!-- /results:hindi -->
 
 ### Compression
@@ -118,8 +128,7 @@ length, with a few short excerpts per language.
 - **Sarcasm, reclaimed slurs and dialect** are likely weak spots; the training labels rarely capture
   them.
 - **Annotator bias.** Labels come from public datasets with their own guidelines and annotators.
-  The rebuilt Hindi data still had about 10% disputable labels in an assisted first-pass review (to be repeated by the
-  author), all on the
-  over-flagging side.
+  The rebuilt Hindi data still had about 10% disputable labels in an AI first-pass review of 100
+  rows (not rechecked by the author), all on the over-flagging side.
 - **Domain shift.** Training comments come from Twitter, Facebook, YouTube, ShareChat and Wikipedia
   talk pages. Comments on other platforms or about new events may look different.

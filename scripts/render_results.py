@@ -81,12 +81,25 @@ def hindi_fix(metrics: dict, audit: dict | None) -> str:
     ]
     if audit:
         v1, v2 = audit["v1_audit"], audit["v2_audit"]
-        lines.append(
-            f"Label review (an assisted first pass, still to be repeated by the author): "
-            f"{v1['label_errors']} of {v1['n']} original Hindi rows mislabelled "
-            f"({v1['error_rate']:.0%}); {v2['label_errors']} of {v2['n']} rebuilt rows "
+        text = (
+            f"Label review: an AI first pass judged {v1['label_errors']} of {v1['n']} sampled "
+            f"original Hindi rows wrong ({v1['error_rate']:.0%})."
+        )
+        if recheck := audit.get("v1_author_recheck"):
+            low, high = recheck["original_error_rate_95ci"]
+            agreed = recheck["n"] - recheck["disagrees_with_first_pass"]
+            text += (
+                f" The author then checked {recheck['n']} of those rows, with the first pass's "
+                f"label preselected, and agreed with {'all ' if agreed == recheck['n'] else ''}"
+                f"{agreed}; {recheck['original_label_errors']} "
+                f"of them had a wrong label in the original file "
+                f"({recheck['original_error_rate']:.0%}, 95% interval {low:.0%} to {high:.0%})."
+            )
+        text += (
+            f" The same first pass found {v2['label_errors']} of {v2['n']} rebuilt rows wrong "
             f"({v2['error_rate']:.0%})."
         )
+        lines.append(text)
     return "\n".join(lines)
 
 

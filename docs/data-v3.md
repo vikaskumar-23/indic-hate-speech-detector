@@ -1,10 +1,11 @@
-# Data version v3 (in progress)
+# Data version v3
 
 Why: v2 has almost no Hindi typed in English letters. Of its 12,346 Latin-script training rows,
 48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none of them, so scores on
 romanised Hindi are close to arbitrary ("mast hai re", a compliment, scores 0.99). v3 adds
 romanised and English data, frozen tests that measure those cases, and a small set of synthetic
-hard cases. Nothing here has been trained on yet.
+hard cases. Results: decision 14 (data arms), decision 15 (go-live check) and decision 16 (the
+teri/tera arm) in `docs/decisions.md`.
 
 ## Sources
 
@@ -141,6 +142,28 @@ only their ids, labels and other columns, without the comment text, in `ml/data/
 `uv run python -m indic_hate_ml.restore_text` rebuilds the full files, matched by id, from the
 processed splits and the raw downloads. The ids and the row order are kept exactly, because the
 review progress depends on them.
+
+## Why English fell (validation only)
+
+Mean of 3 seeds per model, each run at its own validation threshold, on v3 validation:
+
+| English rows | Model | Macro-F1 v2 to v3-syn | Hate recall | Normal flagged |
+|---|---|---|---|---|
+| original (Mody et al., 1,514 rows, 741 hateful) | MuRIL | 0.810 to 0.801 | 0.716 to 0.730 | 9.5% to 12.7% |
+| original | XLM-R | 0.807 to 0.812 | 0.713 to 0.740 | 9.8% to 11.6% |
+| HateXplain (1,939 rows, 1,144 hateful) | MuRIL | 0.597 to 0.785 | 0.671 to 0.789 | 47.7% to 21.1% |
+| HateXplain | XLM-R | 0.628 to 0.789 | 0.668 to 0.802 | 40.8% to 21.7% |
+
+- The loss is on the original English rows, and it comes from **normal comments flagged**, not from
+  missed hate: recall on those rows rose slightly while flagged normal rows rose by 2 to 3 points.
+- HateXplain's idea of "normal" differs from the original English data's (v2 models flagged 41-48%
+  of HateXplain's normal posts). Training on it, with one threshold for all languages, moved the
+  English decision boundary: the tuned thresholds fell from about 0.73 and 0.70 to 0.59 and 0.54.
+- Evidence from the arms: v3-nohx (v3 without HateXplain) was the only arm whose English original
+  rows went up (+0.007 and +0.008 against v2), while its selection number fell because HateXplain's
+  own validation rows count in the English group.
+- On the frozen v2 test, against the live 8-bit model, MuRIL v3-syn lost on both sides (recall
+  0.780 to 0.749, normal flagged 14.6% to 16.3%) and XLM-R mostly on recall (0.780 to 0.707).
 
 ## Reported mistakes
 
