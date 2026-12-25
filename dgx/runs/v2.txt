@@ -1,5 +1,0 @@
-# Step 07: the first fine-tuned models. MuRIL on v1 (the original Hindi file) and on v2, XLM-R on v2,
-# with the default settings of train.py. Submit with --gres=gpu:1 (one run after another) or more.
-muril-v1 --model muril --data v1
-muril-v2 --model muril --data v2
-xlmr-v2 --model xlmr --data v2

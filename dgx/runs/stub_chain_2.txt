@@ -1,0 +1,2 @@
+# Stub chain, job 2: queued afterany on job 1, which ends with a failed run and a time-limit kill.
+stub-ok-2 --model muril --data v3 --limit 400 --epochs 1 --seed 2
