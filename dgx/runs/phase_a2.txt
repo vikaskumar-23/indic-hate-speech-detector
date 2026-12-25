@@ -1,0 +1,5 @@
+# Phase A (data version), XLM-R seeds 1 and 2 (seed 3 is in phase_a1.txt).
+a-xlmr-v2-s1 --model xlmr --data v2 --seed 1
+a-xlmr-v3-s1 --model xlmr --data v3 --seed 1
+a-xlmr-v2-s2 --model xlmr --data v2 --seed 2
+a-xlmr-v3-s2 --model xlmr --data v3 --seed 2
