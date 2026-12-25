@@ -225,7 +225,10 @@ def build_arm(arm: str, extra_train: pd.DataFrame | None = None, clean: bool = F
         from indic_hate_ml.pronoun_arm import training_rows
 
         extra_train = pd.concat([extra_train, training_rows()], ignore_index=True)
-    if arm == "v3-nohx":  # tests whether HateXplain's label definition pulls old English away
+    if arm in (
+        "v3-nohx",
+        "v3-syn-nohx",
+    ):  # tests whether HateXplain's label definition pulls old English away
         train = train[train["source"] != "hatexplain"]
     if extra_train is not None:
         keys = extra_train["text"].map(match_key)
@@ -258,11 +261,11 @@ def main() -> None:
     parser.add_argument("--with-synthetic", help="the review page's exported answers CSV")
     parser.add_argument(
         "--arm",
-        choices=["v3-rom", "v3-syn", "v3-syn2", "v3-nohx"],
+        choices=["v3-rom", "v3-syn", "v3-syn2", "v3-nohx", "v3-syn-nohx"],
         help="build a training-data arm on v3",
     )
     args = parser.parse_args()
-    if args.arm in ("v3-syn", "v3-syn2"):
+    if args.arm in ("v3-syn", "v3-syn2", "v3-syn-nohx"):
         answers = args.with_synthetic or "ml/data/v3/review_answers_labels-1.csv"
         print(json.dumps(build_arm(args.arm, synthetic_rows(answers)), indent=1))
         return

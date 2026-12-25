@@ -158,8 +158,10 @@ def language_intervals(live: dict, new: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default="golive_check.json", help="file name in ml/reports/v3")
-    out_name = parser.parse_args().out
-    finalists = json.loads((CHAIN_DIR / "finalists.json").read_text("utf-8"))
+    parser.add_argument("--finalists", default="finalists.json", help="file name in ml/reports/v3")
+    args = parser.parse_args()
+    out_name = args.out
+    finalists = json.loads((CHAIN_DIR / args.finalists).read_text("utf-8"))
     live = score_bundle(SERVING_DIR)
     out = {"rule": __doc__.split("\n\n")[1].replace("\n", " "), "live": live, "finalists": {}}
     for model, choice in finalists.items():
