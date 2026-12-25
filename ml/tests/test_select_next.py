@@ -76,3 +76,15 @@ def test_split_gives_the_two_gpu_job_two_runs_of_every_three():
     first, second = split_lines([str(i) for i in range(7)])
     assert first == ["0", "1", "3", "4", "6"]
     assert second == ["2", "5"]
+
+
+def test_clean_must_beat_its_own_arm_for_both_models():
+    from indic_hate_ml.select_next import clean_verdict
+
+    runs = phase_a(rom_en=0.805)
+    for model, sel in (("muril", 0.881), ("xlmr", 0.876)):
+        for seed in (1, 2, 3):
+            runs[f"b-{model}-v3clean-s{seed}"] = score(sel, en=0.805)
+    verdict = clean_verdict(runs, "v3-rom")
+    assert verdict["beats_base"] == {"muril": True, "xlmr": False}
+    assert verdict["passes"] is False

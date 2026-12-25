@@ -194,11 +194,28 @@ def all_romanised(train: pd.DataFrame, taken: set[str], seed: int = SEED) -> pd.
     return pd.DataFrame(rows)
 
 
-def build_arm(arm: str, extra_train: pd.DataFrame | None = None) -> dict:
-    """An arm differs from v3 only in its training rows; validation and test are v3's files."""
+def clean_train(train: pd.DataFrame, labels_dir=V3_DIR / "labels") -> pd.DataFrame:
+    """The v3-clean rule (written before its scores existed): the author's label on the 100
+    reviewed training rows, their "unsure" rows dropped, and every other doubtful row (both
+    models' out-of-fold scores confidently against the label, doubtful.py) dropped."""
+    answers = pd.read_csv(labels_dir / "review_answers_doubtful-1.csv", encoding="utf-8-sig")
+    doubtful = set(pd.read_csv(labels_dir / "doubtful_all.csv", usecols=["id"])["id"])
+    decided = answers[answers["reviewer_label"].isin(["hateful", "normal"])]
+    unsure = set(answers.loc[answers["reviewer_label"] == "unsure", "id"])
+    train = train[~train["id"].isin((doubtful - set(decided["id"])) | unsure)].copy()
+    new = decided.set_index("id")["reviewer_label"].map({"hateful": 1, "normal": 0}).to_dict()
+    hit = train["id"].isin(new)
+    train.loc[hit, "label"] = train.loc[hit, "id"].map(new).astype(train["label"].dtype)
+    return train
+
+
+def build_arm(arm: str, extra_train: pd.DataFrame | None = None, clean: bool = False) -> dict:
+    """An arm differs from v3 only in its training rows; validation and test are v3's files.
+    With clean=True the v3 training rows are cleaned first (clean_train) and the result is
+    written as v3-clean, so romanised copies inherit the corrected labels."""
     v3 = {split: pd.read_parquet(PROCESSED_DIR / "v3" / f"{split}.parquet") for split in SPLITS}
     taken = {match_key(t) for split in SPLITS for t in v3[split]["text"]}
-    train = v3["train"]
+    train = clean_train(v3["train"]) if clean else v3["train"]
     if arm in ("v3-rom", "v3-both"):
         train = pd.concat(
             [train[train["source"] != "romanised_copy"], all_romanised(train, taken)],
@@ -209,13 +226,15 @@ def build_arm(arm: str, extra_train: pd.DataFrame | None = None) -> dict:
     if extra_train is not None:
         keys = extra_train["text"].map(match_key)
         train = pd.concat([train, extra_train[~keys.isin(taken)]], ignore_index=True)
-    out_dir = PROCESSED_DIR / arm
+    name = "v3-clean" if clean else arm
+    out_dir = PROCESSED_DIR / name
     out_dir.mkdir(parents=True, exist_ok=True)
     _with_weights(train)[[*COLUMNS, "weight"]].to_parquet(out_dir / "train.parquet", index=False)
     for split in ("val", "test"):
         v3[split].to_parquet(out_dir / f"{split}.parquet", index=False)
     summary = {
-        "arm": arm,
+        "arm": name,
+        "built_on": arm if clean else "v3",
         "train_rows": len(train),
         "train_rows_by_source": train["source"].value_counts().astype(int).to_dict(),
         "effective_weight_by_source": _with_weights(train)
@@ -225,7 +244,7 @@ def build_arm(arm: str, extra_train: pd.DataFrame | None = None) -> dict:
         .to_dict(),
         "validation_and_test": "identical to v3",
     }
-    path = REPORTS_DIR / "data" / f"split_report_{arm}.json"
+    path = REPORTS_DIR / "data" / f"split_report_{name}.json"
     path.write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
     return summary
 

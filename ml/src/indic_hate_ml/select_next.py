@@ -3,6 +3,8 @@
     uv run python -m indic_hate_ml.select_next arms       # after the data arms -> phase B runs
     uv run python -m indic_hate_ml.select_next settings   # after phase B -> phase C seeds
     uv run python -m indic_hate_ml.select_next finalists  # after phase C -> finalists.json
+    uv run python -m indic_hate_ml.select_next clean      # build v3-clean -> its run lists
+    uv run python -m indic_hate_ml.select_next clean-verdict  # after its runs -> decision
 
 Every decision uses v3 VALIDATION only (compare_runs.run_scores); no test set is read here. Each
 command writes its output once and does nothing if it already exists, so a re-queued job can run
@@ -26,8 +28,17 @@ The DGX disk is shared and nearly full, so each step deletes the saved weights i
 (predictions are kept): after "arms" every phase A and arm model, after "settings" every phase B
 model except the best settings, after "finalists" everything but the two finalists.
 
-The labels from the 100-row doubtful review are not used in this chain (it trains on the labels as
-published); dropping or fixing doubtful rows would be a separate arm with its own written rule.
+The labels from the 100-row doubtful review are not used in the tuning chain (it trains on the
+labels as published). They feed one separate arm, queued after finalize:
+
+CLEAN (written 2026-12-25, before any v3-clean score existed). v3-clean is the first arm in
+arm_decision.json's "chosen" list with its training rows cleaned by prepare_v3.clean_train: the
+author's label on the 100 reviewed training rows, their "unsure" rows dropped, and every other
+doubtful row (both models' out-of-fold scores confidently against the label) dropped. It trains
+with the default setting (the one every arm used), 3 seeds, both models. It passes when, for both
+models, its mean selection number is higher than the same arm's mean without cleaning and no
+original language group is more than 0.01 below the same model's v2 mean. It is reported as its
+own comparison; it never changes the finalists of the tuning chain.
 """
 
 import argparse
@@ -45,7 +56,7 @@ from indic_hate_ml.predictions import available_runs, load_predictions, load_spl
 RUNS_DIR = ML_DIR.parent / "dgx" / "runs"
 CHAIN_DIR = REPORTS_DIR / "v3"
 ARMS = ("v3", "v3-rom", "v3-syn", "v3-nohx")
-ARM_PREFIX = {"v3": "a", "v3-rom": "b", "v3-syn": "b", "v3-nohx": "b"}
+ARM_PREFIX = {"v3": "a", "v3-rom": "b", "v3-syn": "b", "v3-nohx": "b", "v3-clean": "b"}
 MODELS = ("muril", "xlmr")
 ORIGINAL_GROUPS = ("english_original_rows", "hi", "mr", "bn")
 MAX_DROP = 0.01
@@ -103,13 +114,13 @@ def prune_models(prefixes: tuple[str, ...], keep: set[str], models_dir: Path = M
     return gone
 
 
-def choose_arms(scores: dict) -> dict:
+def choose_arms(scores: dict, arms: tuple[str, ...] = ARMS) -> dict:
     """Apply the ARMS rule; returns the decision with the evidence behind it."""
     v2 = {
         m: [s for run, s in scores.items() if re.fullmatch(rf"a-{m}-v2-s\d", run)] for m in MODELS
     }
     table = {}
-    for arm in ARMS:
+    for arm in arms:
         per_model = {}
         for model in MODELS:
             runs = _arm_runs(scores, model, arm)
@@ -226,9 +237,42 @@ def choose_finalists(scores: dict, best: dict) -> dict:
     return final
 
 
+def clean_verdict(scores: dict, base: str) -> dict:
+    """Apply the CLEAN rule."""
+    table = choose_arms(scores, arms=(base, "v3-clean"))["arms"]
+    if "v3-clean" not in table or base not in table:
+        return {"base": base, "arms": table, "passes": False, "note": "runs missing"}
+    clean, plain = table["v3-clean"]["models"], table[base]["models"]
+    better = {m: clean[m]["selection_mean"] > plain[m]["selection_mean"] for m in MODELS}
+    no_drop = {m: min(clean[m]["change_by_original_group"].values()) >= -MAX_DROP for m in MODELS}
+    return {
+        "base": base,
+        "arms": table,
+        "beats_base": better,
+        "no_original_group_down": no_drop,
+        "passes": all(better.values()) and all(no_drop.values()),
+    }
+
+
+def _clean_plan() -> None:
+    from indic_hate_ml.prepare_v3 import build_arm, synthetic_rows  # heavy: only for this step
+
+    base = json.loads((CHAIN_DIR / "arm_decision.json").read_text("utf-8"))["chosen"][0]
+    extra = synthetic_rows("ml/data/v3/review_answers_labels-1.csv") if base == "v3-syn" else None
+    summary = build_arm(base, extra, clean=True)
+    lines = [
+        f"b-{model}-v3clean-s{seed} --model {model} --data v3-clean --seed {seed}"
+        for seed in (1, 2, 3)
+        for model in MODELS
+    ]
+    _split_write("clean", lines, f"v3-clean on {base}: written by select_next clean")
+    plan = {"base": base, "data": summary, "runs": [ln.split()[0] for ln in lines]}
+    _write_once(CHAIN_DIR / "clean_plan.json", json.dumps(plan, indent=2) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["arms", "settings", "finalists"])
+    parser.add_argument("step", choices=["arms", "settings", "finalists", "clean", "clean-verdict"])
     parser.add_argument("--dry-run", action="store_true", help="print the decision, write nothing")
     args = parser.parse_args()
     if args.dry_run:
@@ -238,6 +282,19 @@ def main() -> None:
             print("\n".join(phase_b_lines(decision["chosen"])[:4]), "...")
         else:
             print(json.dumps(choose_settings(_scores(("c-",))), indent=2))
+        return
+    if args.step == "clean":
+        if (CHAIN_DIR / "clean_plan.json").exists():
+            print("clean plan exists; leaving it")
+            return
+        _clean_plan()
+        return
+    if args.step == "clean-verdict":
+        base = json.loads((CHAIN_DIR / "clean_plan.json").read_text("utf-8"))["base"]
+        verdict = clean_verdict(_scores(("a-", "b-")), base)
+        _write_once(CHAIN_DIR / "clean_decision.json", json.dumps(verdict, indent=2) + "\n")
+        print(json.dumps({"passes": verdict["passes"]}))
+        prune_models(("b-muril-v3clean", "b-xlmr-v3clean"), keep=set())
         return
     if args.step == "arms":
         if (CHAIN_DIR / "arm_decision.json").exists():
