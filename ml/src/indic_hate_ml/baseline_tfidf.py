@@ -16,6 +16,7 @@ import json
 import time
 
 import joblib
+import mlflow
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -24,6 +25,7 @@ from sklearn.pipeline import make_pipeline
 from indic_hate_ml.metrics import binary_report, tune_threshold
 from indic_hate_ml.paths import MODELS_DIR
 from indic_hate_ml.predictions import eval_splits, load_split, save_predictions
+from indic_hate_ml.tracking import setup_mlflow
 
 C_GRID = (1.0, 2.0, 4.0, 8.0, 16.0, 32.0)
 
@@ -43,32 +45,43 @@ def run(data: str) -> None:
     features = {"train": vectorizer.fit_transform(frames["train"]["text"])}
     features |= {s: vectorizer.transform(df["text"]) for s, df in frames.items() if s != "train"}
     y_train, y_val = frames["train"]["label"].to_numpy(), frames["val"]["label"].to_numpy()
-    best_score, best_model = -1.0, None
-    for c in C_GRID:
-        model = LogisticRegression(C=c, max_iter=2000, solver="liblinear")
-        model.fit(features["train"], y_train)
-        score = binary_report(y_val, model.predict_proba(features["val"])[:, 1], 0.5)
-        if score["macro_f1"] > best_score:
-            best_score, best_model, best_c = score["macro_f1"], model, c
-    probs = {
-        split: frames[split][["id"]].assign(prob=best_model.predict_proba(features[split])[:, 1])
-        for split in frames
-        if split != "train"
-    }
-    seconds = time.monotonic() - started
-    save_predictions(
-        name,
-        {
-            "run": name,
-            "kind": "tfidf",
-            "model": "TF-IDF (char 2-5) + logistic regression",
-            "data_version": data,
-            "best_val_macro_f1_at_0.5": best_score,
-            "train_seconds": round(seconds),
-            "params": {"C": best_c, "n_features": len(vectorizer.vocabulary_)},
-        },
-        probs,
-    )
+    setup_mlflow()
+    with mlflow.start_run(run_name=name) as active_run:
+        mlflow.log_params(
+            {"model": "tfidf_char_wb_2_5+logreg", "data_version": data, "c_grid": str(C_GRID)}
+        )
+        best_score, best_model = -1.0, None
+        for c in C_GRID:
+            model = LogisticRegression(C=c, max_iter=2000, solver="liblinear")
+            model.fit(features["train"], y_train)
+            score = binary_report(y_val, model.predict_proba(features["val"])[:, 1], 0.5)
+            mlflow.log_metric("val_macro_f1_at_0.5", score["macro_f1"], step=int(c * 10))
+            if score["macro_f1"] > best_score:
+                best_score, best_model, best_c = score["macro_f1"], model, c
+        probs = {
+            split: frames[split][["id"]].assign(
+                prob=best_model.predict_proba(features[split])[:, 1]
+            )
+            for split in frames
+            if split != "train"
+        }
+        seconds = time.monotonic() - started
+        mlflow.log_params({"best_c": best_c, "n_features": len(vectorizer.vocabulary_)})
+        mlflow.log_metric("train_seconds", seconds)
+        save_predictions(
+            name,
+            {
+                "run": name,
+                "kind": "tfidf",
+                "model": "TF-IDF (char 2-5) + logistic regression",
+                "data_version": data,
+                "mlflow_run_id": active_run.info.run_id,
+                "best_val_macro_f1_at_0.5": best_score,
+                "train_seconds": round(seconds),
+                "params": {"C": best_c, "n_features": len(vectorizer.vocabulary_)},
+            },
+            probs,
+        )
     out = MODELS_DIR / name
     out.mkdir(parents=True, exist_ok=True)
     joblib.dump(make_pipeline(vectorizer, best_model), out / "pipeline.joblib", compress=3)
