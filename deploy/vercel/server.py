@@ -1,4 +1,4 @@
-"""Vercel entrypoint: the same FastAPI app as the Docker image, with paths next to this file.
+"""Vercel entrypoint: the FastAPI app from api/, with paths next to this file.
 
 The model is too large to bundle (see build.py), so a cold start downloads it from the Hub at
 the pinned revision into /tmp, the only writable folder. A local `./model` (LOCAL_MODEL_DIR at
