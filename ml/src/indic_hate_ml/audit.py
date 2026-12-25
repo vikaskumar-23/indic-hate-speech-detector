@@ -3,12 +3,17 @@ labels are wrong.
 
     uv run python -m indic_hate_ml.audit sample   # writes a worksheet with text (gitignored)
     uv run python -m indic_hate_ml.audit score    # writes ml/reports/data/hindi_audit.json
+    uv run python -m indic_hate_ml.audit recheck  # 50 judged v1 rows for the author to recheck
+    uv run python -m indic_hate_ml.audit save-recheck <download.csv>  # keeps labels, drops text
 
 Judgements are a first-pass review against the project's label definition (1 = hateful
 or offensive towards a person or group, including slurs and profanity aimed at
 someone; 0 = everything else, including news, false claims without abuse and
 criticism without insults). The committed judgement files hold row positions,
 text hashes and labels only, never the text.
+
+The first pass was made by an AI agent, so the author rechecks RECHECK_ROWS of the v1 rows on a
+review page (the first-pass label preselected) before quoting the error rate as their own.
 """
 
 import argparse
@@ -25,6 +30,8 @@ from indic_hate_ml.sources import constraint_label, load_constraint, load_macd_h
 
 SAMPLES = {"v1": 200, "v2": 100}
 SEED = 13
+RECHECK_ROWS = 50
+LABEL_WORD = {1: "hateful", 0: "normal"}
 
 
 def text_sha1(text: str) -> str:
@@ -139,10 +146,76 @@ def score_version(version: str) -> dict:
     return result
 
 
+def recheck_sheet() -> Path:
+    """A review CSV (id, text, group, proposed_label) for ml/review/build_page.py: RECHECK_ROWS
+    judged v1 rows with the first-pass label preselected. It holds text, so it stays in
+    ml/artifacts (ignored by git)."""
+    judged = pd.read_csv(AUDIT_DIR / "hindi_v1_judgements.csv")
+    picked = judged.sample(RECHECK_ROWS, random_state=SEED)
+    pool = hindi_pool("v1")
+    sheet = pd.DataFrame(
+        {
+            "id": picked["row"].astype(str).to_numpy(),
+            "text": pool.loc[picked["row"], "raw"].to_numpy(),
+            "group": "Hindi, original file",
+            "proposed_label": picked["my_label"].map(LABEL_WORD).to_numpy(),
+        }
+    )
+    out = ARTIFACTS_DIR / "audit" / "hindi_v1_recheck_sheet.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.to_csv(out, index=False)
+    return out
+
+
+def save_recheck(download: Path) -> Path:
+    """Keep the author's answers without the text: row, text hash and label."""
+    answers = pd.read_csv(download, encoding="utf-8-sig")
+    rows = answers["id"].astype(int)
+    pool = hindi_pool("v1")
+    saved = pd.DataFrame(
+        {
+            "row": rows,
+            "text_sha1": pool.loc[rows, "raw"].map(text_sha1).to_numpy(),
+            "reviewer_label": answers["reviewer_label"].fillna("").to_numpy(),
+        }
+    )
+    out = AUDIT_DIR / "hindi_v1_recheck.csv"
+    saved.to_csv(out, index=False)
+    return out
+
+
+def score_recheck() -> dict:
+    """How the author's labels compare with the first pass and with the original labels."""
+    answers = pd.read_csv(AUDIT_DIR / "hindi_v1_recheck.csv")
+    judged = pd.read_csv(AUDIT_DIR / "hindi_v1_judgements.csv").set_index("row")
+    decided = answers[answers["reviewer_label"].isin(LABEL_WORD.values())]
+    own = decided["reviewer_label"].map({"hateful": 1, "normal": 0}).to_numpy()
+    first_pass = judged.loc[decided["row"], "my_label"].to_numpy()
+    given = hindi_pool("v1").loc[decided["row"], "label"].to_numpy()
+    wrong = int((given != own).sum())
+    return {
+        "n": len(decided),
+        "unsure_or_blank": len(answers) - len(decided),
+        "disagrees_with_first_pass": int((own != first_pass).sum()),
+        "original_label_errors": wrong,
+        "original_error_rate": round(wrong / len(decided), 4) if len(decided) else None,
+        "original_error_rate_95ci": wilson_interval(wrong, len(decided)),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["sample", "score"])
-    command = parser.parse_args().command
+    parser.add_argument("command", choices=["sample", "score", "recheck", "save-recheck"])
+    parser.add_argument("download", nargs="?", type=Path, help="for save-recheck")
+    args = parser.parse_args()
+    command = args.command
+    if command == "recheck":
+        sheet = recheck_sheet()
+        print(f"{sheet}\nthen: python ml/review/build_page.py {sheet} recheck.html --name recheck")
+        return
+    if command == "save-recheck":
+        print(save_recheck(args.download))
+        return
     if command == "sample":
         for version in SAMPLES:
             print(sample(version))
@@ -152,6 +225,8 @@ def main() -> None:
         "v1_provenance": v1_provenance_report(),
         **{f"{version}_audit": score_version(version) for version in SAMPLES},
     }
+    if (AUDIT_DIR / "hindi_v1_recheck.csv").exists():
+        report["v1_author_recheck"] = score_recheck()
     out = REPORTS_DIR / "data" / "hindi_audit.json"
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", "utf-8")
     print(json.dumps(report, indent=2))
