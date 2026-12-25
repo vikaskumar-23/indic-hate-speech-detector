@@ -139,7 +139,9 @@ Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
 - Accuracy differs by language (see the table above).
 - Hindi and Marathi typed in English letters are not learned yet: the training data has almost
   none (the word "hai" appears in none of its 12,346 Latin-script rows), so those scores are close
-  to arbitrary. Sarcasm, reclaimed slurs and dialects are also weak spots.
+  to arbitrary. Data version v3 learns them (normal romanised comments flagged 28.8% to 6.7% on
+  4,697 held-out rows) but costs English accuracy, so it is not live yet (decision 15 in
+  `docs/decisions.md`). Sarcasm, reclaimed slurs and dialects are also weak spots.
 - Labels inherit the source datasets' annotator choices; several datasets are licensed for
   non-commercial use only, so the model is too.
 

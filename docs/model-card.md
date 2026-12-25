@@ -124,7 +124,8 @@ length, with a few short excerpts per language.
   the v2 training split, 48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none
   of them. Scores on romanised Hindi are close to arbitrary (for example "mast hai re", a compliment,
   scores 0.99), so ignore them. The test set has 9 Hindi and 32 Marathi rows in Latin letters, too few
-  to measure. Data version v3 is being built to fix this.
+  to measure. Data version v3 learns them (normal romanised comments flagged 28.8% to 6.7% on 4,697
+  held-out rows) but loses English accuracy, so the served model is still v2 (decision 15).
 - **Sarcasm, reclaimed slurs and dialect** are likely weak spots; the training labels rarely capture
   them.
 - **Annotator bias.** Labels come from public datasets with their own guidelines and annotators.
