@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data, models and experiment tracking (never committed)
+ml/data/raw/*
+!ml/data/raw/SOURCES.md
+ml/data/processed/
+ml/artifacts/
+ml/mlruns/
+mlruns/
+mlflow.db
+*.onnx
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+
+# Node / web
+node_modules/
+web/dist/
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Translation pilot outputs (reports are committed instead)
+ml/data/v3/translations_pilot*.parquet
+# Full review/test files hold text from other datasets; git keeps ml/data/v3/labels/ (restore_text)
+ml/data/v3/*.csv

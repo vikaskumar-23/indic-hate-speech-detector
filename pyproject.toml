@@ -1,0 +1,25 @@
+[tool.uv.workspace]
+members = ["packages/indic-text"]
+
+[tool.uv]
+# CUDA wheels exist for Windows and Linux only; this keeps the lockfile resolvable.
+environments = ["sys_platform == 'win32'", "sys_platform == 'linux'"]
+
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["web", "ml/notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PT"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/indic-text/tests"]
+addopts = "--import-mode=importlib"
