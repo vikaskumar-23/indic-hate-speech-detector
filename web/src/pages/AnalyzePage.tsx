@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import type { Prediction } from '../api/types'
+import type { Prediction, YouTubeResponse } from '../api/types'
 import { ReviewQueue } from '../components/ReviewQueue'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
+import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
+import { VideoScanner } from '../components/VideoScanner'
+import { formatCount, formatSeconds } from '../lib/format'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
@@ -18,6 +21,14 @@ function announce(items: Prediction[]): string {
   if (items.length === 1) return `New answer: ${ANSWER[items[0].label]}.`
   const flagged = items.filter((item) => item.label === 'hate').length
   return `New answers for ${items.length} comments: ${flagged} flagged for review.`
+}
+
+function scanCaption(scan: YouTubeResponse): string {
+  const s = scan.summary
+  const time = scan.cached
+    ? 'from a scan in the last 10 minutes'
+    : `scored in ${formatSeconds(s.fetch_ms + s.inference_ms)}`
+  return `“${scan.title}”: ${formatCount(s.total)} comments, ${time}. Not stored anywhere.`
 }
 
 function Explain() {
@@ -83,16 +94,45 @@ export function AnalyzePage() {
       </header>
 
       <div className="rounded-xl border border-rule bg-surface p-5 sm:p-6">
-        <TextChecker
-          onBusy={setBusy}
-          onTextChange={setBoxText}
-          onResult={(response, checked) =>
-            show({
-              items: response.results,
-              checked,
-              caption: 'Not stored anywhere.',
-            })
-          }
+        <Tabs
+          label="What to check"
+          tabs={[
+            {
+              id: 'video',
+              label: 'Scan a video',
+              panel: (
+                <VideoScanner
+                  onBusy={setBusy}
+                  onResult={(scan) =>
+                    show({
+                      items: scan.comments,
+                      caption: scanCaption(scan),
+                      note: scan.stopped_early
+                        ? `Scoring stopped after the first ${formatCount(scan.summary.total)} comments because the server was busy or out of time. Scan fewer comments for a complete result.`
+                        : undefined,
+                    })
+                  }
+                />
+              ),
+            },
+            {
+              id: 'text',
+              label: 'Check your own text',
+              panel: (
+                <TextChecker
+                  onBusy={setBusy}
+                  onTextChange={setBoxText}
+                  onResult={(response, checked) =>
+                    show({
+                      items: response.results,
+                      checked,
+                      caption: 'Not stored anywhere.',
+                    })
+                  }
+                />
+              ),
+            },
+          ]}
         />
       </div>
 
