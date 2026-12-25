@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 from app.config import Settings
-from app.main import create_app, get_classifier
+from app.main import create_app, get_classifier, get_youtube
 from fastapi.testclient import TestClient
 
-from tests.support import StubClassifier
+from tests.support import Handler, StubClassifier, youtube_client
 
 
 @pytest.fixture
@@ -19,12 +19,14 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
-def make_client(settings: Settings) -> Iterator[Callable[[], TestClient]]:
+def make_client(settings: Settings) -> Iterator[Callable[[Handler | None], TestClient]]:
     clients: list[TestClient] = []
 
-    def build() -> TestClient:
+    def build(handler: Handler | None = None) -> TestClient:
         app = create_app(settings)
         app.dependency_overrides[get_classifier] = StubClassifier
+        if handler is not None:
+            app.dependency_overrides[get_youtube] = lambda: youtube_client(handler)
         client = TestClient(app)
         clients.append(client)
         return client

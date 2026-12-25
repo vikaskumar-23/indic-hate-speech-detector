@@ -1,0 +1,19 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "fixture",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "fixture",
+      "id": "dQw4w9WgXcQ",
+      "snippet": {
+        "publishedAt": "2009-10-25T06:57:33Z",
+        "channelId": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "title": "Fixture video title",
+        "description": "",
+        "channelTitle": "Fixture channel"
+      }
+    }
+  ],
+  "pageInfo": {"totalResults": 1, "resultsPerPage": 1}
+}
