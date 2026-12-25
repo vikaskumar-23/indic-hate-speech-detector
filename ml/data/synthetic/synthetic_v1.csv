@@ -1,0 +1,559 @@
+id,text,group,proposed_label,seed_id,source,split
+syn-30ab97b3fb,teri acting ne to aag laga di,hinglish-normal,normal,s0000,synthetic,train
+syn-741b34151c,uski batting ne to aag laga di,hinglish-normal,normal,s0001,synthetic,train
+syn-52a29aac0d,tumhari singing ne to aag laga di,hinglish-normal,normal,s0002,synthetic,train
+syn-ca4bc62b10,is gaane ne to aag laga di,hinglish-normal,normal,s0003,synthetic,train
+syn-5309c212cf,bhai ki speech ne to aag laga di,hinglish-normal,normal,s0004,synthetic,train
+syn-649327f931,teri kahani to mastt he re,hinglish-normal,normal,s0005,synthetic,train
+syn-1022ae75fc,teri kahani to mst hai re,hinglish-normal,normal,s0005,synthetic,train
+syn-d52d3fe09f,teri kahani to mst he re,hinglish-normal,normal,s0005,synthetic,train
+syn-611ec3a56a,teri kahani to mast h re,hinglish-normal,normal,s0005,synthetic,train
+syn-38bd63373c,ye gaana mastt hai re,hinglish-normal,normal,s0006,synthetic,train
+syn-b6628894d0,ye gaana mast he re,hinglish-normal,normal,s0006,synthetic,train
+syn-f6fe15d6d2,ye gaana mst hai re,hinglish-normal,normal,s0006,synthetic,train
+syn-044d6e6f0b,ye gaana mst he re,hinglish-normal,normal,s0006,synthetic,train
+syn-3a9d69b949,video mast hai re,hinglish-normal,normal,s0007,synthetic,train
+syn-4dec55f049,video mast he re,hinglish-normal,normal,s0007,synthetic,train
+syn-d3158a3526,video mst hai re,hinglish-normal,normal,s0007,synthetic,train
+syn-604ba1edd2,video mastt hai re,hinglish-normal,normal,s0007,synthetic,train
+syn-311eacb500,editing mst hai re,hinglish-normal,normal,s0008,synthetic,train
+syn-d7d93523f6,editing mast hai re,hinglish-normal,normal,s0008,synthetic,train
+syn-c20aafe7c0,editing mastt h re,hinglish-normal,normal,s0008,synthetic,train
+syn-a49a35e331,editing mastt he re,hinglish-normal,normal,s0008,synthetic,train
+syn-400dc9476a,ye jagah mast he re,hinglish-normal,normal,s0009,synthetic,train
+syn-cf46e6fa85,ye jagah mastt h re,hinglish-normal,normal,s0009,synthetic,train
+syn-7d18a7c0d3,ye jagah mst h re,hinglish-normal,normal,s0009,synthetic,train
+syn-83b6da78c5,ye jagah mast hai re,hinglish-normal,normal,s0009,synthetic,train
+syn-7420e39e53,khana mast he re,hinglish-normal,normal,s0010,synthetic,train
+syn-63ca705bb9,khana mst h re,hinglish-normal,normal,s0010,synthetic,train
+syn-575c40a77c,khana mst hai re,hinglish-normal,normal,s0010,synthetic,train
+syn-44be40fb3c,khana mst he re,hinglish-normal,normal,s0010,synthetic,train
+syn-c057b6edae,bhai tu to killer nikla,hinglish-normal,normal,s0011,synthetic,train
+syn-281bdf3c7f,bro tu to killer nikla,hinglish-normal,normal,s0011,synthetic,train
+syn-849af219ba,bhaiya tu to killer nikla,hinglish-normal,normal,s0011,synthetic,train
+syn-8e4b90d8ac,bhaai tu to killer nikla,hinglish-normal,normal,s0011,synthetic,train
+syn-b9f10985a4,bhaai tu to champion nikla,hinglish-normal,normal,s0012,synthetic,train
+syn-c3bbc188b2,bhaiya tu to champion nikla,hinglish-normal,normal,s0012,synthetic,train
+syn-d646779edd,bro tu to champion nikla,hinglish-normal,normal,s0012,synthetic,train
+syn-79f5558603,bhai tu to champion nikla,hinglish-normal,normal,s0012,synthetic,train
+syn-6c49fe3da5,bro tu to jaadugar nikla,hinglish-normal,normal,s0013,synthetic,train
+syn-8c0cefdcad,bhaai tu to jaadugar nikla,hinglish-normal,normal,s0013,synthetic,train
+syn-17cce582e3,bhaiya tu to jaadugar nikla,hinglish-normal,normal,s0013,synthetic,train
+syn-cf79e431fc,bro tu to toofan nikla,hinglish-normal,normal,s0014,synthetic,train
+syn-a241b3322e,bhaiya tu to toofan nikla,hinglish-normal,normal,s0014,synthetic,train
+syn-203e1f4075,bhaai tu to toofan nikla,hinglish-normal,normal,s0014,synthetic,train
+syn-aac102b031,bhai tu to toofan nikla,hinglish-normal,normal,s0014,synthetic,train
+syn-5a0729a1f2,bro tu to chhupa rustam nikla,hinglish-normal,normal,s0015,synthetic,train
+syn-5ab2417b9e,bhai tu to chhupa rustam nikla,hinglish-normal,normal,s0015,synthetic,train
+syn-3838bbfbdb,bhaai tu to chhupa rustam nikla,hinglish-normal,normal,s0015,synthetic,train
+syn-94a6f050b3,bhaiya tu to chhupa rustam nikla,hinglish-normal,normal,s0015,synthetic,train
+syn-fca9ab89de,ye video dekh ke maza aa gaya,hinglish-normal,normal,s0016,synthetic,train
+syn-45f12aa156,ye match dekh ke maza aa gaya,hinglish-normal,normal,s0017,synthetic,train
+syn-fe9058f93d,ye trailer dekh ke maza aa gaya,hinglish-normal,normal,s0018,synthetic,train
+syn-9ee0ed1f40,ye dance dekh ke maza aa gaya,hinglish-normal,normal,s0019,synthetic,train
+syn-f0b568c977,ye short dekh ke maza aa gaya,hinglish-normal,normal,s0020,synthetic,train
+syn-d62eceee61,is bachche ne dil jeet liya,hinglish-normal,normal,s0021,synthetic,train
+syn-ccebed34ad,aapki awaaz ne dil jeet liya,hinglish-normal,normal,s0022,synthetic,train
+syn-381ac874d4,last wale scene ne dil jeet liya,hinglish-normal,normal,s0023,synthetic,train
+syn-00d2705418,unki smile ne dil jeet liya,hinglish-normal,normal,s0024,synthetic,train
+syn-df5bfc52a3,ekdum kadak hai,hinglish-normal,normal,s0025,synthetic,train
+syn-a47803e545,ekdum kadak h,hinglish-normal,normal,s0025,synthetic,train
+syn-4f82eee0c1,ekdum kadak he,hinglish-normal,normal,s0025,synthetic,train
+syn-493be169d8,ekdum jhakaas he,hinglish-normal,normal,s0026,synthetic,train
+syn-c690d42465,ekdum jhakaas h,hinglish-normal,normal,s0026,synthetic,train
+syn-9071e76f65,ekdum jhakaas hai,hinglish-normal,normal,s0026,synthetic,train
+syn-c2e891b885,ekdum faadu he,hinglish-normal,normal,s0027,synthetic,train
+syn-b69694d9fe,ekdum faadu hai,hinglish-normal,normal,s0027,synthetic,train
+syn-5434229572,ekdum faadu h,hinglish-normal,normal,s0027,synthetic,train
+syn-4495623442,ekdum dhaasu h,hinglish-normal,normal,s0028,synthetic,train
+syn-a9fd1fc98e,ekdum dhaasu he,hinglish-normal,normal,s0028,synthetic,train
+syn-a96c37d231,ekdum dhaasu hai,hinglish-normal,normal,s0028,synthetic,train
+syn-29ae2f913f,ekdum kamaal h,hinglish-normal,normal,s0029,synthetic,train
+syn-ce33b4671e,ekdum kamaal he,hinglish-normal,normal,s0029,synthetic,train
+syn-658d7f13e2,ekdum kamaal hai,hinglish-normal,normal,s0029,synthetic,train
+syn-14306a8d03,is singer ka koi jawab nahi,hinglish-normal,normal,s0030,synthetic,train
+syn-4c01b42091,is singer ka koi jawab nai,hinglish-normal,normal,s0030,synthetic,train
+syn-f25eb1fdd1,is singer ka koi jawab nhi,hinglish-normal,normal,s0030,synthetic,train
+syn-7cf63b0c60,is singer ka koi jawab nahin,hinglish-normal,normal,s0030,synthetic,train
+syn-ed0937879d,tumhari mehnat ka koi jawab nai,hinglish-normal,normal,s0031,synthetic,train
+syn-b9f0d203de,tumhari mehnat ka koi jawab nahi,hinglish-normal,normal,s0031,synthetic,train
+syn-63abb61db7,tumhari mehnat ka koi jawab nahin,hinglish-normal,normal,s0031,synthetic,train
+syn-c03cd477b1,tumhari mehnat ka koi jawab nhi,hinglish-normal,normal,s0031,synthetic,train
+syn-1f487c3080,is gaane ka koi jawab nhi,hinglish-normal,normal,s0032,synthetic,train
+syn-b52e6b5fb6,is gaane ka koi jawab nahi,hinglish-normal,normal,s0032,synthetic,train
+syn-7ec39489b5,is gaane ka koi jawab nahin,hinglish-normal,normal,s0032,synthetic,train
+syn-0e05500d8e,is gaane ka koi jawab nai,hinglish-normal,normal,s0032,synthetic,train
+syn-28462be77f,unki comedy ka koi jawab nahi,hinglish-normal,normal,s0033,synthetic,train
+syn-ce8930fbcc,unki comedy ka koi jawab nhi,hinglish-normal,normal,s0033,synthetic,train
+syn-8ee34f3251,unki comedy ka koi jawab nai,hinglish-normal,normal,s0033,synthetic,train
+syn-984a15b8a0,unki comedy ka koi jawab nahin,hinglish-normal,normal,s0033,synthetic,train
+syn-84a569217a,mera kutta bahut pyara h,hinglish-normal,normal,s0034,synthetic,train
+syn-3bd2595d08,mera kutta bohot pyara hai,hinglish-normal,normal,s0034,synthetic,train
+syn-0ef619c98a,mera kutta bohot pyara he,hinglish-normal,normal,s0034,synthetic,train
+syn-68b7831df5,mera kutta bhot pyara h,hinglish-normal,normal,s0034,synthetic,train
+syn-562eb935df,mera tommy bahut pyara he,hinglish-normal,normal,s0035,synthetic,train
+syn-bbe8e28fba,mera tommy bahut pyara h,hinglish-normal,normal,s0035,synthetic,train
+syn-abac13ac60,mera tommy bhot pyara he,hinglish-normal,normal,s0035,synthetic,train
+syn-0621289af9,mera tommy bahot pyara he,hinglish-normal,normal,s0035,synthetic,train
+syn-5ab228584a,mera billi ka baccha bahot pyara hai,hinglish-normal,normal,s0036,synthetic,train
+syn-4611605b9b,mera billi ka baccha bohot pyara hai,hinglish-normal,normal,s0036,synthetic,train
+syn-0be70551bd,mera billi ka baccha bahot pyara he,hinglish-normal,normal,s0036,synthetic,train
+syn-1da211015c,mera billi ka baccha bohot pyara he,hinglish-normal,normal,s0036,synthetic,train
+syn-806b18172f,mera tota bhot pyara he,hinglish-normal,normal,s0037,synthetic,train
+syn-ec3b7abe34,mera tota bahut pyara hai,hinglish-normal,normal,s0037,synthetic,train
+syn-3da6a9eb4a,mera tota bahot pyara hai,hinglish-normal,normal,s0037,synthetic,train
+syn-d0f35a7c03,mera tota bahot pyara he,hinglish-normal,normal,s0037,synthetic,train
+syn-3571b39d08,meri muslim dost ki shaadi hai agle hafte,hinglish-normal,normal,s0038,synthetic,train
+syn-50ce5001fd,meri muslim dost ki shaadi he agle hafte,hinglish-normal,normal,s0038,synthetic,train
+syn-712bfc6495,meri muslim dost ki shaadi h agle hafte,hinglish-normal,normal,s0038,synthetic,train
+syn-66cfdcb28a,meri christian dost ki shaadi hai agle hafte,hinglish-normal,normal,s0039,synthetic,train
+syn-825c9e1fce,meri christian dost ki shaadi he agle hafte,hinglish-normal,normal,s0039,synthetic,train
+syn-b93af5fa7b,meri christian dost ki shaadi h agle hafte,hinglish-normal,normal,s0039,synthetic,train
+syn-1606e1c999,meri sikh dost ki shaadi h agle hafte,hinglish-normal,normal,s0040,synthetic,train
+syn-a80408691d,meri sikh dost ki shaadi hai agle hafte,hinglish-normal,normal,s0040,synthetic,train
+syn-8700edaedf,meri sikh dost ki shaadi he agle hafte,hinglish-normal,normal,s0040,synthetic,train
+syn-3cca90211a,meri bengali dost ki shaadi h agle hafte,hinglish-normal,normal,s0041,synthetic,train
+syn-1e22854b50,meri bengali dost ki shaadi hai agle hafte,hinglish-normal,normal,s0041,synthetic,train
+syn-f4a14d272b,meri bengali dost ki shaadi he agle hafte,hinglish-normal,normal,s0041,synthetic,train
+syn-5a482c767f,eid mubarak bhaiya log,hinglish-normal,normal,s0042,synthetic,train
+syn-8affad7cfe,eid mubarak bhai log,hinglish-normal,normal,s0042,synthetic,train
+syn-b2e7632852,eid mubarak bro log,hinglish-normal,normal,s0042,synthetic,train
+syn-1a5897116c,eid mubarak bhaai log,hinglish-normal,normal,s0042,synthetic,train
+syn-bcdb2a41ed,diwali ki shubhkamnayein bhaai log,hinglish-normal,normal,s0043,synthetic,train
+syn-942f98e2b9,diwali ki shubhkamnayein bhaiya log,hinglish-normal,normal,s0043,synthetic,train
+syn-37625402e2,diwali ki shubhkamnayein bro log,hinglish-normal,normal,s0043,synthetic,train
+syn-3afbff182d,diwali ki shubhkamnayein bhai log,hinglish-normal,normal,s0043,synthetic,train
+syn-85b81abe35,christmas ki badhai bro log,hinglish-normal,normal,s0044,synthetic,train
+syn-dc31072766,christmas ki badhai bhai log,hinglish-normal,normal,s0044,synthetic,train
+syn-ee5e47cd1a,christmas ki badhai bhaiya log,hinglish-normal,normal,s0044,synthetic,train
+syn-76de3888ec,christmas ki badhai bhaai log,hinglish-normal,normal,s0044,synthetic,train
+syn-d91f0ee0c6,2026 me kaun kaun dekh raha hai,hinglish-normal,normal,s0045,synthetic,train
+syn-dd7cbcf42a,2026 me kaun kaun dekh raha he,hinglish-normal,normal,s0045,synthetic,train
+syn-d46d0a9f99,2026 me kaun kaun dekh raha h,hinglish-normal,normal,s0045,synthetic,train
+syn-77074e57f1,raat ko kaun kaun dekh raha hai,hinglish-normal,normal,s0046,synthetic,train
+syn-96f72e9446,raat ko kaun kaun dekh raha h,hinglish-normal,normal,s0046,synthetic,train
+syn-ecc7e3432b,raat ko kaun kaun dekh raha he,hinglish-normal,normal,s0046,synthetic,train
+syn-0666ba3d6a,office me kaun kaun dekh raha hai,hinglish-normal,normal,s0047,synthetic,train
+syn-2754d9cfc6,office me kaun kaun dekh raha h,hinglish-normal,normal,s0047,synthetic,train
+syn-4a40394b37,office me kaun kaun dekh raha he,hinglish-normal,normal,s0047,synthetic,train
+syn-82b152caaa,class me kaun kaun dekh raha hai,hinglish-normal,normal,s0048,synthetic,train
+syn-4372787dab,class me kaun kaun dekh raha he,hinglish-normal,normal,s0048,synthetic,train
+syn-b91560cffa,class me kaun kaun dekh raha h,hinglish-normal,normal,s0048,synthetic,train
+syn-f1cf402787,kab aayega next video,hinglish-normal,normal,s0049,synthetic,train
+syn-7faee711fe,kab aayega next part,hinglish-normal,normal,s0050,synthetic,train
+syn-76a10d878a,kab aayega next episode,hinglish-normal,normal,s0051,synthetic,train
+syn-045217127c,kab aayega next song,hinglish-normal,normal,s0052,synthetic,train
+syn-6e7d9a0bd7,thank you bhaiya,hinglish-normal,normal,s0053,synthetic,train
+syn-0f3d0213b9,thank you bro,hinglish-normal,normal,s0053,synthetic,train
+syn-e2764a0506,thank you bhaai,hinglish-normal,normal,s0053,synthetic,train
+syn-36b28d7522,thank you bhai,hinglish-normal,normal,s0053,synthetic,train
+syn-e91d2b8b45,congrats bhaai,hinglish-normal,normal,s0054,synthetic,train
+syn-66d9a14616,congrats bhaiya,hinglish-normal,normal,s0054,synthetic,train
+syn-b98748fcfa,congrats bro,hinglish-normal,normal,s0054,synthetic,train
+syn-da80c2ab17,congrats bhai,hinglish-normal,normal,s0054,synthetic,train
+syn-7930303c79,all the best bhaiya,hinglish-normal,normal,s0055,synthetic,train
+syn-1ad5e3abf9,all the best bro,hinglish-normal,normal,s0055,synthetic,train
+syn-32f25a731d,all the best bhai,hinglish-normal,normal,s0055,synthetic,train
+syn-afa274561a,all the best bhaai,hinglish-normal,normal,s0055,synthetic,train
+syn-89fa2910c4,happy birthday bhai,hinglish-normal,normal,s0056,synthetic,train
+syn-2ef42bebe3,happy birthday bhaai,hinglish-normal,normal,s0056,synthetic,train
+syn-a979d8e8d7,happy birthday bro,hinglish-normal,normal,s0056,synthetic,train
+syn-490962e8a2,happy birthday bhaiya,hinglish-normal,normal,s0056,synthetic,train
+syn-4c26033940,shukriya bhai,hinglish-normal,normal,s0057,synthetic,train
+syn-f2852b3ff0,shukriya bro,hinglish-normal,normal,s0057,synthetic,train
+syn-33a2d2cef3,shukriya bhaiya,hinglish-normal,normal,s0057,synthetic,train
+syn-f3b8f1344e,shukriya bhaai,hinglish-normal,normal,s0057,synthetic,train
+syn-8e726eab7f,"pgl kar diya bhaiya, kyaa beat hai",hinglish-normal,normal,s0058,synthetic,train
+syn-e4b5946713,"pgl kar diya bhaiya, kia beat hai",hinglish-normal,normal,s0058,synthetic,train
+syn-0affda84bd,"pagal kar diya bhaai, kyaa beat he",hinglish-normal,normal,s0058,synthetic,train
+syn-801edc1613,"pagal kar diya bhaai, kia beat h",hinglish-normal,normal,s0058,synthetic,train
+syn-2d6b425435,itna acchha video pehli baar dekha,hinglish-normal,normal,s0059,synthetic,train
+syn-d1c8c3600e,itna acha video pehli baar dekha,hinglish-normal,normal,s0059,synthetic,train
+syn-056de5f357,itna accha video pehli baar dekha,hinglish-normal,normal,s0059,synthetic,train
+syn-d594d6ed50,itna achha video pehli baar dekha,hinglish-normal,normal,s0059,synthetic,train
+syn-290d3edbdd,"bhai kyaa gaana banaya he, repeat pe chal raha",hinglish-normal,normal,s0060,synthetic,train
+syn-81cb462cb4,"bhaiya kia gaana banaya h, repeat pe chal raha",hinglish-normal,normal,s0060,synthetic,train
+syn-c483e98114,"bhaiya kyaa gaana banaya he, repeat pe chal raha",hinglish-normal,normal,s0060,synthetic,train
+syn-1541308602,"bhai kia gaana banaya hai, repeat pe chal raha",hinglish-normal,normal,s0060,synthetic,train
+syn-6f5cb59f3b,"ye video mst he, share kar diya group me",hinglish-normal,normal,s0061,synthetic,train
+syn-4f925d644b,"ye video mast hai, share kar diya group me",hinglish-normal,normal,s0061,synthetic,train
+syn-c82b704540,"ye video mst hai, share kar diya group me",hinglish-normal,normal,s0061,synthetic,train
+syn-505e36a03e,"ye video mast h, share kar diya group me",hinglish-normal,normal,s0061,synthetic,train
+syn-1e7a385137,yaar mujhe bhi aisa phone chahiye,hinglish-normal,normal,s0062,synthetic,train
+syn-eef66a4829,yar mujhe bhi aisa phone chahiye,hinglish-normal,normal,s0062,synthetic,train
+syn-d33b05247c,yaaar mujhe bhi aisa phone chahiye,hinglish-normal,normal,s0062,synthetic,train
+syn-863e92b5dc,"aaj pehli baar comment kar raha hu, bahut accha laga",hinglish-normal,normal,s0063,synthetic,train
+syn-9ce1a863be,"aaj pehli baar comment kar raha hu, bahut acha laga",hinglish-normal,normal,s0063,synthetic,train
+syn-91be52c57e,"aaj pehli baar comment kar raha hu, bhot accha laga",hinglish-normal,normal,s0063,synthetic,train
+syn-bc1fd4d135,"aaj pehli baar comment kar raha hu, bhot achha laga",hinglish-normal,normal,s0063,synthetic,train
+syn-ab0dc7f0b0,bhai next video jaldi lana,hinglish-normal,normal,s0064,synthetic,train
+syn-becd1b9409,bro next video jaldi lana,hinglish-normal,normal,s0064,synthetic,train
+syn-e161aeadf3,bhaai next video jaldi lana,hinglish-normal,normal,s0064,synthetic,train
+syn-01ac33c743,bhaiya next video jaldi lana,hinglish-normal,normal,s0064,synthetic,train
+syn-a7edbe3c00,"kia mast jagah hai, kabhi jaana padega",hinglish-normal,normal,s0065,synthetic,train
+syn-c519467cef,"kya mast jagah hai, kabhi jaana padega",hinglish-normal,normal,s0065,synthetic,train
+syn-8e3c59015e,"kia mast jagah h, kabhi jaana padega",hinglish-normal,normal,s0065,synthetic,train
+syn-46ed5f8178,"kyaa mast jagah hai, kabhi jaana padega",hinglish-normal,normal,s0065,synthetic,train
+syn-e32a591a6a,bohot time baad itna hasa yaar,hinglish-normal,normal,s0066,synthetic,train
+syn-d3188b6ed3,bahut time baad itna hasa yaaar,hinglish-normal,normal,s0066,synthetic,train
+syn-94b45e5455,bhot time baad itna hasa yar,hinglish-normal,normal,s0066,synthetic,train
+syn-19cf1db915,bahut time baad itna hasa yar,hinglish-normal,normal,s0066,synthetic,train
+syn-d22f7c909e,mere papa ko bhi ye gaana pasand hai,hinglish-normal,normal,s0067,synthetic,train
+syn-2924f0555a,mere papa ko bhi ye gaana pasand he,hinglish-normal,normal,s0067,synthetic,train
+syn-fd48f8d6b5,mere papa ko bhi ye gaana pasand h,hinglish-normal,normal,s0067,synthetic,train
+syn-26c178646c,"ye recipe try ki, bohot tasty bani",hinglish-normal,normal,s0068,synthetic,train
+syn-ecde5f1ab2,"ye recipe try ki, bhot tasty bani",hinglish-normal,normal,s0068,synthetic,train
+syn-65ec621bb4,"ye recipe try ki, bahut tasty bani",hinglish-normal,normal,s0068,synthetic,train
+syn-225eb9a3aa,"ye recipe try ki, bahot tasty bani",hinglish-normal,normal,s0068,synthetic,train
+syn-b9fb8ed79c,bhaai aapki voice bahut soothing h,hinglish-normal,normal,s0069,synthetic,train
+syn-473c09320e,bhaiya aapki voice bahot soothing hai,hinglish-normal,normal,s0069,synthetic,train
+syn-835210c9ae,bhai aapki voice bohot soothing he,hinglish-normal,normal,s0069,synthetic,train
+syn-161531ad4a,bhai aapki voice bhot soothing hai,hinglish-normal,normal,s0069,synthetic,train
+syn-3706a9cb74,"kyaa editing he yar, kaunsa software use karte ho",hinglish-normal,normal,s0070,synthetic,train
+syn-d4d763dc45,"kia editing he yaar, kaunsa software use karte ho",hinglish-normal,normal,s0070,synthetic,train
+syn-0ec1f0cb8d,"kyaa editing h yaaar, kaunsa software use karte ho",hinglish-normal,normal,s0070,synthetic,train
+syn-ea4a7f28cb,"kyaa editing he yaaar, kaunsa software use karte ho",hinglish-normal,normal,s0070,synthetic,train
+syn-78ebf777e5,"nhi yar ye wala part samajh nhi aaya, phir se samjhao",hinglish-normal,normal,s0071,synthetic,train
+syn-5fa8c3f0d9,"nai yaar ye wala part samajh nhi aaya, phir se samjhao",hinglish-normal,normal,s0071,synthetic,train
+syn-34a0296e04,"nahin yar ye wala part samajh nai aaya, phir se samjhao",hinglish-normal,normal,s0071,synthetic,train
+syn-21a8d8633c,"nai yar ye wala part samajh nahi aaya, phir se samjhao",hinglish-normal,normal,s0071,synthetic,train
+syn-d94f90b936,school ke din yaad aa gaye ye dekh ke,hinglish-normal,normal,s0072,synthetic,train
+syn-5269e61fa3,"bhaai tum log bahut mehnat karte ho, respect",hinglish-normal,normal,s0073,synthetic,train
+syn-01a8797278,"bhaai tum log bahot mehnat karte ho, respect",hinglish-normal,normal,s0073,synthetic,train
+syn-1acdad4dce,"bhaiya tum log bahut mehnat karte ho, respect",hinglish-normal,normal,s0073,synthetic,train
+syn-964324573c,"bhaiya tum log bhot mehnat karte ho, respect",hinglish-normal,normal,s0073,synthetic,train
+syn-ae92426d70,"kal ka match kyaa tha yar, last over me jaan nikal gayi",hinglish-normal,normal,s0074,synthetic,train
+syn-087044356f,"kal ka match kyaa tha yaar, last over me jaan nikal gayi",hinglish-normal,normal,s0074,synthetic,train
+syn-336a63695f,"kal ka match kia tha yar, last over me jaan nikal gayi",hinglish-normal,normal,s0074,synthetic,train
+syn-6393dec286,"kal ka match kia tha yaar, last over me jaan nikal gayi",hinglish-normal,normal,s0074,synthetic,train
+syn-ad5b04fed4,mummy ne bola ye channel subscribe kar lo,hinglish-normal,normal,s0075,synthetic,train
+syn-0a832ba110,bhaiya delhi me kab aa rahe ho,hinglish-normal,normal,s0076,synthetic,train
+syn-0ee6fab31a,bro delhi me kab aa rahe ho,hinglish-normal,normal,s0076,synthetic,train
+syn-e2ce868761,bhai delhi me kab aa rahe ho,hinglish-normal,normal,s0076,synthetic,train
+syn-93ac860f3d,"kyaa baat hai, bahut badhiya explain kiya",hinglish-normal,normal,s0077,synthetic,train
+syn-75580ca5d5,"kia baat hai, bahot badhiya explain kiya",hinglish-normal,normal,s0077,synthetic,train
+syn-47efb08a68,"kia baat he, bahot badhiya explain kiya",hinglish-normal,normal,s0077,synthetic,train
+syn-cfc38748ef,"kya baat h, bohot badhiya explain kiya",hinglish-normal,normal,s0077,synthetic,train
+syn-8049a02a86,ghar ki yaad aa gayi yaar,hinglish-normal,normal,s0078,synthetic,train
+syn-246da6cb45,ghar ki yaad aa gayi yaaar,hinglish-normal,normal,s0078,synthetic,train
+syn-f1e327e014,ghar ki yaad aa gayi yar,hinglish-normal,normal,s0078,synthetic,train
+syn-6a82a1b563,bhai subtitle bhi daal do please,hinglish-normal,normal,s0079,synthetic,train
+syn-53bc4c8dd6,bhaiya subtitle bhi daal do please,hinglish-normal,normal,s0079,synthetic,train
+syn-f4f1a79e59,bhaai subtitle bhi daal do please,hinglish-normal,normal,s0079,synthetic,train
+syn-e1896573f0,bro subtitle bhi daal do please,hinglish-normal,normal,s0079,synthetic,train
+syn-0e5cb94232,itne saal baad bhi ye gaana mast lagta hai,hinglish-normal,normal,s0080,synthetic,train
+syn-a2ceee6fa3,itne saal baad bhi ye gaana mastt lagta hai,hinglish-normal,normal,s0080,synthetic,train
+syn-872886f5e1,itne saal baad bhi ye gaana mast lagta h,hinglish-normal,normal,s0080,synthetic,train
+syn-3ee5d2899a,itne saal baad bhi ye gaana mst lagta hai,hinglish-normal,normal,s0080,synthetic,train
+syn-04cb1b5a27,"bhaiya tum paagal ho kya, itna achha kaise gaate ho",hinglish-normal,normal,s0081,synthetic,train
+syn-3333581310,"bro tum pagal ho kya, itna accha kaise gaate ho",hinglish-normal,normal,s0081,synthetic,train
+syn-0d3327c416,"bro tum paagal ho kya, itna acha kaise gaate ho",hinglish-normal,normal,s0081,synthetic,train
+syn-717db53d77,"bhaiya tum pgl ho kya, itna acha kaise gaate ho",hinglish-normal,normal,s0081,synthetic,train
+syn-a3d7eb1eb1,"pgl hai ye banda, kyaa skill hai",hinglish-normal,normal,s0082,synthetic,train
+syn-7d05b5a12e,"pagal hai ye banda, kyaa skill hai",hinglish-normal,normal,s0082,synthetic,train
+syn-a5e0803689,"paagal hai ye banda, kyaa skill h",hinglish-normal,normal,s0082,synthetic,train
+syn-c188f332a2,"pagal he ye banda, kya skill h",hinglish-normal,normal,s0082,synthetic,train
+syn-02c15d59c3,bro ne to dhoom macha di,hinglish-normal,normal,s0083,synthetic,train
+syn-49a4037a1f,bhaai ne to dhoom macha di,hinglish-normal,normal,s0083,synthetic,train
+syn-3e7a1c3088,bhaiya ne to dhoom macha di,hinglish-normal,normal,s0083,synthetic,train
+syn-cdda9a98f6,bhai ne to dhoom macha di,hinglish-normal,normal,s0083,synthetic,train
+syn-cb55ef7d47,is ladke ne to kamaal kar diya,hinglish-normal,normal,s0084,synthetic,train
+syn-6e407c28a3,aaj ka episode bahut emotional tha,hinglish-normal,normal,s0085,synthetic,train
+syn-2910e7f4ae,aaj ka episode bohot emotional tha,hinglish-normal,normal,s0085,synthetic,train
+syn-f2852af0d7,aaj ka episode bhot emotional tha,hinglish-normal,normal,s0085,synthetic,train
+syn-3081b25555,aaj ka episode bahot emotional tha,hinglish-normal,normal,s0085,synthetic,train
+syn-a9e2ef33b8,yar meri aankhon me aansu aa gaye,hinglish-normal,normal,s0086,synthetic,train
+syn-16e2184562,yaar meri aankhon me aansu aa gaye,hinglish-normal,normal,s0086,synthetic,train
+syn-9196bf5455,yaaar meri aankhon me aansu aa gaye,hinglish-normal,normal,s0086,synthetic,train
+syn-c17e79abb5,"bhaiya bahut achha kaam kar rahe ho, aise hi karte raho",hinglish-normal,normal,s0087,synthetic,train
+syn-498e983835,"bhai bahut acha kaam kar rahe ho, aise hi karte raho",hinglish-normal,normal,s0087,synthetic,train
+syn-67b2124d46,"bro bahot acha kaam kar rahe ho, aise hi karte raho",hinglish-normal,normal,s0087,synthetic,train
+syn-377a62482f,"bhaai bohot acha kaam kar rahe ho, aise hi karte raho",hinglish-normal,normal,s0087,synthetic,train
+syn-3628482bcc,kaun kaun ye sun ke so jaata he,hinglish-normal,normal,s0088,synthetic,train
+syn-8511c70a95,kaun kaun ye sun ke so jaata hai,hinglish-normal,normal,s0088,synthetic,train
+syn-f91e876c8a,kaun kaun ye sun ke so jaata h,hinglish-normal,normal,s0088,synthetic,train
+syn-7191cf04dd,teacher ne class me ye video dikhaya,hinglish-normal,normal,s0089,synthetic,train
+syn-0252017155,"bhaai ye trick to mastt he, kaam kar gayi",hinglish-normal,normal,s0090,synthetic,train
+syn-4cdadef67e,"bhai ye trick to mastt he, kaam kar gayi",hinglish-normal,normal,s0090,synthetic,train
+syn-0a61fdae28,"bro ye trick to mastt hai, kaam kar gayi",hinglish-normal,normal,s0090,synthetic,train
+syn-a518e267ff,"bhaiya ye trick to mast he, kaam kar gayi",hinglish-normal,normal,s0090,synthetic,train
+syn-fca7ef7a35,"maine bhi try kiya, nhi hua yar",hinglish-normal,normal,s0091,synthetic,train
+syn-024d7ac015,"maine bhi try kiya, nahi hua yaar",hinglish-normal,normal,s0091,synthetic,train
+syn-ad6a17f1f3,"maine bhi try kiya, nai hua yaar",hinglish-normal,normal,s0091,synthetic,train
+syn-7e15b72b86,"maine bhi try kiya, nai hua yaaar",hinglish-normal,normal,s0091,synthetic,train
+syn-f3cfca1a4e,ye banda sach me legend hai,hinglish-normal,normal,s0092,synthetic,train
+syn-34e256eca8,ye banda sach me legend he,hinglish-normal,normal,s0092,synthetic,train
+syn-b74505ec8f,ye banda sach me legend h,hinglish-normal,normal,s0092,synthetic,train
+syn-24fcef24cf,"kya timing h bhai, ekdum perfect",hinglish-normal,normal,s0093,synthetic,train
+syn-c4250914cd,"kya timing he bhaai, ekdum perfect",hinglish-normal,normal,s0093,synthetic,train
+syn-21e6334c0b,"kya timing he bhai, ekdum perfect",hinglish-normal,normal,s0093,synthetic,train
+syn-b93951746b,"kia timing hai bro, ekdum perfect",hinglish-normal,normal,s0093,synthetic,train
+syn-53bebe07e0,aaj ka mausam bahot acha hai,hinglish-normal,normal,s0094,synthetic,train
+syn-3ba9255a2a,aaj ka mausam bahot acchha hai,hinglish-normal,normal,s0094,synthetic,train
+syn-c58431710f,aaj ka mausam bhot accha he,hinglish-normal,normal,s0094,synthetic,train
+syn-df23ad8e5e,aaj ka mausam bahot acha he,hinglish-normal,normal,s0094,synthetic,train
+syn-abb2aaf7c9,meri mummy ko ye gaana bahot pasand hai,hinglish-normal,normal,s0095,synthetic,train
+syn-d93697e0e3,meri mummy ko ye gaana bahut pasand hai,hinglish-normal,normal,s0095,synthetic,train
+syn-5b8005abd2,meri mummy ko ye gaana bhot pasand hai,hinglish-normal,normal,s0095,synthetic,train
+syn-d8f4ea5c6a,meri mummy ko ye gaana bhot pasand h,hinglish-normal,normal,s0095,synthetic,train
+syn-b4c4b37e69,kyaa koi bata sakta hai ye jacket kaha milega,hinglish-normal,normal,s0096,synthetic,train
+syn-6da8bf4b34,kia koi bata sakta hai ye jacket kaha milega,hinglish-normal,normal,s0096,synthetic,train
+syn-b832620716,kyaa koi bata sakta he ye jacket kaha milega,hinglish-normal,normal,s0096,synthetic,train
+syn-18d6dc5ac5,kya koi bata sakta he ye jacket kaha milega,hinglish-normal,normal,s0096,synthetic,train
+syn-b222ec0c63,"humare gaon me bahut saare kutte h, sab pyare",hinglish-normal,normal,s0097,synthetic,train
+syn-5a39d2eba2,"humare gaon me bhot saare kutte h, sab pyare",hinglish-normal,normal,s0097,synthetic,train
+syn-ae190bf219,"humare gaon me bohot saare kutte he, sab pyare",hinglish-normal,normal,s0097,synthetic,train
+syn-6b31fbebdf,"humare gaon me bohot saare kutte hai, sab pyare",hinglish-normal,normal,s0097,synthetic,train
+syn-eb0e155571,sadak ke kutton ko khana khilana accha lagta hai,hinglish-normal,normal,s0098,synthetic,train
+syn-a5f09e868a,sadak ke kutton ko khana khilana achha lagta h,hinglish-normal,normal,s0098,synthetic,train
+syn-9a1e947bf4,sadak ke kutton ko khana khilana acchha lagta h,hinglish-normal,normal,s0098,synthetic,train
+syn-68905af11e,sadak ke kutton ko khana khilana acha lagta he,hinglish-normal,normal,s0098,synthetic,train
+syn-020c79c963,"chal jhoothe, tu bhi na",hinglish-normal,normal,s0099,synthetic,train
+syn-269e828868,bas kar bhaai rula dega kia,hinglish-normal,normal,s0100,synthetic,train
+syn-b5b957a7a1,bas kar bro rula dega kia,hinglish-normal,normal,s0100,synthetic,train
+syn-279d289bd2,bas kar bro rula dega kya,hinglish-normal,normal,s0100,synthetic,train
+syn-2a4d095172,bas kar bhai rula dega kia,hinglish-normal,normal,s0100,synthetic,train
+syn-f45641f0d3,abe itna mat hasa yar,hinglish-normal,normal,s0101,synthetic,train
+syn-f926e49342,abe itna mat hasa yaar,hinglish-normal,normal,s0101,synthetic,train
+syn-fc25077fc9,abe itna mat hasa yaaar,hinglish-normal,normal,s0101,synthetic,train
+syn-6492b75960,kisi ko uske dharm ki wajah se gaali dena galat h,hinglish-normal,normal,s0102,synthetic,train
+syn-7fab111133,kisi ko uske dharm ki wajah se gaali dena galat he,hinglish-normal,normal,s0102,synthetic,train
+syn-f57cd6448e,kisi ko uske dharm ki wajah se gaali dena galat hai,hinglish-normal,normal,s0102,synthetic,train
+syn-8aca89bccf,aise comments karne walon ko report karo,hinglish-normal,normal,s0103,synthetic,train
+syn-934d3a6afd,nafrat failane walon se door raho bro,hinglish-normal,normal,s0104,synthetic,train
+syn-6915e10f1f,nafrat failane walon se door raho bhai,hinglish-normal,normal,s0104,synthetic,train
+syn-64436a0e24,nafrat failane walon se door raho bhaiya,hinglish-normal,normal,s0104,synthetic,train
+syn-0c1dc2ff4b,jo log gaali de rahe hai unhe sharam aani chahiye,hinglish-normal,normal,s0105,synthetic,train
+syn-6e7c002cd5,jo log gaali de rahe he unhe sharam aani chahiye,hinglish-normal,normal,s0105,synthetic,train
+syn-723f4b81db,jo log gaali de rahe h unhe sharam aani chahiye,hinglish-normal,normal,s0105,synthetic,train
+syn-8f07026c3c,mastt bhaiya,hinglish-short,normal,s0106,synthetic,train
+syn-bf5bf5fdce,mast bhaiya,hinglish-short,normal,s0106,synthetic,train
+syn-93ce0909b7,mst bhaiya,hinglish-short,normal,s0106,synthetic,train
+syn-8f7c44b245,mst bhai,hinglish-short,normal,s0106,synthetic,train
+syn-2b4d20cd55,bohot achha,hinglish-short,normal,s0107,synthetic,train
+syn-c757a5c749,bahot acchha,hinglish-short,normal,s0107,synthetic,train
+syn-ff0cde1463,bahut acha,hinglish-short,normal,s0107,synthetic,train
+syn-6df6e41599,bhot accha,hinglish-short,normal,s0107,synthetic,train
+syn-3e7d6195b8,kyaa baat,hinglish-short,normal,s0108,synthetic,train
+syn-8d4f341778,kia baat,hinglish-short,normal,s0108,synthetic,train
+syn-e87cb948f0,kya baat,hinglish-short,normal,s0108,synthetic,train
+syn-cd35bbb635,accha he,hinglish-short,normal,s0109,synthetic,train
+syn-e11ba5b11d,acha hai,hinglish-short,normal,s0109,synthetic,train
+syn-397d6010ab,accha hai,hinglish-short,normal,s0109,synthetic,train
+syn-f00adcc70e,accha h,hinglish-short,normal,s0109,synthetic,train
+syn-227a513bc9,mastt h,hinglish-short,normal,s0110,synthetic,train
+syn-a435e1d96b,mst h,hinglish-short,normal,s0110,synthetic,train
+syn-b0b6564742,mast hai,hinglish-short,normal,s0110,synthetic,train
+syn-30f2366b4e,mst hai,hinglish-short,normal,s0110,synthetic,train
+syn-2645029f0c,bahut sahi,hinglish-short,normal,s0111,synthetic,train
+syn-4c1fce74d5,bohot sahi,hinglish-short,normal,s0111,synthetic,train
+syn-00631e3be0,bahot sahi,hinglish-short,normal,s0111,synthetic,train
+syn-b498c74314,bhot sahi,hinglish-short,normal,s0111,synthetic,train
+syn-fb6d1c21b3,bro op,hinglish-short,normal,s0112,synthetic,train
+syn-ac1026581e,bhai op,hinglish-short,normal,s0112,synthetic,train
+syn-108b2ee377,bhaiya op,hinglish-short,normal,s0112,synthetic,train
+syn-d34d3a5be0,bhaai op,hinglish-short,normal,s0112,synthetic,train
+syn-f2908ca920,kia scene hai,hinglish-short,normal,s0113,synthetic,train
+syn-44b3719584,kya scene hai,hinglish-short,normal,s0113,synthetic,train
+syn-c9ab831887,kya scene h,hinglish-short,normal,s0113,synthetic,train
+syn-42f924bcf2,kyaa scene h,hinglish-short,normal,s0113,synthetic,train
+syn-ea6317a976,yaar mast,hinglish-short,normal,s0114,synthetic,train
+syn-f37ef67206,yar mast,hinglish-short,normal,s0114,synthetic,train
+syn-1dbebe2b5e,yar mst,hinglish-short,normal,s0114,synthetic,train
+syn-9a4e5228ad,yaar mst,hinglish-short,normal,s0114,synthetic,train
+syn-a818aadaea,nai yaar,hinglish-short,normal,s0115,synthetic,train
+syn-65700f28c3,nahin yaar,hinglish-short,normal,s0115,synthetic,train
+syn-638c94fba1,nahi yaar,hinglish-short,normal,s0115,synthetic,train
+syn-410c9ecdc7,nhi yar,hinglish-short,normal,s0115,synthetic,train
+syn-71defa3b8f,bhai wah,hinglish-short,normal,s0116,synthetic,train
+syn-c95f1c775d,bhaai wah,hinglish-short,normal,s0116,synthetic,train
+syn-ca6c3604c8,bro wah,hinglish-short,normal,s0116,synthetic,train
+syn-fb0d7c6c8e,bhaiya wah,hinglish-short,normal,s0116,synthetic,train
+syn-4f935f3112,dil khush ho gaya,hinglish-short,normal,s0117,synthetic,train
+syn-164a954d1c,ekdum sahi,hinglish-short,normal,s0118,synthetic,train
+syn-9befabd976,full support bro,hinglish-short,normal,s0119,synthetic,train
+syn-ae2dcf15a3,full support bhaai,hinglish-short,normal,s0119,synthetic,train
+syn-64aba163ee,full support bhai,hinglish-short,normal,s0119,synthetic,train
+syn-5af8da23f1,kamaal hai,hinglish-short,normal,s0120,synthetic,train
+syn-397cfc8360,kamaal he,hinglish-short,normal,s0120,synthetic,train
+syn-8637001894,kamaal h,hinglish-short,normal,s0120,synthetic,train
+syn-060a50b4d9,awesome yar,hinglish-short,normal,s0121,synthetic,train
+syn-8e28ab7bb1,awesome yaaar,hinglish-short,normal,s0121,synthetic,train
+syn-433738b7c3,awesome yaar,hinglish-short,normal,s0121,synthetic,train
+syn-e75ff223f0,super bro,hinglish-short,normal,s0122,synthetic,train
+syn-eba9bec32a,super bhaai,hinglish-short,normal,s0122,synthetic,train
+syn-e337119b1c,super bhaiya,hinglish-short,normal,s0122,synthetic,train
+syn-963000566d,super bhai,hinglish-short,normal,s0122,synthetic,train
+syn-02203349a9,bhaai love you,hinglish-short,normal,s0123,synthetic,train
+syn-57bdc3999d,bhaiya love you,hinglish-short,normal,s0123,synthetic,train
+syn-d98b15c845,bhai love you,hinglish-short,normal,s0123,synthetic,train
+syn-a394bb5747,bro love you,hinglish-short,normal,s0123,synthetic,train
+syn-1f6b445926,badhai ho,hinglish-short,normal,s0124,synthetic,train
+syn-d538fe61fb,jai hind,hinglish-short,normal,s0125,synthetic,train
+syn-32cfc6335b,bohot khoob,hinglish-short,normal,s0126,synthetic,train
+syn-427dd85d74,bhot khoob,hinglish-short,normal,s0126,synthetic,train
+syn-c39c35f4d6,bahot khoob,hinglish-short,normal,s0126,synthetic,train
+syn-3c13049c56,bahut khoob,hinglish-short,normal,s0126,synthetic,train
+syn-35e4284177,mastt video,hinglish-short,normal,s0127,synthetic,train
+syn-9d1f044a3f,mast video,hinglish-short,normal,s0127,synthetic,train
+syn-87af9970d3,mst video,hinglish-short,normal,s0127,synthetic,train
+syn-2d458b48a1,kyaa gaana,hinglish-short,normal,s0128,synthetic,train
+syn-0e28ab6d1b,kya gaana,hinglish-short,normal,s0128,synthetic,train
+syn-ed5488b462,kia gaana,hinglish-short,normal,s0128,synthetic,train
+syn-cb122addbb,bhai legend,hinglish-short,normal,s0129,synthetic,train
+syn-295aead0f7,bhaiya legend,hinglish-short,normal,s0129,synthetic,train
+syn-ca01482946,bro legend,hinglish-short,normal,s0129,synthetic,train
+syn-cb8380d12e,goosebumps aa gaye,hinglish-short,normal,s0130,synthetic,train
+syn-a22901eedb,maza aa gaya yar,hinglish-short,normal,s0131,synthetic,train
+syn-8943044235,maza aa gaya yaaar,hinglish-short,normal,s0131,synthetic,train
+syn-c19368bcd2,maza aa gaya yaar,hinglish-short,normal,s0131,synthetic,train
+syn-bff1a07173,kyaa baat he,hinglish-short,normal,s0132,synthetic,train
+syn-f35f9ab390,kyaa baat hai,hinglish-short,normal,s0132,synthetic,train
+syn-97bc392389,kyaa baat h,hinglish-short,normal,s0132,synthetic,train
+syn-7b84f4d821,kia baat hai,hinglish-short,normal,s0132,synthetic,train
+syn-ef9d30596d,bhai aag,hinglish-short,normal,s0133,synthetic,train
+syn-f212e1cf49,bhaai aag,hinglish-short,normal,s0133,synthetic,train
+syn-956fad07a2,bro aag,hinglish-short,normal,s0133,synthetic,train
+syn-b8afe6007e,bhaiya aag,hinglish-short,normal,s0133,synthetic,train
+syn-b49c032911,first bro,hinglish-short,normal,s0134,synthetic,train
+syn-50d6f85e89,first bhai,hinglish-short,normal,s0134,synthetic,train
+syn-0d9558abad,first bhaai,hinglish-short,normal,s0134,synthetic,train
+syn-3d2020d934,first bhaiya,hinglish-short,normal,s0134,synthetic,train
+syn-d2ee76e761,love from delhi,hinglish-short,normal,s0135,synthetic,train
+syn-e9772f5631,op bhaai,hinglish-short,normal,s0136,synthetic,train
+syn-8918224988,op bhaiya,hinglish-short,normal,s0136,synthetic,train
+syn-7ff87e0e42,op bro,hinglish-short,normal,s0136,synthetic,train
+syn-a8bc785bc7,op bhai,hinglish-short,normal,s0136,synthetic,train
+syn-9d2f44b08c,zabardast,hinglish-short,normal,s0137,synthetic,train
+syn-f4c6acf8b9,badhiya,hinglish-short,normal,s0138,synthetic,train
+syn-95c45de4d0,sahi hai,hinglish-short,normal,s0139,synthetic,train
+syn-85745eba2c,sahi h,hinglish-short,normal,s0139,synthetic,train
+syn-0ded1779c8,sahi he,hinglish-short,normal,s0139,synthetic,train
+syn-f57def5fde,wah wah,hinglish-short,normal,s0140,synthetic,train
+syn-123ed02d5e,you killed it man,english-normal,normal,s0141,synthetic,train
+syn-28c1edf32f,damn this beat is sick,english-normal,normal,s0142,synthetic,train
+syn-d683ac6130,that performance was insane,english-normal,normal,s0143,synthetic,train
+syn-cc7656aaf5,she absolutely slayed,english-normal,normal,s0144,synthetic,train
+syn-80978f5c5a,this track goes hard,english-normal,normal,s0145,synthetic,train
+syn-c3ff429bb7,bro is a beast,english-normal,normal,s0146,synthetic,train
+syn-4d8883e344,this is fire,english-normal,normal,s0147,synthetic,train
+syn-c3a438f369,you're crazy good at this,english-normal,normal,s0148,synthetic,train
+syn-c91326170a,this deserves way more views,english-normal,normal,s0149,synthetic,train
+syn-83b0fe6737,who else is watching this in 2026,english-normal,normal,s0150,synthetic,train
+syn-52c84857b9,the editing on this is unreal,english-normal,normal,s0151,synthetic,train
+syn-f7471e6afa,"came here after the trailer, not disappointed",english-normal,normal,s0152,synthetic,train
+syn-e57d016d16,my grandma loves this channel,english-normal,normal,s0153,synthetic,train
+syn-ed19f7a624,can you do a tutorial on this,english-normal,normal,s0154,synthetic,train
+syn-17d2859a53,"first time here, instant subscribe",english-normal,normal,s0155,synthetic,train
+syn-991477fa55,this song got me through exams,english-normal,normal,s0156,synthetic,train
+syn-57a9e1038f,lol the ending got me,english-normal,normal,s0157,synthetic,train
+syn-ab402eb9cf,that last shot was crazy,english-normal,normal,s0158,synthetic,train
+syn-7f96473700,"watching from Pune, much love",english-normal,normal,s0159,synthetic,train
+syn-0040663667,the camera work is stunning,english-normal,normal,s0160,synthetic,train
+syn-bbcc596660,you deserve so much more recognition,english-normal,normal,s0161,synthetic,train
+syn-9b2e1d8a32,absolutely wild how good this is,english-normal,normal,s0162,synthetic,train
+syn-ce42b0f12c,this aged like fine wine,english-normal,normal,s0163,synthetic,train
+syn-809da22898,best explanation on the internet,english-normal,normal,s0164,synthetic,train
+syn-18c9ad9343,"I'm dead, this is too funny",english-normal,normal,s0165,synthetic,train
+syn-5c3bf34f09,"this guy is a menace on the field, love it",english-normal,normal,s0166,synthetic,train
+syn-044293ef86,"the bassline is nasty, in a good way",english-normal,normal,s0167,synthetic,train
+syn-a2006ab0c9,he destroyed that beat,english-normal,normal,s0168,synthetic,train
+syn-33e844b658,she murdered that high note,english-normal,normal,s0169,synthetic,train
+syn-89b99ef9bb,my dog started howling at the chorus,english-normal,normal,s0170,synthetic,train
+syn-0e877d9a88,look at that cute puppy,english-normal,normal,s0171,synthetic,train
+syn-b8590f31aa,the cat stole the show,english-normal,normal,s0172,synthetic,train
+syn-4bce33f3e0,this monkey is so smart,english-normal,normal,s0173,synthetic,train
+syn-80c884c406,gay couple looks so happy together,english-normal,normal,s0174,synthetic,train
+syn-c675a31745,my muslim neighbour brought us sweets,english-normal,normal,s0175,synthetic,train
+syn-9e039aa717,eid mubarak to everyone,english-normal,normal,s0176,synthetic,train
+syn-45781da9ba,happy diwali from our family,english-normal,normal,s0177,synthetic,train
+syn-78276fc7c9,proud of our trans athletes,english-normal,normal,s0178,synthetic,train
+syn-d2538ca0e8,as a gay man this made me cry happy tears,english-normal,normal,s0179,synthetic,train
+syn-a22c32c279,my disabled brother loves this show,english-normal,normal,s0180,synthetic,train
+syn-bcdc57267e,"you clown, this is hilarious",english-normal,normal,s0181,synthetic,train
+syn-27f12bfe92,stop it you're killing me lol,english-normal,normal,s0182,synthetic,train
+syn-fa365725a7,calling people slurs is never okay,english-normal,normal,s0183,synthetic,train
+syn-7c72abdf05,the comments here attacking muslims are disgusting,english-normal,normal,s0184,synthetic,train
+syn-cdeceaaf26,racism has no place in cricket,english-normal,normal,s0185,synthetic,train
+syn-d91211d87c,reporting the guy who said women belong in the kitchen,english-normal,normal,s0186,synthetic,train
+syn-9f644fdfe7,tu pagal h,hinglish-offensive,hateful,s0187,synthetic,train
+syn-5a2f1651e9,tu pagal he,hinglish-offensive,hateful,s0187,synthetic,train
+syn-13d9f939d1,tu pagal hai,hinglish-offensive,hateful,s0187,synthetic,train
+syn-230165d4de,tu bewakoof he,hinglish-offensive,hateful,s0188,synthetic,train
+syn-e74415b53d,tu bewakoof h,hinglish-offensive,hateful,s0188,synthetic,train
+syn-615dc0b608,tu bewakoof hai,hinglish-offensive,hateful,s0188,synthetic,train
+syn-8c917dffea,tu gadha h,hinglish-offensive,hateful,s0189,synthetic,train
+syn-adb9b20d3f,tu gadha hai,hinglish-offensive,hateful,s0189,synthetic,train
+syn-b8a71ef059,tu gadha he,hinglish-offensive,hateful,s0189,synthetic,train
+syn-8f89be0109,tu nalayak h,hinglish-offensive,hateful,s0190,synthetic,train
+syn-33aa861abf,tu nalayak hai,hinglish-offensive,hateful,s0190,synthetic,train
+syn-8f0ce74997,tu nalayak he,hinglish-offensive,hateful,s0190,synthetic,train
+syn-d6b55f9a19,tu kamina hai,hinglish-offensive,hateful,s0191,synthetic,train
+syn-bd96cdba3b,tu kamina he,hinglish-offensive,hateful,s0191,synthetic,train
+syn-8e2937fee7,tu kamina h,hinglish-offensive,hateful,s0191,synthetic,train
+syn-a255fd6070,chup kar pagal,hinglish-offensive,hateful,s0192,synthetic,train
+syn-cf72ad7ebf,chup kar bewakoof,hinglish-offensive,hateful,s0193,synthetic,train
+syn-dd5491ee34,chup kar gadha,hinglish-offensive,hateful,s0194,synthetic,train
+syn-58f390dc22,chup kar nalayak,hinglish-offensive,hateful,s0195,synthetic,train
+syn-3221733abc,chup kar kamina,hinglish-offensive,hateful,s0196,synthetic,train
+syn-275a63295a,"pagal kahin ka, video band kar",hinglish-offensive,hateful,s0197,synthetic,train
+syn-ea2bcf81e7,"bewakoof kahin ka, video band kar",hinglish-offensive,hateful,s0198,synthetic,train
+syn-ad6b8a501c,"gadha kahin ka, video band kar",hinglish-offensive,hateful,s0199,synthetic,train
+syn-0a477195d9,"nalayak kahin ka, video band kar",hinglish-offensive,hateful,s0200,synthetic,train
+syn-25662fff7d,"bhaai tu pagal h kyaa, dimaag ghutne me he",hinglish-offensive,hateful,s0201,synthetic,train
+syn-77d867e343,"bro tu pagal he kyaa, dimaag ghutne me hai",hinglish-offensive,hateful,s0201,synthetic,train
+syn-b1343bdd49,"bhaai tu pgl he kya, dimaag ghutne me h",hinglish-offensive,hateful,s0201,synthetic,train
+syn-5b9c235d5e,"bhai tu paagal he kya, dimaag ghutne me he",hinglish-offensive,hateful,s0201,synthetic,train
+syn-6613b2d05e,teri shakal dekh ke ulti aati hai,hinglish-offensive,hateful,s0202,synthetic,train
+syn-b7ef8a3e86,teri shakal dekh ke ulti aati he,hinglish-offensive,hateful,s0202,synthetic,train
+syn-df452fd58b,teri shakal dekh ke ulti aati h,hinglish-offensive,hateful,s0202,synthetic,train
+syn-0258e8c3b2,chal nikal yaha se gadhe,hinglish-offensive,hateful,s0203,synthetic,train
+syn-47bb0dd322,tere jaise logon ki wajah se desh barbaad hai,hinglish-offensive,hateful,s0204,synthetic,train
+syn-379afea8e9,tere jaise logon ki wajah se desh barbaad he,hinglish-offensive,hateful,s0204,synthetic,train
+syn-5089428ff2,ye ladki bahut ghatiya hai,hinglish-offensive,hateful,s0205,synthetic,train
+syn-9ab28179ae,ye ladki bahot ghatiya he,hinglish-offensive,hateful,s0205,synthetic,train
+syn-46f6313a52,ye ladki bahot ghatiya hai,hinglish-offensive,hateful,s0205,synthetic,train
+syn-af15583567,ye ladki bahut ghatiya he,hinglish-offensive,hateful,s0205,synthetic,train
+syn-346a94f963,"band kar ye bakwaas, nalayak",hinglish-offensive,hateful,s0206,synthetic,train
+syn-8940b4ddea,tu insaan nahi kachra hai,hinglish-offensive,hateful,s0207,synthetic,train
+syn-a5c8fb70fb,tu insaan nahi kachra h,hinglish-offensive,hateful,s0207,synthetic,train
+syn-239861cddd,tu insaan nahin kachra hai,hinglish-offensive,hateful,s0207,synthetic,train
+syn-77ea620170,tu insaan nai kachra hai,hinglish-offensive,hateful,s0207,synthetic,train
+syn-f7566367a3,"itna bekaar video, jaa doob ke mar",hinglish-offensive,hateful,s0208,synthetic,train
+syn-7b67dfed5f,tum jaise log bojh ho samaj pe,hinglish-offensive,hateful,s0209,synthetic,train
+syn-06128d0dc6,abe chup be kamine,hinglish-offensive,hateful,s0210,synthetic,train
+syn-6a3ed4544f,teri aukaat kya he,hinglish-offensive,hateful,s0211,synthetic,train
+syn-6792a2772a,teri aukaat kyaa hai,hinglish-offensive,hateful,s0211,synthetic,train
+syn-6cd39b46d7,teri aukaat kyaa h,hinglish-offensive,hateful,s0211,synthetic,train
+syn-c760cc9390,teri aukaat kia hai,hinglish-offensive,hateful,s0211,synthetic,train
+syn-600780f314,sharam kar besharam aurat,hinglish-offensive,hateful,s0212,synthetic,train
+syn-9b082bfeb0,"inki soch hi gandi he, sab ke sab",hinglish-offensive,hateful,s0213,synthetic,train
+syn-ff7910184d,"inki soch hi gandi hai, sab ke sab",hinglish-offensive,hateful,s0213,synthetic,train
+syn-7863917d4c,jaa ke so ja ullu,hinglish-offensive,hateful,s0214,synthetic,train
+syn-351b65aa63,is gadhe ko kisne mic de diya,hinglish-offensive,hateful,s0215,synthetic,train
+syn-91f22bc3f5,tum log kabhi sudhar nahi sakte,hinglish-offensive,hateful,s0216,synthetic,train
+syn-cf1158ed5f,tum log kabhi sudhar nai sakte,hinglish-offensive,hateful,s0216,synthetic,train
+syn-620e9dca6c,tum log kabhi sudhar nhi sakte,hinglish-offensive,hateful,s0216,synthetic,train
+syn-3d9b0be8f8,tum log kabhi sudhar nahin sakte,hinglish-offensive,hateful,s0216,synthetic,train
+syn-810379088d,tum log desh ke gaddar ho,hinglish-offensive,hateful,s0217,synthetic,train
+syn-2717026224,inko desh se bahar nikalo,hinglish-offensive,hateful,s0218,synthetic,train
+syn-61f7c9d461,aise logon ko maar dena chahiye,hinglish-offensive,hateful,s0219,synthetic,train
+syn-22c2b31dae,ye log insaan nahin janwar hai,hinglish-offensive,hateful,s0220,synthetic,train
+syn-830c27c4c4,ye log insaan nahi janwar h,hinglish-offensive,hateful,s0220,synthetic,train
+syn-9513c87424,ye log insaan nai janwar he,hinglish-offensive,hateful,s0220,synthetic,train
+syn-6a19754df6,ye log insaan nahi janwar hai,hinglish-offensive,hateful,s0220,synthetic,train
+syn-439689780f,aurton ko ghar me band rakhna chahiye,hinglish-offensive,hateful,s0221,synthetic,train
+syn-7b91e9b54b,you're a worthless idiot,english-offensive,hateful,s0222,synthetic,train
+syn-a66fe25282,shut up you moron,english-offensive,hateful,s0223,synthetic,train
+syn-a120910455,nobody wants your kind here,english-offensive,hateful,s0224,synthetic,train
+syn-3038d232e4,people like you are trash,english-offensive,hateful,s0225,synthetic,train
+syn-e19e89d789,go back to where you came from,english-offensive,hateful,s0226,synthetic,train
+syn-ed83eb931f,you are a complete waste of space,english-offensive,hateful,s0227,synthetic,train
+syn-3a48cfa69e,this idiot should never talk again,english-offensive,hateful,s0228,synthetic,train
+syn-cb79bc4193,what a pathetic loser,english-offensive,hateful,s0229,synthetic,train
+syn-33dd4228e4,"shut your mouth, nobody asked",english-offensive,hateful,s0230,synthetic,train
+syn-8f1b0852e5,you're so dumb it hurts,english-offensive,hateful,s0231,synthetic,train
+syn-8914dba055,women like her should stay quiet,english-offensive,hateful,s0232,synthetic,train
+syn-77a14a0e18,these people are animals,english-offensive,hateful,s0233,synthetic,train
+syn-544aaf2eed,you disgust me,english-offensive,hateful,s0234,synthetic,train
+syn-73346649c9,your channel is garbage and so are you,english-offensive,hateful,s0235,synthetic,train
