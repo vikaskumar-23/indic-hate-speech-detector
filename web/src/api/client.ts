@@ -1,4 +1,4 @@
-import type { ExamplesResponse, ModelCard, PredictResponse } from './types'
+import type { ExamplesResponse, ModelCard, PredictResponse, YouTubeResponse } from './types'
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
@@ -40,6 +40,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   predict: (texts: string[]) =>
     request<PredictResponse>('/api/predict', { method: 'POST', body: JSON.stringify({ texts }) }),
+  scanYouTube: (url: string, maxComments: number) =>
+    request<YouTubeResponse>('/api/youtube', {
+      method: 'POST',
+      body: JSON.stringify({ url, max_comments: maxComments }),
+    }),
   modelCard: () => request<ModelCard>('/api/model-card'),
   examples: () => request<ExamplesResponse>('/api/examples'),
 }
