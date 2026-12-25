@@ -1,0 +1,81 @@
+{
+  "models": {
+    "muril": {
+      "arms": {
+        "v2": {
+          "english_original_rows": 0.8097,
+          "hi": 0.8699,
+          "mr": 0.9039,
+          "bn": 0.8957,
+          "rom": 0.7628,
+          "short_normal_flagged_pct": 10.42,
+          "seeds": 3
+        },
+        "v3-syn": {
+          "english_original_rows": 0.8011,
+          "hi": 0.8791,
+          "mr": 0.9112,
+          "bn": 0.8936,
+          "rom": 0.9106,
+          "short_normal_flagged_pct": 7.1,
+          "seeds": 3
+        },
+        "v3-syn-nohx": {
+          "english_original_rows": 0.8023,
+          "hi": 0.8784,
+          "mr": 0.9083,
+          "bn": 0.8952,
+          "rom": 0.9089,
+          "short_normal_flagged_pct": 6.55,
+          "seeds": 3
+        }
+      },
+      "checks": {
+        "english_original_not_below_v2": false,
+        "romanised_within_0.01_of_v3syn": true,
+        "hi_mr_bn_within_0.01_of_v2": true,
+        "short_flags_within_1_point_of_v3syn": true
+      },
+      "passes": false
+    },
+    "xlmr": {
+      "arms": {
+        "v2": {
+          "english_original_rows": 0.8025,
+          "hi": 0.8588,
+          "mr": 0.9084,
+          "bn": 0.8887,
+          "rom": 0.7065,
+          "short_normal_flagged_pct": 9.57,
+          "seeds": 3
+        },
+        "v3-syn": {
+          "english_original_rows": 0.8133,
+          "hi": 0.8693,
+          "mr": 0.909,
+          "bn": 0.894,
+          "rom": 0.902,
+          "short_normal_flagged_pct": 7.1,
+          "seeds": 3
+        },
+        "v3-syn-nohx": {
+          "english_original_rows": 0.8216,
+          "hi": 0.8671,
+          "mr": 0.9106,
+          "bn": 0.8962,
+          "rom": 0.9052,
+          "short_normal_flagged_pct": 7.16,
+          "seeds": 3
+        }
+      },
+      "checks": {
+        "english_original_not_below_v2": true,
+        "romanised_within_0.01_of_v3syn": true,
+        "hi_mr_bn_within_0.01_of_v2": true,
+        "short_flags_within_1_point_of_v3syn": true
+      },
+      "passes": true,
+      "finalist": "e-xlmr-v3synnohx-s2"
+    }
+  }
+}

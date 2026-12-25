@@ -1,0 +1,148 @@
+{
+  "rule": "A v3 model replaces the live one only if, compared with the live 8-bit model on the same held-out rows, (1) fewer normal comments in Hindi or Urdu typed in English letters are flagged, (2) fewer normal comments of 1 to 5 words are flagged, and (3) no original language (English, Hindi, Marathi, Bengali on the frozen v2 test) loses more than 0.01 macro-F1. Anything else is a trade-off for the author to decide.",
+  "live": {
+    "groups": {
+      "v2_test_en": {
+        "rows": 1514,
+        "macro_f1": 0.8169,
+        "hate_recall": 0.7804,
+        "normal_flagged_pct": 14.55
+      },
+      "v2_test_hi": {
+        "rows": 3851,
+        "macro_f1": 0.8805,
+        "hate_recall": 0.8715,
+        "normal_flagged_pct": 11.04
+      },
+      "v2_test_mr": {
+        "rows": 2960,
+        "macro_f1": 0.9087,
+        "hate_recall": 0.8968,
+        "normal_flagged_pct": 7.95
+      },
+      "v2_test_bn": {
+        "rows": 2956,
+        "macro_f1": 0.8986,
+        "hate_recall": 0.8761,
+        "normal_flagged_pct": 7.44
+      },
+      "romanised": {
+        "rows": 4697,
+        "macro_f1": 0.7326,
+        "hate_recall": 0.7879,
+        "normal_flagged_pct": 28.78
+      },
+      "short_1_to_5_words": {
+        "rows": 2745,
+        "macro_f1": 0.8497,
+        "hate_recall": 0.8418,
+        "normal_flagged_pct": 14.15
+      }
+    },
+    "version": "muril-v2-int8-38e951f0",
+    "threshold": 0.5751,
+    "normal_flagged_pct": {
+      "romanised": 28.78,
+      "short_1_to_5_words": 14.15
+    },
+    "rows": {
+      "romanised": 4697,
+      "short_1_to_5_words": 2745
+    },
+    "v2_test_macro_f1": {
+      "en": 0.8169,
+      "hi": 0.8805,
+      "mr": 0.9087,
+      "bn": 0.8986
+    }
+  },
+  "finalists": {
+    "xlmr": {
+      "groups": {
+        "v2_test_en": {
+          "rows": 1514,
+          "macro_f1": 0.8064,
+          "hate_recall": 0.715,
+          "normal_flagged_pct": 9.75
+        },
+        "v2_test_hi": {
+          "rows": 3851,
+          "macro_f1": 0.8758,
+          "hate_recall": 0.8522,
+          "normal_flagged_pct": 10.06
+        },
+        "v2_test_mr": {
+          "rows": 2960,
+          "macro_f1": 0.9044,
+          "hate_recall": 0.9009,
+          "normal_flagged_pct": 9.22
+        },
+        "v2_test_bn": {
+          "rows": 2956,
+          "macro_f1": 0.9085,
+          "hate_recall": 0.8832,
+          "normal_flagged_pct": 6.42
+        },
+        "romanised": {
+          "rows": 4697,
+          "macro_f1": 0.9039,
+          "hate_recall": 0.8444,
+          "normal_flagged_pct": 4.86
+        },
+        "short_1_to_5_words": {
+          "rows": 2745,
+          "macro_f1": 0.8991,
+          "hate_recall": 0.871,
+          "normal_flagged_pct": 7.54
+        }
+      },
+      "version": "e-xlmr-v3synnohx-s2-int8-d2d1ee87",
+      "threshold": 0.6038,
+      "normal_flagged_pct": {
+        "romanised": 4.86,
+        "short_1_to_5_words": 7.54
+      },
+      "rows": {
+        "romanised": 4697,
+        "short_1_to_5_words": 2745
+      },
+      "v2_test_macro_f1": {
+        "en": 0.8064,
+        "hi": 0.8758,
+        "mr": 0.9044,
+        "bn": 0.9085
+      },
+      "verdict": {
+        "fewer_normal_flagged": {
+          "romanised": true,
+          "short_1_to_5_words": true
+        },
+        "old_language_change": {
+          "en": -0.0105,
+          "hi": -0.0047,
+          "mr": -0.0043,
+          "bn": 0.0099
+        },
+        "passes": false
+      },
+      "macro_f1_change_95ci": {
+        "en": [
+          -0.0289,
+          0.0073
+        ],
+        "hi": [
+          -0.0142,
+          0.0047
+        ],
+        "mr": [
+          -0.0135,
+          0.0054
+        ],
+        "bn": [
+          0.0011,
+          0.0187
+        ]
+      }
+    }
+  }
+}

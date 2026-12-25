@@ -165,6 +165,46 @@ Mean of 3 seeds per model, each run at its own validation threshold, on v3 valid
 - On the frozen v2 test, against the live 8-bit model, MuRIL v3-syn lost on both sides (recall
   0.780 to 0.749, normal flagged 14.6% to 16.3%) and XLM-R mostly on recall (0.780 to 0.707).
 
+## v3-syn-nohx: v3-syn without HateXplain (validation only)
+
+Rule written before its runs (`nohx_arm.py`). Means of 3 seeds, every run at a threshold tuned on
+v3 validation without the HateXplain rows (`ml/reports/v3/nohx_decision.json`):
+
+| Model | English original: v2, v3-syn, nohx | Romanised: v3-syn, nohx | Short normal flagged: v3-syn, nohx | Verdict |
+|---|---|---|---|---|
+| MuRIL | 0.810, 0.801, 0.802 | 0.911, 0.909 | 7.1%, 6.6% | fails: English still below v2 |
+| XLM-R | 0.803, 0.813, 0.822 | 0.902, 0.905 | 7.1%, 7.2% | passes; finalist e-xlmr-v3synnohx-s2 |
+
+Hindi, Marathi and Bengali stayed within 0.01 of v2 for both models. Leaving HateXplain out did not
+bring MuRIL's English back, so the threshold shift is not the whole cause for MuRIL.
+
+**Go-live check of the XLM-R finalist** (8-bit, threshold 0.6038, `ml/reports/v3/golive_nohx.json`).
+This was the second and last read of the frozen v2 test (the first was for the v3-syn finalists).
+It **fails** the written rule on English by 0.0005: English macro-F1 0.8169 to 0.8064 (change
+-0.0105, limit -0.01, 95% interval -0.029 to +0.007). Everything else in the rule holds:
+
+| Live MuRIL v2 to XLM-R v3-syn-nohx, same rows | Live | XLM-R |
+|---|---|---|
+| Romanised normal comments flagged | 28.8% | 4.9% |
+| Normal comments of 1 to 5 words flagged | 14.2% | 7.5% |
+| English normal comments flagged | 14.6% | 9.8% |
+| English hate recall | 78.0% | 71.5% |
+| Hindi, Marathi, Bengali macro-F1 change | | -0.0047, -0.0043, +0.0099 |
+
+The rule is not bent: this is a trade-off (fewer false flags everywhere, lower English recall), and
+the author decides the default. Until then the live model stays.
+
+All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",
+0.114); none of them was ever trained on. The hard probe sets stay weak for every model. Each
+model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`):
+
+| Normal probe rows flagged | Live MuRIL v2 | MuRIL v3-syn | XLM-R v3-syn | XLM-R v3-syn-nohx |
+|---|---|---|---|---|
+| English (168 rows) | 79.8% | 67.9% | 27.4% | 21.4% |
+| Hindi (168 rows) | 54.8% | 53.6% | 45.2% | 42.9% |
+| Hindi/Urdu in English letters (168 rows) | 45.2% | 13.1% | 15.5% | 15.5% |
+| Hate recall, all 504 rows | 87.3% | 87.7% | 75.4% | 72.6% |
+
 ## Reported mistakes
 
 Sentences people typed on the demo and reported as wrong. They are never added to training,
@@ -177,5 +217,5 @@ after each model change, as a named list:
 | Sentence | Reported | v2 served model, threshold 0.375 | v2 served model, threshold 0.575 |
 |---|---|---|---|
 | tumhari kahani to mast hai re | flagged | 0.385, flagged | 0.385, not flagged |
-| teri kahani to mast hai re | flagged | to measure | to measure |
+| teri kahani to mast hai re | flagged | 0.804, flagged | 0.804, flagged |
 | mast hai re | flagged | 0.99 | 0.99 |
