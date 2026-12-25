@@ -8,6 +8,7 @@ probabilities for ``evaluate.py``.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import shutil
@@ -66,6 +67,14 @@ class EncodedDataset(Dataset):
 def hate_probability(logits: np.ndarray) -> np.ndarray:
     shifted = np.exp(logits - logits.max(axis=1, keepdims=True))
     return shifted[:, 1] / shifted.sum(axis=1)
+
+
+FOLDS = 5
+
+
+def fold_of(row_id: str) -> int:
+    """Stable fold of a training row, from its id."""
+    return int(hashlib.sha1(f"fold:{row_id}".encode()).hexdigest()[:8], 16) % FOLDS
 
 
 def make_compute_metrics(val_groups: np.ndarray):
@@ -150,6 +159,13 @@ def train(args: argparse.Namespace) -> None:
     model_name = MODELS[args.model]
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     frames = {"train": load_split(args.data, "train"), **eval_splits(args.data)}
+    if args.fold is not None:
+        # Out-of-fold run for the doubtful-label search: train without one fifth of the training
+        # split and score that fifth (English, Hindi and romanised rows only).
+        train = frames["train"]
+        in_fold = train["id"].map(fold_of) == args.fold
+        held = train[in_fold & train["language"].isin(["en", "hi", "rom"])]
+        frames = {"train": train[~in_fold], "val": frames["val"], "oof": held}
     if args.limit:  # smoke tests only: a small random sample of every split
         frames = {k: v.sample(min(args.limit, len(v)), random_state=0) for k, v in frames.items()}
     datasets = {
@@ -272,6 +288,7 @@ def main() -> None:
     parser.add_argument("--run-name", help="default: <model>-<data>")
     parser.add_argument("--train-embeddings", action="store_true", help="unfreeze word embeddings")
     parser.add_argument("--limit", type=int, help="rows per split, for smoke tests only")
+    parser.add_argument("--fold", type=int, choices=range(FOLDS), help="out-of-fold run")
     train(parser.parse_args())
 
 

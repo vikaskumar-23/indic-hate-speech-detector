@@ -1,0 +1,7 @@
+# Arm v3-nohx: v3 without HateXplain, to explain the old-English drop.
+b-muril-v3nohx-s1 --model muril --data v3-nohx --seed 1
+b-xlmr-v3nohx-s1 --model xlmr --data v3-nohx --seed 1
+b-muril-v3nohx-s2 --model muril --data v3-nohx --seed 2
+b-xlmr-v3nohx-s2 --model xlmr --data v3-nohx --seed 2
+b-muril-v3nohx-s3 --model muril --data v3-nohx --seed 3
+b-xlmr-v3nohx-s3 --model xlmr --data v3-nohx --seed 3

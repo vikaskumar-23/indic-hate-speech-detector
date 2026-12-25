@@ -1,0 +1,7 @@
+# Arm v3-syn: v3 plus the synthetic rows (author's label where checked, proposed label otherwise).
+b-muril-v3syn-s1 --model muril --data v3-syn --seed 1
+b-xlmr-v3syn-s1 --model xlmr --data v3-syn --seed 1
+b-muril-v3syn-s2 --model muril --data v3-syn --seed 2
+b-xlmr-v3syn-s2 --model xlmr --data v3-syn --seed 2
+b-muril-v3syn-s3 --model muril --data v3-syn --seed 3
+b-xlmr-v3syn-s3 --model xlmr --data v3-syn --seed 3

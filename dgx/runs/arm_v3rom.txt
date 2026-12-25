@@ -1,0 +1,7 @@
+# Arm v3-rom: every Hindi train row romanised in 2 or 3 spellings, the copies of one comment sharing a weight of one.
+b-muril-v3rom-s1 --model muril --data v3-rom --seed 1
+b-xlmr-v3rom-s1 --model xlmr --data v3-rom --seed 1
+b-muril-v3rom-s2 --model muril --data v3-rom --seed 2
+b-xlmr-v3rom-s2 --model xlmr --data v3-rom --seed 2
+b-muril-v3rom-s3 --model muril --data v3-rom --seed 3
+b-xlmr-v3rom-s3 --model xlmr --data v3-rom --seed 3

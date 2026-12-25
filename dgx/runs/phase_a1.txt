@@ -1,0 +1,9 @@
+# Phase A (data version), MuRIL: same seeds and budget as XLM-R. Selection number: metrics.SELECTION_RULE.
+a-muril-v2-s1 --model muril --data v2 --seed 1
+a-muril-v3-s1 --model muril --data v3 --seed 1
+a-muril-v2-s2 --model muril --data v2 --seed 2
+a-muril-v3-s2 --model muril --data v3 --seed 2
+a-muril-v2-s3 --model muril --data v2 --seed 3
+a-muril-v3-s3 --model muril --data v3 --seed 3
+a-xlmr-v2-s3 --model xlmr --data v2 --seed 3
+a-xlmr-v3-s3 --model xlmr --data v3 --seed 3
