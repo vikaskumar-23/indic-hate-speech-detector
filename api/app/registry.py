@@ -52,7 +52,12 @@ class ModelRegistry:
             raise ApiError("MODEL_UNAVAILABLE")
         target = self._cache / entry.id
         if not target.exists():
-            self._fetch(entry.repo, entry.revision, target)
+            try:
+                self._fetch(entry.repo, entry.revision, target)
+            except BaseException:
+                # fetch creates the folder first: a half download must not look like a finished one
+                shutil.rmtree(target, ignore_errors=True)
+                raise
         return target
 
     def get(self, model_id: str | None) -> Classifier:
@@ -68,7 +73,13 @@ class ModelRegistry:
                 old, _ = self._loaded.popitem(last=False)
                 if self._cache is not None and self.entries[old].dir is None:
                     shutil.rmtree(self._cache / old, ignore_errors=True)
-            classifier = self._load(self._folder(entry))
+            folder = self._folder(entry)
+            try:
+                classifier = self._load(folder)
+            except BaseException:
+                if entry.dir is None:  # a broken download is fetched again next time
+                    shutil.rmtree(folder, ignore_errors=True)
+                raise
             self._loaded[model_id] = classifier
             return classifier
 

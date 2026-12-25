@@ -402,8 +402,9 @@ const GROUP_NAMES: [string, string][] = [
 
 function versionName(version: string, choices: ModelChoice[]): string {
   const listed = choices.find((m) => m.version === version)
-  if (listed) return listed.label
-  if (version.startsWith('muril-v2')) return 'MuRIL v2 (served now)'
+  // a single bundle without MODELS is labelled with its version string, which says little
+  if (listed && listed.label !== listed.version) return listed.label
+  if (version.startsWith('muril-v2')) return 'MuRIL v2 (live now)'
   if (version.includes('xlmr') && version.includes('v3')) return 'XLM-R v3'
   if (version.includes('muril') && version.includes('v3')) return 'MuRIL v3'
   return version

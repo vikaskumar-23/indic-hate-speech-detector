@@ -89,3 +89,22 @@ def test_predict_uses_the_chosen_model_and_lists_the_choices(
         )
         listed = client.get("/api/models").json()["models"]
     assert [(m["id"], m["default"]) for m in listed] == [("live", True), ("v3", False)]
+
+
+def test_an_interrupted_download_is_retried_next_time(tmp_path: Path) -> None:
+    calls = []
+
+    def fetch(repo: str, revision: str, target: Path) -> None:
+        target.mkdir(parents=True, exist_ok=True)  # the real fetch creates the folder first
+        (target / "model.onnx.partial").write_text("half")
+        calls.append(target)
+        if len(calls) == 1:
+            raise TimeoutError("connection dropped")
+
+    hub = ModelEntry(id="h", label="Hub model", version="h1", repo="me/model", revision="abc")
+    registry = ModelRegistry([hub], load=Fake, fetch=fetch, cache_dir=tmp_path / "cache")
+    with pytest.raises(TimeoutError):
+        registry.get("h")
+    assert not (tmp_path / "cache" / "h").exists()  # nothing half-downloaded is left behind
+    assert registry.get("h").version == "h"
+    assert len(calls) == 2

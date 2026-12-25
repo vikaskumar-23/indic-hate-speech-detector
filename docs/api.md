@@ -96,7 +96,7 @@ Each key is `null` if its report is missing. The files are `ml/reports/metrics.j
 ## `GET /api/models` and choosing a model
 
 Lists the models this server offers, the default first, and their scores on the same held-out
-comments when `ml/reports/v3/golive_check_full.json` is bundled (each 8-bit model at its own
+comments when `ml/reports/v3/golive_check.json` is bundled (each 8-bit model at its own
 validation threshold):
 
 ```json

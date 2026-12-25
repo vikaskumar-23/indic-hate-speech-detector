@@ -78,7 +78,7 @@ macro-F1 0.804. The site serves the 8-bit ONNX version of that model, whose thre
 again on validation by the same rule (0.575): on the same 1,514 English test comments it scores
 0.817 (`ml/reports/parity.json`). Both are correct; they are two models with two cut-offs. The
 8-bit model's lower cut-off flags a little more, which happens to suit English (recall 0.780).
-Comparisons with the live site, such as the go-live check in `ml/reports/v3/golive_check_full.json`,
+Comparisons with the live site, such as the go-live check in `ml/reports/v3/golive_check.json`,
 always use the 8-bit numbers.
 
 ### Hindi before and after the data fix

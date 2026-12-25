@@ -207,7 +207,7 @@ from the committed reports in `ml/reports/`.
   v3 model replaces the live 8-bit MuRIL v2 only if fewer normal romanised comments and fewer normal
   1-5 word comments are flagged, and no original language loses more than 0.01 macro-F1 on the
   frozen v2 test. Everything else is a trade-off for the author.
-- **Result** (`ml/reports/v3/golive_check_full.json`, 8-bit against 8-bit, each at its own
+- **Result** (`ml/reports/v3/golive_check.json`, 8-bit against 8-bit, each at its own
   validation threshold). Both finalists pass on romanised text (normal flagged 28.8% to 6.7% for
   MuRIL, 4.9% for XLM-R; 4,697 rows) and on short comments (14.2% to 9.3% and 7.7%; 2,745 rows),
   and Hindi, Marathi and Bengali stay within 0.01. English fails: MuRIL 0.8169 to 0.7923 (-0.0246,
