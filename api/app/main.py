@@ -1,15 +1,17 @@
-"""FastAPI app: the prediction API, plus the built React app.
+"""FastAPI app: the prediction and YouTube scan API, plus the built React app.
 
 uv run uvicorn app.main:create_app --factory --port 8102
 """
 
 import json
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,12 +23,16 @@ from app.errors import ApiError
 from app.examples import EXAMPLE_COMMENTS
 from app.examples import NOTE as EXAMPLES_NOTE
 from app.model import Classifier, OnnxClassifier
+from app.scan_limits import ScanBudget, ScanCache
 from app.schemas import (
     HealthResponse,
     PredictRequest,
     PredictResponse,
+    YouTubeRequest,
+    YouTubeResponse,
 )
-from app.service import classify
+from app.service import classify, scan_response
+from app.youtube import YouTubeClient, extract_video_id
 
 logger = logging.getLogger("indic_hate_api")
 
@@ -49,7 +55,12 @@ def get_classifier(request: Request) -> Classifier:
     return classifier
 
 
+def get_youtube(request: Request) -> YouTubeClient:
+    return YouTubeClient(request.app.state.settings.youtube_api_key, request.app.state.http)
+
+
 ClassifierDep = Annotated[Classifier, Depends(get_classifier)]
+YouTubeDep = Annotated[YouTubeClient, Depends(get_youtube)]
 
 
 class _HashedAssets(StaticFiles):
@@ -83,6 +94,13 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
         return FileResponse(index, headers=_PAGE_HEADERS)
 
 
+def _client_id(request: Request) -> str:
+    # shortcut: trusts the first X-Forwarded-For hop (set by the Hugging Face proxy) and
+    # can be spoofed; the daily cap in ScanBudget is the hard limit on quota use.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "unknown")
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -91,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
+        app.state.http.close()
 
     app = FastAPI(
         title="Indic Hate Speech Detector API",
@@ -100,7 +119,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.classifier = _load_classifier(settings)
+    app.state.http = httpx.Client()
+    app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
     app.state.examples = None  # scored on first request, then reused
+    app.state.scan_budget = ScanBudget(
+        settings.scans_per_client, settings.scan_window_seconds, settings.comments_per_day
+    )
     reports = settings.reports_dir
     app.state.model_card = {
         "metrics": _read_json(reports / "metrics.json"),
@@ -142,6 +166,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             model_version=classifier.version,
             threshold=classifier.threshold,
         )
+
+    @app.post("/api/youtube")
+    def youtube(
+        body: YouTubeRequest, request: Request, classifier: ClassifierDep, client: YouTubeDep
+    ) -> YouTubeResponse:
+        video_id = extract_video_id(body.url)
+        cache: ScanCache = request.app.state.scan_cache
+        key = (video_id, body.max_comments, classifier.version)
+        if cached := cache.get(key):
+            return cached.model_copy(update={"cached": True})
+        request.app.state.scan_budget.spend(_client_id(request), body.max_comments)
+        started = time.perf_counter()
+        video = client.fetch(video_id, body.max_comments)
+        fetch_ms = round((time.perf_counter() - started) * 1000)
+        settings: Settings = request.app.state.settings
+        budget = settings.scan_time_budget_seconds - fetch_ms / 1000
+        response = scan_response(video, classifier, fetch_ms, budget, settings.scan_chunk_size)
+        if not response.stopped_early:  # a partial scan is not worth keeping
+            cache.put(key, response)
+        logger.info(
+            "scanned %s: %d comments, %d flagged, fetch %d ms, inference %d ms",
+            video_id,
+            response.summary.total,
+            response.summary.hate_count,
+            response.summary.fetch_ms,
+            response.summary.inference_ms,
+        )
+        return response
 
     @app.get("/api/examples")
     def examples(request: Request, classifier: ClassifierDep) -> dict:
