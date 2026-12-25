@@ -8,9 +8,11 @@ import { ErrorNotice, Loading } from './StatusMessages'
 export function VideoScanner({
   onResult,
   onBusy,
+  model,
 }: {
   onResult: (scan: YouTubeResponse) => void
   onBusy: (busy: boolean) => void
+  model?: string
 }) {
   const [url, setUrl] = useState('')
   // A 500-comment scan took 66 s on the live server (24 s for 100), so start smaller.
@@ -24,7 +26,7 @@ export function VideoScanner({
     setState('loading')
     onBusy(true)
     try {
-      onResult(await api.scanYouTube(url.trim(), maxComments))
+      onResult(await api.scanYouTube(url.trim(), maxComments, model))
       setState('idle')
     } catch (error) {
       setState({ error })

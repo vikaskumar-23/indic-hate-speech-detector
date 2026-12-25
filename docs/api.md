@@ -92,3 +92,24 @@ Returns the committed reports the Model card page renders:
 Each key is `null` if its report is missing. The files are `ml/reports/metrics.json`,
 `ml/reports/parity.json`, `ml/reports/data/split_report_v2.json` and
 `ml/reports/data/hindi_audit.json`.
+
+## `GET /api/models` and choosing a model
+
+Lists the models this server offers, the default first, and their scores on the same held-out
+comments when `ml/reports/v3/golive_check_full.json` is bundled (each 8-bit model at its own
+validation threshold):
+
+```json
+{"models": [{"id": "live", "label": "MuRIL v2", "version": "muril-v2-int8-38e951f0",
+             "default": true, "loaded": true}],
+ "scores": {"muril-v2-int8-38e951f0": {"threshold": 0.5751,
+            "v2_test_en": {"rows": 1514, "macro_f1": 0.8169, "hate_recall": 0.7804,
+                           "normal_flagged_pct": 14.55}}}}
+```
+
+`POST /api/predict`, `POST /api/youtube` and `GET /api/examples` take an optional `?model=<id>`;
+without it the default model answers, and an unknown id gives `UNKNOWN_MODEL` (400). The models come
+from the `MODELS` setting (a JSON list of `{id, label, version}` plus either `dir`, a local bundle,
+or `repo` and `revision` on the Hub). At most `MAX_LOADED_MODELS` (default 1) stay loaded: on Vercel
+choosing another model replaces the loaded one, because `/tmp` holds about two bundles at most.
+Without `MODELS` the server serves the single bundle in `MODEL_DIR`, as before.

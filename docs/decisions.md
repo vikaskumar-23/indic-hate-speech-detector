@@ -229,3 +229,14 @@ from the committed reports in `ml/reports/`.
 - **A wording slip, recorded.** The rule text speaks of "the 88 validation rows" (rows with
   teri/tera/tere); the code counted all five words (161 normal rows). On the teri/tera/tere rows
   alone (75 normal) XLM-R also rises (11.1% to 13.3%), so the result is the same either way.
+
+## 17. A model chooser that needs only repo ids and revisions
+
+- **Choice.** The API keeps a registry of models (`api/app/registry.py`); visitors pick one with
+  `?model=`, the site shows a picker only when more than one is offered, and the "How good is it?"
+  page compares the served model with the newer ones on the same held-out comments.
+- **Why one at a time.** Vercel's `/tmp` holds 512 MB and an 8-bit model is 250-290 MB, so the
+  registry keeps one model loaded and deletes the previous download when someone switches.
+- **Status.** Built and tested with local bundles. Serving the v3 models needs their bundles on the
+  Hub (uploading needs the author's token) and then only a `MODELS` value with repo ids and
+  revisions in Vercel. Until then the site serves the single live model and shows the comparison.

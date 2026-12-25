@@ -21,6 +21,7 @@ REPORTS = (
     "threshold_sensitivity.json",
     "data/split_report_v2.json",
     "data/hindi_audit.json",
+    "v3/golive_check_full.json",
 )
 MODEL_FILES = ("model.onnx", "tokenizer.json", "model_meta.json")
 

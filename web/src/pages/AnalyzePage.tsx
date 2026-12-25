@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { LanguageCode, Prediction, YouTubeResponse } from '../api/types'
+import type { LanguageCode, ModelChoice, Prediction, YouTubeResponse } from '../api/types'
 import { useModelCard } from '../api/useModelCard'
 import { ReviewQueue } from '../components/ReviewQueue'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
@@ -95,7 +95,48 @@ function Explain({ threshold }: { threshold: number | null }) {
   )
 }
 
+/** Shown only when the server offers more than one model. */
+function ModelPicker({
+  models,
+  value,
+  onChange,
+}: {
+  models: ModelChoice[]
+  value: string
+  onChange: (id: string) => void
+}) {
+  if (models.length < 2) return null
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <label htmlFor="model-choice" className="font-medium">
+        Model
+      </label>
+      <select
+        id="model-choice"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="rounded-lg border border-rule bg-surface px-3 py-2 focus:border-accent"
+      >
+        {models.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.label}
+            {m.default ? ' (default)' : ''}
+          </option>
+        ))}
+      </select>
+      <span className="text-muted">
+        Choosing another model loads it first, which can take a minute.{' '}
+        <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
+          Compare them
+        </Link>
+      </span>
+    </div>
+  )
+}
+
 export function AnalyzePage() {
+  const [models, setModels] = useState<ModelChoice[]>([])
+  const [model, setModel] = useState<string | undefined>(undefined)
   const [examples, setExamples] = useState<Shown | 'loading' | { error: unknown }>('loading')
   const [result, setResult] = useState<Shown | null>(null)
   const [busy, setBusy] = useState(false)
@@ -107,7 +148,14 @@ export function AnalyzePage() {
   }
 
   useEffect(() => {
-    api.examples().then(
+    api.models().then(
+      (data) => setModels(data.models),
+      () => setModels([]),
+    )
+  }, [])
+
+  useEffect(() => {
+    api.examples(model).then(
       (data) =>
         setExamples({
           items: data.results,
@@ -116,7 +164,7 @@ export function AnalyzePage() {
         }),
       (error: unknown) => setExamples({ error }),
     )
-  }, [])
+  }, [model])
 
   const exampleShown = typeof examples === 'object' && 'items' in examples ? examples : null
   const shown = result ?? exampleShown
@@ -136,6 +184,16 @@ export function AnalyzePage() {
         </p>
       </header>
 
+      <ModelPicker
+        models={models}
+        value={model ?? models.find((m) => m.default)?.id ?? ''}
+        onChange={(id) => {
+          setModel(id)
+          setResult(null)
+          setExamples('loading')
+        }}
+      />
+
       <div className="rounded-xl border border-rule bg-surface p-5 sm:p-6">
         <Tabs
           label="What to check"
@@ -145,6 +203,7 @@ export function AnalyzePage() {
               label: 'Scan a video',
               panel: (
                 <VideoScanner
+                  model={model}
                   onBusy={setBusy}
                   onResult={(scan) =>
                     show({
@@ -164,6 +223,7 @@ export function AnalyzePage() {
               label: 'Check your own text',
               panel: (
                 <TextChecker
+                  model={model}
                   onBusy={setBusy}
                   onTextChange={setBoxText}
                   onResult={(response, checked) =>

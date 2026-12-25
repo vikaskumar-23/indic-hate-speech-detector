@@ -23,6 +23,7 @@ from app.errors import ApiError
 from app.examples import EXAMPLE_COMMENTS
 from app.examples import NOTE as EXAMPLES_NOTE
 from app.model import Classifier, OnnxClassifier
+from app.registry import ModelEntry, ModelRegistry
 from app.scan_limits import ScanBudget, ScanCache
 from app.schemas import (
     HealthResponse,
@@ -44,15 +45,43 @@ def _load_classifier(settings: Settings) -> Classifier | None:
     return OnnxClassifier(settings.model_dir, settings.onnx_threads)
 
 
+def _build_registry(settings: Settings, fetch=None) -> ModelRegistry | None:
+    def load(folder: Path) -> Classifier:
+        return OnnxClassifier(folder, settings.onnx_threads)
+
+    if settings.models:
+        entries = [
+            ModelEntry(
+                id=m["id"],
+                label=m["label"],
+                version=m["version"],
+                dir=Path(m["dir"]) if m.get("dir") else None,
+                repo=m.get("repo", ""),
+                revision=m.get("revision", ""),
+            )
+            for m in settings.models
+        ]
+        return ModelRegistry(
+            entries, load, fetch, settings.model_cache_dir, settings.max_loaded_models
+        )
+    classifier = _load_classifier(settings)
+    if classifier is None:
+        return None
+    entry = ModelEntry("default", classifier.version, classifier.version, settings.model_dir)
+    registry = ModelRegistry([entry], lambda _folder: classifier)
+    return registry
+
+
 def _read_json(path: Path) -> dict | None:
     return json.loads(path.read_text("utf-8")) if path.exists() else None
 
 
-def get_classifier(request: Request) -> Classifier:
-    classifier = request.app.state.classifier
-    if classifier is None:
+def get_classifier(request: Request, model: str | None = None) -> Classifier:
+    """The model named by the `model` query parameter, or the default one."""
+    registry = request.app.state.registry
+    if registry is None:
         raise ApiError("MODEL_UNAVAILABLE")
-    return classifier
+    return registry.get(model)
 
 
 def get_youtube(request: Request) -> YouTubeClient:
@@ -101,7 +130,8 @@ def _client_id(request: Request) -> str:
     return forwarded or (request.client.host if request.client else "unknown")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
+    """`fetch(repo, revision, folder)` downloads a Hub model the first time it is chosen."""
     settings = settings or Settings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -118,7 +148,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Hate/offensive speech scores for English, Hindi, Marathi and Bengali.",
     )
     app.state.settings = settings
-    app.state.classifier = _load_classifier(settings)
+    app.state.registry = _build_registry(settings, fetch)
+    # the default model is loaded at start-up, so /health reports it and the first request is fast
+    app.state.classifier = app.state.registry.get(None) if app.state.registry else None
     app.state.http = httpx.Client()
     app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
     app.state.examples = None  # scored on first request, then reused
@@ -211,6 +243,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/model-card")
     def model_card(request: Request) -> dict:
         return request.app.state.model_card
+
+    @app.get("/api/models")
+    def models(request: Request) -> dict:
+        """The models to choose from, and their scores on the same held-out rows when the
+        comparison report exists (each 8-bit model at its own validation threshold)."""
+        registry = request.app.state.registry
+        comparison = _read_json(settings.reports_dir / "v3" / "golive_check_full.json")
+        scores = {}
+        if comparison:
+            for side in [comparison["live"], *comparison["finalists"].values()]:
+                if "groups" in side:
+                    scores[side["version"]] = {"threshold": side["threshold"], **side["groups"]}
+        return {"models": registry.describe() if registry else [], "scores": scores}
 
     dist = settings.web_dist_dir
     if dist and (dist / "index.html").exists():

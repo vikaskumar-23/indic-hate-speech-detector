@@ -179,3 +179,24 @@ export interface ModelCard {
   hindi_audit: HindiAudit | null
   threshold_sensitivity: ThresholdSensitivity | null
 }
+
+export interface ModelChoice {
+  id: string
+  label: string
+  version: string
+  default: boolean
+  loaded: boolean
+}
+
+export interface GroupScore {
+  rows: number
+  macro_f1: number
+  hate_recall: number
+  normal_flagged_pct: number
+}
+
+export interface ModelsResponse {
+  models: ModelChoice[]
+  /** By model version: each 8-bit model at its own threshold, on the same held-out rows. */
+  scores: Record<string, { threshold: number } & Record<string, GroupScore | number>>
+}

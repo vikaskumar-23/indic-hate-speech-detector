@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { api } from '../api/client'
 import { useModelCard } from '../api/useModelCard'
 import type {
   BinaryReport,
+  GroupScore,
   HindiAudit,
   Metrics,
   ModelCard,
+  ModelChoice,
+  ModelsResponse,
   Parity,
   SplitReport,
 } from '../api/types'
@@ -382,10 +386,91 @@ const LIMITATIONS = [
   'Built to help human moderators decide what to review first, not to ban or hide content automatically.',
   'The label merges what different datasets call hate, offensive, abusive and profane, so it flags insults and swearing as well as attacks on groups.',
   'Accuracy differs by language, as the table above shows. Hindi and Marathi share a script, so the app reports the script it sees, not the language.',
-  'Hindi and Marathi typed in English letters are not learned yet: the training data has almost none, so ignore those scores. Sarcasm, reclaimed slurs and dialects are weak spots too.',
+  'Hindi and Marathi typed in English letters are not learned by the served model: its training data has almost none, so ignore those scores. A newer model that learns them is compared under “Newer models”; it is not served yet because it loses some English accuracy. Sarcasm, reclaimed slurs and dialects are weak spots too.',
   'Labels come from public datasets with their own annotators and biases. Several are licensed for non-commercial use only.',
   'The published CNERG model predicts “abusive”, a different label, and may have seen some of the same public data in training, so its row is a reference point, not a fair contest.',
 ]
+
+const GROUP_NAMES: [string, string][] = [
+  ['v2_test_en', 'English'],
+  ['v2_test_hi', 'Hindi'],
+  ['v2_test_mr', 'Marathi'],
+  ['v2_test_bn', 'Bengali'],
+  ['romanised', 'Hindi or Urdu in English letters'],
+  ['short_1_to_5_words', 'Comments of 1 to 5 words'],
+]
+
+function versionName(version: string, choices: ModelChoice[]): string {
+  const listed = choices.find((m) => m.version === version)
+  if (listed) return listed.label
+  if (version.startsWith('muril-v2')) return 'MuRIL v2 (served now)'
+  if (version.includes('xlmr') && version.includes('v3')) return 'XLM-R v3'
+  if (version.includes('muril') && version.includes('v3')) return 'MuRIL v3'
+  return version
+}
+
+/** Candidate models next to the served one, each 8-bit at its own threshold, on the same rows. */
+function NewerModels() {
+  const [data, setData] = useState<ModelsResponse | null>(null)
+  useEffect(() => {
+    api.models().then(setData, () => setData(null))
+  }, [])
+  const versions = data ? Object.keys(data.scores) : []
+  if (!data || versions.length < 2) {
+    return <p className="text-muted">No other model has been compared on this deployment yet.</p>
+  }
+  const cell = (version: string, group: string) => data.scores[version][group] as GroupScore
+  return (
+    <div className="space-y-3">
+      <p className="max-w-prose">
+        The same held-out comments, scored by each model in its 8-bit serving form at its own
+        cut-off chosen on validation. Each cell: the score (macro-F1) and, below it, how often a
+        normal comment is flagged.
+      </p>
+      <ScrollRegion label="Model comparison">
+        <table className="w-full min-w-[36rem] text-sm">
+          <thead>
+            <tr className="text-left">
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Comments
+              </th>
+              {versions.map((v) => (
+                <th key={v} scope="col" className="py-2 pr-4 font-medium">
+                  {versionName(v, data.models)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {GROUP_NAMES.map(([group, name]) => (
+              <tr key={group} className="border-t border-rule">
+                <th scope="row" className="py-2 pr-4 text-left font-normal">
+                  {name}
+                  <span className="block text-muted tabular-nums">
+                    {formatCount(cell(versions[0], group).rows)} comments
+                  </span>
+                </th>
+                {versions.map((v) => (
+                  <td key={v} className="py-2 pr-4 tabular-nums">
+                    {formatScore(cell(v, group).macro_f1)}
+                    <span className="block text-muted">
+                      {formatPercent(cell(v, group).normal_flagged_pct / 100, 1)} flagged
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
+      <p className="max-w-prose text-sm text-muted">
+        The newer models were trained with Hindi and Urdu typed in English letters added. They are
+        not served yet: a rule written before their results requires that no language lose more than
+        0.01, and English loses more.
+      </p>
+    </div>
+  )
+}
 
 function Card({ card }: { card: ModelCard }) {
   const { metrics } = card
@@ -426,6 +511,9 @@ function Card({ card }: { card: ModelCard }) {
               The compression report is not bundled with this deployment.
             </p>
           )}
+        </Section>
+        <Section title="Newer models">
+          <NewerModels />
         </Section>
         <Section title="Data and labels">
           <DataSection metrics={metrics} split={card.split_report} />

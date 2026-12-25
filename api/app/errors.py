@@ -16,6 +16,7 @@ ErrorCode = Literal[
     "SERVER_BUSY",
     "RATE_LIMITED",
     "NOT_FOUND",
+    "UNKNOWN_MODEL",
 ]
 
 _DETAILS: dict[str, tuple[int, str]] = {
@@ -34,6 +35,7 @@ _DETAILS: dict[str, tuple[int, str]] = {
     "SERVER_BUSY": (503, "The server is busy with other requests. Try again in a moment."),
     "RATE_LIMITED": (429, "Too many video scans from your network. Try again in a few minutes."),
     "NOT_FOUND": (404, "There is no API endpoint at this address."),
+    "UNKNOWN_MODEL": (400, "There is no model with that name on this server."),
 }
 
 
