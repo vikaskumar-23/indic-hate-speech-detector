@@ -18,7 +18,6 @@ import numpy as np
 import pandas as pd
 from indic_text import clean_text
 
-from indic_hate_ml.export_onnx import SCORING_THREADS, onnx_probs, serving_tokenizer, session
 from indic_hate_ml.metrics import binary_report
 from indic_hate_ml.paths import ARTIFACTS_DIR, ML_DIR, SERVING_DIR
 from indic_hate_ml.predictions import load_split
@@ -34,6 +33,9 @@ def flagged_pct(frame: pd.DataFrame, prob: np.ndarray, threshold: float) -> floa
 
 
 def score_bundle(bundle: Path) -> dict:
+    # ONNX tools are in the train extra; CI imports this module only for `verdict`
+    from indic_hate_ml.export_onnx import SCORING_THREADS, onnx_probs, serving_tokenizer, session
+
     meta = json.loads((bundle / "model_meta.json").read_text("utf-8"))
     tok = serving_tokenizer(bundle / "tokenizer.json", meta["pad_id"], meta["pad_token"])
     sess = session(bundle / "model.onnx", SCORING_THREADS)
