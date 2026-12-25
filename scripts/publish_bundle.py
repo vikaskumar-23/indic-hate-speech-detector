@@ -65,7 +65,8 @@ def model_card(meta: dict, report: dict, key: str, base_model: str) -> str:
     english = new["verdict"]["old_language_change"]["en"]
     recall = (
         f" English hate recall {100 * live['groups']['v2_test_en']['hate_recall']:.1f}% "
-        f"(previous default) and {100 * new['groups']['v2_test_en']['hate_recall']:.1f}% (this model)."
+        "(previous default) and "
+        f"{100 * new['groups']['v2_test_en']['hate_recall']:.1f}% (this model)."
     )
     if new["verdict"]["passes"]:
         verdict_text = (
