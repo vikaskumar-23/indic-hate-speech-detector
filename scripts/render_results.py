@@ -17,16 +17,24 @@ REPO = Path(__file__).resolve().parents[1]
 REPORTS = REPO / "ml" / "reports"
 TARGETS = (REPO / "README.md", REPO / "docs" / "model-card.md")
 NAMES = {
-    "muril-v2": "MuRIL, fine-tuned (deployed)",
-    "xlmr-v2": "XLM-R base, fine-tuned",
+    "muril-v2": "MuRIL v2, fine-tuned (on the site)",
+    "xlmr-v2": "XLM-R v2, fine-tuned",
     "tfidf-v2": "TF-IDF + logistic regression",
     "cnerg-v2": "CNERG abusive-speech MuRIL, published (zero-shot)",
+}
+GROUPS = {
+    "v2_test_en": "English",
+    "v2_test_hi": "Hindi",
+    "v2_test_mr": "Marathi",
+    "v2_test_bn": "Bengali",
+    "romanised": "Hindi/Urdu in English letters",
+    "short_1_to_5_words": "Comments of 1 to 5 words",
 }
 FAMILIES = {"muril": "MuRIL", "xlmr": "XLM-R base", "tfidf": "TF-IDF + LR"}
 VARIANTS = {
     "pytorch_fp32": "PyTorch fp32",
     "onnx_fp32": "ONNX Runtime fp32",
-    "onnx_int8": "ONNX Runtime INT8 (deployed)",
+    "onnx_int8": "ONNX Runtime INT8 (on the site)",
 }
 
 
@@ -60,6 +68,28 @@ def comparison(metrics: dict) -> str:
         + "). Hate P/R: hate-class precision and recall. Thresholds tuned on validation."
     )
     return "\n".join([head, rule, *rows, "", note])
+
+
+def golive(report: dict) -> str:
+    """The site's default model against the one it replaced, each 8-bit at its own threshold."""
+    before, now = report["live"]["groups"], report["finalists"]["xlmr"]["groups"]
+    lines = [
+        "| Test comments | Rows | Macro-F1 | Hateful comments found | Normal comments flagged |",
+        "|---|---|---|---|---|",
+    ]
+    for key, name in GROUPS.items():
+        a, b = before[key], now[key]
+        lines.append(
+            f"| {name} | {b['rows']:,} | {_f(a['macro_f1'])} → {_f(b['macro_f1'])} "
+            f"| {a['hate_recall']:.1%} → {b['hate_recall']:.1%} "
+            f"| {a['normal_flagged_pct']:.1f}% → {b['normal_flagged_pct']:.1f}% |"
+        )
+    note = (
+        "MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form "
+        "the site runs, each at its own threshold tuned on validation "
+        "(`ml/reports/v3/golive_nohx.json`)."
+    )
+    return "\n".join([*lines, "", note])
 
 
 def hindi_fix(metrics: dict, audit: dict | None) -> str:
@@ -176,6 +206,8 @@ def blocks() -> dict[str, str]:
     metrics, parity = _load("metrics.json"), _load("parity.json")
     split, audit = _load("data/split_report_v2.json"), _load("data/hindi_audit.json")
     out = {}
+    if report := _load("v3/golive_nohx.json"):
+        out["golive"] = golive(report)
     if metrics and metrics["comparison"]:
         out["comparison"] = comparison(metrics)
         if metrics["hindi_fix"]["models"]:

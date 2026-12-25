@@ -1,9 +1,42 @@
-# Model card: MuRIL hate/offensive speech classifier
+# Model card: XLM-R v3 (default) and MuRIL v2
 
 The tables on this page are rendered from `ml/reports/` by `scripts/render_results.py`; CI fails if
 they drift from the reports. The app's Model card page shows the same reports.
 
-## Model
+## XLM-R v3, the site's default since 26 December 2026
+
+- **Version:** `e-xlmr-v3synnohx-s2-int8-d2d1ee87`, on the Hub as
+  [vbpanda/indic-hate-speech-xlmr-v3-onnx](https://huggingface.co/vbpanda/indic-hate-speech-xlmr-v3-onnx).
+- **Base model:** `FacebookAI/xlm-roberta-base`.
+- **Training data:** the v2 data below plus the Roman Urdu Toxic corpus, copies of Hindi rows in
+  English letters and 544 synthetic comments, without HateXplain (`docs/data-v3.md`).
+- **Fine-tuning:** 4 epochs, learning rate 2e-5, token embeddings frozen, seed 2 of 3 (decision 14).
+- **Decision threshold:** 0.604 for every language, chosen on validation.
+- **Serving:** 8-bit ONNX, 291 MB; the same decision as PyTorch on 99.54% of validation comments.
+
+<!-- results:golive -->
+| Test comments | Rows | Macro-F1 | Hateful comments found | Normal comments flagged |
+|---|---|---|---|---|
+| English | 1,514 | 0.817 → 0.806 | 78.0% → 71.5% | 14.6% → 9.8% |
+| Hindi | 3,851 | 0.880 → 0.876 | 87.2% → 85.2% | 11.0% → 10.1% |
+| Marathi | 2,960 | 0.909 → 0.904 | 89.7% → 90.1% | 8.0% → 9.2% |
+| Bengali | 2,956 | 0.899 → 0.908 | 87.6% → 88.3% | 7.4% → 6.4% |
+| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.904 | 78.8% → 84.4% | 28.8% → 4.9% |
+| Comments of 1 to 5 words | 2,745 | 0.850 → 0.899 | 84.2% → 87.1% | 14.2% → 7.5% |
+
+MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form the site runs, each at its own threshold tuned on validation (`ml/reports/v3/golive_nohx.json`).
+<!-- /results:golive -->
+
+XLM-R v3 missed the project's own go-live rule by 0.0005: written before the results, the rule lets
+no language lose more than 0.01 macro-F1, and English lost 0.0105. The author made it the default as
+a trade-off. It flags far fewer normal comments in English and in Hindi typed in English letters,
+and it finds less English hate (71.5%, down from 78.0%), and slightly
+more normal Marathi comments are flagged (decision 18 in `docs/decisions.md`).
+
+## MuRIL v2, the previous default
+
+It stays in the site's model chooser. The rest of this page is its full report, except where XLM-R
+v3 is named.
 
 - **Base model:** `google/muril-base-cased` (BERT-base architecture, 237M parameters, pre-trained by
   Google on 17 languages, 16 Indian ones and English, and their transliterated text).
@@ -13,12 +46,22 @@ they drift from the reports. The app's Model card page shows the same reports.
   macro-F1, all runs logged to MLflow.
 - **Decision threshold:** one global threshold per model, chosen on the validation split: the best
   macro-F1, and among cut-offs within 0.002 of it, the highest (fewest normal comments flagged). The
-  deployed 8-bit model has its own threshold, 0.575, chosen the same way (`ml/reports/parity.json`).
+  served 8-bit model has its own threshold, 0.575, chosen the same way (`ml/reports/parity.json`).
   On test it flags 9.6% of normal comments (English 14.6%) and finds 86.6% of hateful or offensive
   ones (English 78.0%).
 - **Serving:** ONNX export with 8-bit weight-only quantization (activations stay fp32), run with ONNX Runtime on CPU. Dynamic INT8 was tried first and rejected: it changed decisions and made scores depend on the batch (`ml/reports/quantization_experiment.json`).
-- **Licence of the weights:** CC BY-NC-SA 4.0 (several training sets are non-commercial and
-  share-alike). Code: MIT.
+
+## Licence
+
+Weights of both models: CC BY-NC-SA 4.0, chosen by this project because several training sets are
+non-commercial or share-alike. They are for research and non-commercial use only. Code: MIT.
+
+The CONSTRAINT-2021 authors give no licence for their Hindi data. Their repository says: "By
+downloading you agree to use the datasets for research purposes only". The shared task's terms
+(CodaLab 26654) say: "You agree not to redistribute the data except for the purpose of
+non-commercial and academic-research". The authors do not state terms for models trained on the
+data. The English data is CC BY 4.0 from its compilers; the terms of the 18 datasets inside it were
+not checked one by one.
 
 ## Intended use
 
@@ -54,13 +97,13 @@ CONSTRAINT-2021) and abusive (Hindi, MACD). In practice the model flags insults,
 profanity aimed at people as well as attacks on groups. It is not a strict "hate speech against
 protected groups" classifier.
 
-## Results
+## MuRIL v2 results
 
 <!-- results:comparison -->
 | Model | Overall | English | Hindi | Marathi | Bengali | Hate P | Hate R |
 |---|---|---|---|---|---|---|---|
-| XLM-R base, fine-tuned | 0.889 | 0.825 | 0.877 | 0.911 | 0.908 | 0.890 | 0.866 |
-| **MuRIL, fine-tuned (deployed)** | **0.884** | **0.804** | **0.880** | **0.909** | **0.899** | **0.891** | **0.853** |
+| XLM-R v2, fine-tuned | 0.889 | 0.825 | 0.877 | 0.911 | 0.908 | 0.890 | 0.866 |
+| **MuRIL v2, fine-tuned (on the site)** | **0.884** | **0.804** | **0.880** | **0.909** | **0.899** | **0.891** | **0.853** |
 | TF-IDF + logistic regression | 0.865 | 0.761 | 0.860 | 0.888 | 0.894 | 0.882 | 0.817 |
 | CNERG abusive-speech MuRIL, published (zero-shot) | 0.826 | 0.690 | 0.809 | 0.824 | 0.918 | 0.818 | 0.800 |
 
@@ -78,8 +121,8 @@ macro-F1 0.804. The site serves the 8-bit ONNX version of that model, whose thre
 again on validation by the same rule (0.575): on the same 1,514 English test comments it scores
 0.817 (`ml/reports/parity.json`). Both are correct; they are two models with two cut-offs. The
 8-bit model's lower cut-off flags a little more, which happens to suit English (recall 0.780).
-Comparisons with the live site, such as the go-live check in `ml/reports/v3/golive_check.json`,
-always use the 8-bit numbers.
+Comparisons between the site's models, such as the go-live checks in `ml/reports/v3/`, always use the
+8-bit numbers.
 
 ### Hindi before and after the data fix
 
@@ -100,7 +143,7 @@ Label review: an AI first pass judged 80 of 200 sampled original Hindi rows wron
 |---|---|---|---|---|---|
 | PyTorch fp32 | 950 | 33.2 / 77.8 | 9722 / 11506 | 7 | 0.884 |
 | ONNX Runtime fp32 | 952 | 41.0 / 135.6 | 9719 / 15977 | 6 | 0.884 |
-| ONNX Runtime INT8 (deployed) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.886 |
+| ONNX Runtime INT8 (on the site) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.886 |
 
 INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 1.8x slower, macro-F1 change +0.002 (bn -0.000, en +0.013, hi +0.000, mr +0.000); same decision on 98.21% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed with other processes using 11% of the CPU.
 
@@ -110,8 +153,8 @@ A real 500-comment scan with the API's own classifier on 1 thread took 43 CPU-se
 
 ### Error analysis
 
-`ml/reports/error_analysis.json` (from `python -m indic_hate_ml.error_analysis`) breaks the deployed
-model's false-positive and false-negative rates down by language, script, source and comment
+`ml/reports/error_analysis.json` (from `python -m indic_hate_ml.error_analysis`) breaks MuRIL
+v2's false-positive and false-negative rates down by language, script, source and comment
 length, with a few short excerpts per language.
 
 ## Limitations
@@ -120,12 +163,15 @@ length, with a few short excerpts per language.
   app's Model card page.
 - **Script is shown, not language.** Hindi and Marathi share Devanagari, and the app reports the
   script it sees.
-- **Hindi and Marathi typed in English letters are not learned.** Of 12,346 Latin-script rows in
-  the v2 training split, 48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none
-  of them. Scores on romanised Hindi are close to arbitrary (for example "mast hai re", a compliment,
-  scores 0.99), so ignore them. The test set has 9 Hindi and 32 Marathi rows in Latin letters, too few
-  to measure. Data version v3 learns them (normal romanised comments flagged 28.8% to 6.7% on 4,697
-  held-out rows) but loses English accuracy, so the served model is still v2 (decision 15).
+- **English is the weakest language of XLM-R v3.** It misses 28.5% of hateful English comments on the
+  test set; MuRIL v2 misses 22.0%.
+- **MuRIL v2 did not learn Hindi or Marathi typed in English letters.** Of 12,346 Latin-script rows
+  in the v2 training split, 48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none
+  of them. Its scores on romanised Hindi are close to arbitrary (for example "mast hai re", a
+  compliment, scores 0.99), so ignore them. XLM-R v3 learned Hindi and Urdu in English letters.
+  No romanised Marathi data with a clear licence was found, so that case is not measured.
+- **Hard everyday comments.** On hand-written probe sentences both models flag far more normal
+  comments than on the test set (`docs/data-v3.md`, "Go-live check").
 - **Sarcasm, reclaimed slurs and dialect** are likely weak spots; the training labels rarely capture
   them.
 - **Annotator bias.** Labels come from public datasets with their own guidelines and annotators.

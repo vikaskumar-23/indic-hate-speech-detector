@@ -20,6 +20,7 @@ import tempfile
 from pathlib import Path
 
 from huggingface_hub import HfApi
+from publish_bundle import CONSTRAINT_TERMS
 
 REPO = Path(__file__).resolve().parents[1]
 MODEL_REPO_NAME = "indic-hate-speech-muril-onnx"
@@ -75,7 +76,10 @@ tags: [hate-speech, offensive-language, indic, onnx, 8-bit]
 
 `google/muril-base-cased` fine-tuned to label comments in English, Hindi, Marathi and Bengali as
 hateful or offensive (1) or not (0), exported to ONNX with 8-bit weights for CPU serving.
-Served by the project's web app (FastAPI + ONNX Runtime on CPU).
+The project's web app (FastAPI + ONNX Runtime on CPU) used it as the default model until
+26 December 2026. The default is now
+[XLM-R v3](https://huggingface.co/{user}/indic-hate-speech-xlmr-v3-onnx), and this model stays in
+the site's model chooser.
 
 Test set: {metrics["test_set"]["rows"]:,} held-out comments. The 8-bit model's decision
 threshold is {parity["thresholds"]["onnx_int8"]:.3f}, tuned on validation data
@@ -91,7 +95,11 @@ label agreement with PyTorch {agreement:.2f}%.
 Full numbers are in `metrics.json` and `parity.json`.
 
 **Intended use:** helping human moderators prioritise review. Not for automatic bans.
-**Licence:** CC BY-NC-SA 4.0, because several training datasets are non-commercial and share-alike.
+**Licence:** CC BY-NC-SA 4.0, chosen by this project because several training datasets are
+non-commercial or share-alike. For research and non-commercial use only.
+
+{CONSTRAINT_TERMS}
+
 **Known weak spots:** English is the weakest language (see the table); Hindi, Marathi and Bengali
 typed in Latin letters are barely in the test set, so that weakness is not measured; sarcasm,
 reclaimed words and dialects. The positive class merges what the source datasets call hate,

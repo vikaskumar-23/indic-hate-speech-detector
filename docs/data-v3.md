@@ -192,8 +192,9 @@ It **fails** the written rule on English by 0.0005: English macro-F1 0.8169 to 0
 | Hindi, Marathi, Bengali macro-F1 change | | -0.0047, -0.0043, +0.0099 |
 
 The rule is not bent: this is a trade-off (fewer false flags in English, romanised and short
-comments, slightly more in Marathi, 8.0% to 9.2%, and lower English recall), and
-the author decides the default. Until then the live model stays.
+comments, slightly more in Marathi, 8.0% to 9.2%, and lower English recall). The author made
+XLM-R v3-syn-nohx the site's default on 26 December 2026 (decision 18); MuRIL v2 stays in the model
+chooser. "Live" in this section means MuRIL v2, the live model when the check was run.
 
 All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",
 0.114); none of them was ever trained on. The hard probe sets stay weak for every model. Each

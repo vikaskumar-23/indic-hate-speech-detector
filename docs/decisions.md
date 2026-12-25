@@ -141,15 +141,17 @@ from the committed reports in `ml/reports/`.
   probabilities (mean probability 0.446 vs 0.440). The serving bundle's `model_meta.json` carries
   the 8-bit threshold.
 
-## 11. Model repo visibility on the Hub (open)
+## 11. Model repo visibility on the Hub: public
 
 - **Context.** The Space must be public to be viewable and downloads the model at build time.
 - **Options.** (a) Private model repo plus a read token as a Space secret; (b) public model repo.
 - **Trade-off.** (b) needs no token in the Space. (a) keeps the weights private but needs a token;
   it should be a fine-grained read-only token for this one repo, never an account-wide write token.
-  The model repo holds only weights, tokenizer and reports, under CC BY-NC-SA 4.0 to respect the
-  non-commercial, share-alike training data.
-- **Status.** The repo is private until the author decides whether the weights may be public.
+  The model repo holds only weights, tokenizer and reports, under CC BY-NC-SA 4.0, chosen by this
+  project because several training sets are non-commercial or share-alike.
+- **Choice.** Public, for research and non-commercial use only. The Vercel function downloads the
+  weights without a token. Both model pages quote the terms of the CONSTRAINT-2021 authors, who give
+  no licence and do not state terms for trained models (decision 18).
 
 ## 12. TypeScript 6.0 in the web app
 
@@ -209,7 +211,7 @@ from the committed reports in `ml/reports/`.
   the rest unsure), but dropping every row it doubts costs more than it gains. v3-syn stays; the 33 corrected labels are kept in
   `ml/data/v3/labels/review_answers_doubtful-1.csv` for a future, smaller change.
 
-## 15. The v3 finalists do not pass the go-live rule (English); the live model stays
+## 15. The v3 finalists do not pass the go-live rule (English); MuRIL v2 stayed live
 
 - **Rule, written before any v3 result** (UPDATE-2 W4, `ml/src/indic_hate_ml/golive_check.py`): a
   v3 model replaces the live 8-bit MuRIL v2 only if fewer normal romanised comments and fewer normal
@@ -222,7 +224,8 @@ from the committed reports in `ml/reports/`.
   paired bootstrap 95% interval -0.0412 to -0.0074), XLM-R to 0.7881 (-0.0288, -0.0479 to -0.0094),
   on 1,514 comments. The reported mistakes improve from 7 of 8 flagged to 1 of 8 (MuRIL) and 0 of
   8 (XLM-R).
-- **Decision.** The live model stays until the author decides the trade-off. Why English fell is in
+- **Decision.** Neither finalist went live. A later one, trained without HateXplain, did
+  (decision 18). Why English fell is in
   `docs/data-v3.md` ("Why English fell").
 
 ## 16. v3-syn2 (normal comments with teri/tera/tu/tum): a negative result
@@ -246,6 +249,31 @@ from the committed reports in `ml/reports/`.
 - **Why one at a time.** Vercel's writable `/tmp` is limited and an 8-bit model is 250-290 MB (the
   exact limit was not confirmed in the current Vercel docs), so the
   registry keeps one model loaded and deletes the previous download when someone switches.
-- **Status.** Built and tested with local bundles. Serving the v3 models needs their bundles on the
-  Hub (uploading needs the author's token) and then only a `MODELS` value with repo ids and
-  revisions in Vercel. Until then the site serves the single live model and shows the comparison.
+- **Status.** In use since 26 December 2026 with two models (decision 18). Adding a model needs its
+  bundle on the Hub and an entry in the `MODELS` value in Vercel; no code changes.
+
+## 18. XLM-R v3-syn-nohx becomes the default although it missed the rule by 0.0005
+
+- **Context.** After decision 15, XLM-R was trained on v3-syn without HateXplain, under a rule
+  written before its runs (`docs/data-v3.md`, "v3-syn-nohx"). It passed on validation and was then
+  checked once on the frozen v2 test against MuRIL v2 (`ml/reports/v3/golive_nohx.json`, 8-bit
+  against 8-bit).
+- **Result.** It missed the go-live rule: English macro-F1 changed by -0.0105 (95% interval -0.0289
+  to +0.0073) and the limit is -0.01. Hindi, Marathi and Bengali stayed inside the limit (-0.0047,
+  -0.0043, +0.0099).
+- **Options.** (a) Keep MuRIL v2 and offer XLM-R in the chooser; (b) make XLM-R the default and keep
+  MuRIL v2 in the chooser.
+- **Choice.** (b), by the author, as a trade-off. The rule and the threshold were not changed.
+  - Better: normal comments flagged fall from 14.6% to 9.8% in English, 28.8% to 4.9% in Hindi/Urdu
+    typed in English letters, and 14.2% to 7.5% in comments of 1 to 5 words.
+  - Worse: **English hate recall falls from 78.0% to 71.5%**, so more hateful English comments are
+    missed. Normal Marathi comments flagged rise from 8.0% to 9.2%. The model is larger (291 MB
+    against 250 MB) and uses more memory (a peak of 1,230 MB against 954 MB for 500 comments).
+- **Data terms.** The CONSTRAINT-2021 authors give no licence. Their repository allows "research
+  purposes only" and the shared task's terms allow redistributing the data only "for the purpose of
+  non-commercial and academic-research"; they do not state terms for trained models. The author
+  chose to publish the weights, without any dataset rows, with those terms quoted on both model
+  pages.
+- **Going back.** Put `muril-v2` first in `MODELS` in Vercel and redeploy. Both entries pin a full
+  Hub commit.
+

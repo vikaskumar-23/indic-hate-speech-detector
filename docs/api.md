@@ -103,8 +103,10 @@ comments when `ml/reports/v3/golive_check.json` is bundled (each 8-bit model at 
 validation threshold):
 
 ```json
-{"models": [{"id": "live", "label": "MuRIL v2", "version": "muril-v2-int8-38e951f0",
-             "default": true, "loaded": true}],
+{"models": [{"id": "xlmr-v3", "label": "XLM-R v3", "version": "e-xlmr-v3synnohx-s2-int8-d2d1ee87",
+             "default": true, "loaded": true},
+            {"id": "muril-v2", "label": "MuRIL v2", "version": "muril-v2-int8-38e951f0",
+             "default": false, "loaded": false}],
  "scores": {"muril-v2-int8-38e951f0": {"threshold": 0.5751,
             "v2_test_en": {"rows": 1514, "macro_f1": 0.8169, "hate_recall": 0.7804,
                            "normal_flagged_pct": 14.55}}}}

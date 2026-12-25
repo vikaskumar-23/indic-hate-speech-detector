@@ -93,11 +93,13 @@ the API and the built React app, exactly as in the Docker image. The Vercel proj
 - `pyproject.toml` lists the serving dependencies (pinned to the workspace lockfile) and points
   Vercel at `server:app`.
 - `build.py` runs after the dependencies are installed. It copies `api/app`, the `indic_text`
-  package and the four reports the API serves, builds `web/`, and downloads the model files from
-  the Hub at the commit in `MODEL_REVISION` (`deploy/fetch_model.py`).
-- `server.py` creates the app with paths next to itself.
+  package and the reports the API serves, and builds `web/`.
+- `server.py` creates the app with paths next to itself. The model is not in the bundle: the function
+  downloads it from the Hub into `/tmp` when it starts (`deploy/fetch_model.py`).
 
-Project environment variables: `MODEL_REPO` and `MODEL_REVISION` (plain, needed at build time) and
+Project environment variables: `MODELS`, a JSON list of the models offered, the default first, each
+with the full Hub commit of its files (format in `api.md`); `MODEL_REPO` and `MODEL_REVISION`, the
+single model served when `MODELS` is missing (the build still checks `MODEL_REPO`); and
 `YOUTUBE_API_KEY` (encrypted, server-side only; the web bundle never sees it). `COMMENTS_PER_DAY`
 caps scanning to protect the plan's CPU time (see `ml/reports/scan_cost.json` for the cost per
 scan).
@@ -114,6 +116,7 @@ The scan limits are in memory (`api/app/scan_limits.py`). Each function instance
 counts, and counts reset when an instance is recycled, so they bound usage per instance, not
 globally. They stop casual overuse; they are not a hard guarantee.
 
-The model repo is uploaded with `scripts/deploy_hf.py`, which also contains the original Docker
+The MuRIL v2 repo is uploaded with `scripts/deploy_hf.py` and the XLM-R v3 one with
+`scripts/publish_bundle.py`. The first script also contains the original Docker
 Space deployment. Hugging Face now asks for a paid plan to run Docker Spaces; see decision 13 in
 `decisions.md`.

@@ -15,7 +15,7 @@ import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
 import { VideoScanner } from '../components/VideoScanner'
 import { formatCount, formatPercent, formatSeconds } from '../lib/format'
-import { type FalseFlags, falseFlags } from '../lib/models'
+import { type FalseFlags, falseFlags, isLoading } from '../lib/models'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
@@ -109,14 +109,38 @@ function Explain({ threshold, chosen }: { threshold: number | null; chosen: Fals
   )
 }
 
+/** True while an answer is awaited and the server says the chosen model is not loaded: the
+ * server holds one model at a time, so another visitor's choice may have replaced it. */
+function useModelLoading(waiting: boolean, id: string | undefined): boolean {
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    if (!waiting || !id) return
+    let current = true
+    const timer = window.setInterval(() => {
+      api.models().then(
+        (data) => current && setLoading(isLoading(data, id)),
+        () => {},
+      )
+    }, 3000)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      setLoading(false)
+    }
+  }, [waiting, id])
+  return loading
+}
+
 /** Shown only when the server offers more than one model. */
 function ModelPicker({
   models,
   value,
+  loading,
   onChange,
 }: {
   models: ModelChoice[]
   value: string
+  loading: boolean
   onChange: (id: string) => void
 }) {
   if (models.length < 2) return null
@@ -139,7 +163,11 @@ function ModelPicker({
         ))}
       </select>
       <span className="text-muted">
-        Choosing another model loads it first, which can take a minute.{' '}
+        <span role="status">
+          {loading
+            ? `Loading ${models.find((m) => m.id === value)?.label ?? 'the model'}… Answers start when it is ready, usually within a minute.`
+            : 'One model is loaded at a time, so choosing another can take a minute.'}
+        </span>{' '}
         <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
           Compare them
         </Link>
@@ -170,6 +198,10 @@ export function AnalyzePage() {
   }, [])
 
   const chosen = models.find((m) => m.id === (model ?? models.find((d) => d.default)?.id))
+  const modelLoading = useModelLoading(
+    busy || examples === 'loading',
+    models.length > 1 ? chosen?.id : undefined,
+  )
   const chosenLabel = chosen && models.length > 1 ? chosen.label : 'the live model'
 
   useEffect(() => {
@@ -207,7 +239,8 @@ export function AnalyzePage() {
 
       <ModelPicker
         models={models}
-        value={model ?? models.find((m) => m.default)?.id ?? ''}
+        value={chosen?.id ?? ''}
+        loading={modelLoading}
         onChange={(id) => {
           setModel(id)
           setResult(null)

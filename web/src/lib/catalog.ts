@@ -2,8 +2,8 @@
 // from the committed reports served by /api/model-card.
 
 const MODEL_NAMES: Record<string, string> = {
-  'muril-v2': 'MuRIL, fine-tuned',
-  'xlmr-v2': 'XLM-R base, fine-tuned',
+  'muril-v2': 'MuRIL v2, fine-tuned',
+  'xlmr-v2': 'XLM-R v2, fine-tuned (not the v3 on the site)',
   'tfidf-v2': 'TF-IDF + logistic regression',
   'cnerg-v2': 'CNERG abusive-speech MuRIL (published, not fine-tuned here)',
   'muril-v1': 'MuRIL on the original Hindi data',
@@ -29,12 +29,15 @@ export interface DataSource {
   positive: string
 }
 
+export const ROMAN_URDU_TOXIC =
+  'https://huggingface.co/datasets/hafiz-hassaan-saeed/Roman-Urdu-Toxic-Corpus'
+
 export const DATA_SOURCES: DataSource[] = [
   {
     id: 'mody2023_curated',
     name: 'Curated hate speech dataset (Mody et al., 2023)',
     language: 'English',
-    licence: 'CC BY 4.0',
+    licence: 'CC BY 4.0 from its compilers; the 18 datasets inside it were not checked',
     url: 'https://data.mendeley.com/datasets/9sxpkmm8xn/1',
     positive: 'hateful',
   },
@@ -42,7 +45,8 @@ export const DATA_SOURCES: DataSource[] = [
     id: 'constraint2021',
     name: 'CONSTRAINT-2021 hostile posts (Bhardwaj et al., 2020)',
     language: 'Hindi',
-    licence: 'CC BY-NC-SA 4.0 (via QCRI LlamaLens)',
+    licence:
+      'None named by the authors, who allow research use only; QCRI labelled this copy CC BY-NC-SA 4.0',
     url: 'https://huggingface.co/datasets/QCRI/LlamaLens-Hindi',
     positive: 'hate or offensive; fake-news-only and defamation-only posts left out',
   },

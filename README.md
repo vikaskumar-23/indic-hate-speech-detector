@@ -3,14 +3,17 @@
 I wanted to scan a YouTube video's comments for hate in English, Hindi, Marathi and Bengali. I
 didn't find a ready tool that did all four, so I built one.
 
-A hate and offensive speech classifier for **English, Hindi, Marathi and Bengali**, fine-tuned from
-Google's MuRIL. It is compared against three baselines, measured separately for every language,
-compressed to INT8 ONNX for CPU serving, and deployed as a web app that scores single comments or
-scans the comments of a YouTube video.
+A hate and offensive speech classifier for **English, Hindi, Marathi and Bengali**, including Hindi
+typed in English letters. The default model is fine-tuned from XLM-RoBERTa (XLM-R v3); an earlier
+one, fine-tuned from Google's MuRIL (MuRIL v2), can be picked on the site. Both are measured
+separately for every language, compressed to 8-bit ONNX for CPU serving, and served by a web app
+that scores single comments or scans the comments of a YouTube video. It flags comments for a person
+to review; it does not remove them.
 
 <!-- links -->
 **Live demo:** <https://indic-hate-speech-detector.vercel.app> ·
-**Model:** [vbpanda/indic-hate-speech-muril-onnx](https://huggingface.co/vbpanda/indic-hate-speech-muril-onnx)
+**Models:** [XLM-R v3](https://huggingface.co/vbpanda/indic-hate-speech-xlmr-v3-onnx) (default),
+[MuRIL v2](https://huggingface.co/vbpanda/indic-hate-speech-muril-onnx)
 
 ![Analyze page with a scanned YouTube video](docs/images/analyze-youtube.png)
 
@@ -23,16 +26,43 @@ scans the comments of a YouTube video.
 - **YouTube scan:** paste a video link; up to 500 top comments are fetched with the YouTube Data API
   and scored, with a summary (share flagged, comments by script) and a table you can filter by label
   and script and sort by score.
-- **Model card:** overall and per-language scores, the baseline comparison, the Hindi before/after
-  result, the confusion matrix and the compression trade-off, all read from committed reports.
+- **Model chooser:** score with XLM-R v3 or MuRIL v2. The server holds one at a time, so switching
+  loads the other first.
+- **Model card:** the models side by side, the baseline comparison, the Hindi before/after result,
+  the confusion matrix and the compression trade-off, all read from committed reports.
 
 ## Results
+
+### The default model against the one before it
+
+<!-- results:golive -->
+| Test comments | Rows | Macro-F1 | Hateful comments found | Normal comments flagged |
+|---|---|---|---|---|
+| English | 1,514 | 0.817 → 0.806 | 78.0% → 71.5% | 14.6% → 9.8% |
+| Hindi | 3,851 | 0.880 → 0.876 | 87.2% → 85.2% | 11.0% → 10.1% |
+| Marathi | 2,960 | 0.909 → 0.904 | 89.7% → 90.1% | 8.0% → 9.2% |
+| Bengali | 2,956 | 0.899 → 0.908 | 87.6% → 88.3% | 7.4% → 6.4% |
+| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.904 | 78.8% → 84.4% | 28.8% → 4.9% |
+| Comments of 1 to 5 words | 2,745 | 0.850 → 0.899 | 84.2% → 87.1% | 14.2% → 7.5% |
+
+MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form the site runs, each at its own threshold tuned on validation (`ml/reports/v3/golive_nohx.json`).
+<!-- /results:golive -->
+
+XLM-R v3 missed the project's own go-live rule by 0.0005: written before the results, the rule lets
+no language lose more than 0.01 macro-F1, and English lost 0.0105. The author made it the default as
+a trade-off. It flags far fewer normal comments in English and in Hindi typed in English letters,
+and it finds less English hate (71.5%, down from 78.0%) ([decision 18](docs/decisions.md)).
+
+### MuRIL v2 against the baselines
+
+These v2 models were trained before Hindi in English letters was added. The table scores them in
+PyTorch, so MuRIL v2 differs a little from its 8-bit numbers above.
 
 <!-- results:comparison -->
 | Model | Overall | English | Hindi | Marathi | Bengali | Hate P | Hate R |
 |---|---|---|---|---|---|---|---|
-| XLM-R base, fine-tuned | 0.889 | 0.825 | 0.877 | 0.911 | 0.908 | 0.890 | 0.866 |
-| **MuRIL, fine-tuned (deployed)** | **0.884** | **0.804** | **0.880** | **0.909** | **0.899** | **0.891** | **0.853** |
+| XLM-R v2, fine-tuned | 0.889 | 0.825 | 0.877 | 0.911 | 0.908 | 0.890 | 0.866 |
+| **MuRIL v2, fine-tuned (on the site)** | **0.884** | **0.804** | **0.880** | **0.909** | **0.899** | **0.891** | **0.853** |
 | TF-IDF + logistic regression | 0.865 | 0.761 | 0.860 | 0.888 | 0.894 | 0.882 | 0.817 |
 | CNERG abusive-speech MuRIL, published (zero-shot) | 0.826 | 0.690 | 0.809 | 0.824 | 0.918 | 0.818 | 0.800 |
 
@@ -57,14 +87,14 @@ Hindi test macro-F1 on the same 3,851 rebuilt Hindi test comments (official labe
 Label review: an AI first pass judged 80 of 200 sampled original Hindi rows wrong (40%). The author then checked 50 of those rows, with the first pass's label preselected, and agreed with all 50; 19 of them had a wrong label in the original file (38%, 95% interval 26% to 52%). The same first pass found 10 of 100 rebuilt rows wrong (10%).
 <!-- /results:hindi -->
 
-### Compression for CPU serving
+### Compression for CPU serving (MuRIL v2)
 
 <!-- results:compression -->
 | Variant | Size (MB) | p50 / p95 ms, 1 comment | p50 / p95 ms, 64 comments | Comments/s | Test macro-F1 |
 |---|---|---|---|---|---|
 | PyTorch fp32 | 950 | 33.2 / 77.8 | 9722 / 11506 | 7 | 0.884 |
 | ONNX Runtime fp32 | 952 | 41.0 / 135.6 | 9719 / 15977 | 6 | 0.884 |
-| ONNX Runtime INT8 (deployed) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.886 |
+| ONNX Runtime INT8 (on the site) | 250 | 38.8 / 139.2 | 10689 / 16288 | 6 | 0.886 |
 
 INT8 vs PyTorch: 3.8x smaller, batch-1 p95 latency 1.8x slower, macro-F1 change +0.002 (bn -0.000, en +0.013, hi +0.000, mr +0.000); same decision on 98.21% of 11,281 test comments. CPU: 12th Gen Intel(R) Core(TM) i7-12700H, 2 threads, timed with other processes using 11% of the CPU.
 
@@ -128,22 +158,21 @@ Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
 - **Script tags instead of language detection:** Hindi and Marathi share Devanagari.
 - **No hand-written word list** overriding the model.
 - **INT8 ONNX for serving**, with its own validation-tuned threshold and a parity report.
-- **Hosted on Vercel as one Python function** after free Hugging Face Docker Spaces became paid;
-  the bundle (Linux dependencies plus the 250 MB model) measures about 435 MB, under the 500 MB
-  limit, and scans are capped by comments per day to fit the free plan's CPU time.
+- **Hosted on Vercel as one Python function** after free Hugging Face Docker Spaces became paid.
+  The function downloads the chosen model (250 or 291 MB) from the Hub at a pinned commit when it
+  starts, and scans are capped by comments per day to fit the free plan's CPU time.
 
 ## Limitations
 
 - Built to help human moderators prioritise, not to ban or hide content automatically.
 - The label merges what different datasets call hate, offensive, abusive and profane.
 - Accuracy differs by language (see the table above).
-- Hindi and Marathi typed in English letters are not learned yet: the training data has almost
-  none (the word "hai" appears in none of its 12,346 Latin-script rows), so those scores are close
-  to arbitrary. Data version v3 learns them (normal romanised comments flagged 28.8% to 6.7% on
-  4,697 held-out rows) but costs English accuracy, so it is not live yet (decision 15 in
-  `docs/decisions.md`). Sarcasm, reclaimed slurs and dialects are also weak spots.
-- Labels inherit the source datasets' annotator choices; several datasets are licensed for
-  non-commercial use only, so the model is too.
+- XLM-R v3 misses more than a quarter of hateful English comments (28.5% on the test set).
+- XLM-R v3 learned Hindi and Urdu typed in English letters; MuRIL v2 did not, so its scores on them
+  are close to arbitrary. No Marathi in English letters was found to train on or test with.
+  Sarcasm, reclaimed slurs, dialects and everyday comments that only sound harsh are weak spots.
+- Labels inherit the source datasets' annotator choices. Several datasets are for non-commercial or
+  research use only, so the models are for research and non-commercial use.
 
 The [model card](docs/model-card.md) has the full list and the error analysis.
 
@@ -179,5 +208,8 @@ docs/                  architecture, decisions, development, API, model card
 
 ## Licence
 
-Code: MIT ([LICENSE](LICENSE)). Model weights: CC BY-NC-SA 4.0, because of the training data
-licences listed in [SOURCES.md](ml/data/raw/SOURCES.md).
+Code: MIT ([LICENSE](LICENSE)). Model weights: CC BY-NC-SA 4.0, chosen by this project because
+several training datasets are non-commercial or share-alike, and for research and non-commercial use
+only. The CONSTRAINT-2021 authors name no licence: they allow research use only and do not state
+terms for trained models. Every source is listed in [SOURCES.md](ml/data/raw/SOURCES.md), and each
+model's Hub page quotes those terms.
