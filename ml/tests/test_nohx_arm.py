@@ -28,3 +28,23 @@ def test_the_finalist_is_the_median_run():
         }
 
     assert median_run({"s1": scores(0.80), "s2": scores(0.82), "s3": scores(0.81)}) == "s3"
+
+
+def test_rows_without_hatexplain_can_be_scored():
+    import numpy as np
+    import pandas as pd
+    from indic_hate_ml.compare_runs import run_scores
+    from indic_hate_ml.nohx_arm import without_hatexplain
+
+    val = pd.DataFrame(
+        {
+            "label": [0, 1, 0, 1, 0, 1],
+            "language": ["en", "en", "en", "hi", "hi", "en"],
+            "source": ["a", "a", "hatexplain", "b", "b", "hatexplain"],
+            "text": ["one two", "bad words here", "x", "y z", "p", "q"],
+        }
+    )
+    kept = without_hatexplain(val)
+    scores = run_scores(kept, np.array([0.1, 0.9, 0.8, 0.2]))
+    assert scores["english_hatexplain_rows"] is None
+    assert scores["english_original_rows"] == scores["macro_f1_by_group"]["en"]
