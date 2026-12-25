@@ -35,10 +35,12 @@ def test_recheck_sheet_has_the_first_pass_label_preselected_and_saved_answers_ha
     sheet = pd.read_csv(audit.recheck_sheet())
     assert len(sheet) == audit.RECHECK_ROWS
     assert set(sheet["proposed_label"]) == {"hateful"}
-    download = sheet.assign(reviewer_label=["normal"] * 10 + ["hateful"] * 39 + ["unsure"])
+    # the page leaves reviewer_label blank on screens never confirmed
+    download = sheet.assign(reviewer_label=["normal"] * 10 + ["hateful"] * 38 + ["unsure", ""])
     download.to_csv(pool / "download.csv", index=False)
     saved = pd.read_csv(audit.save_recheck(pool / "download.csv"))
     assert list(saved.columns) == ["row", "text_sha1", "reviewer_label"]
     summary = audit.score_recheck()
-    assert summary["n"] == 49  # the unsure row is left out
+    assert summary["n"] == 48  # the unsure and the blank row are left out
+    assert summary["unsure_or_blank"] == 2
     assert summary["disagrees_with_first_pass"] == 10
