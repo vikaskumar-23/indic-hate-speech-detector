@@ -1,0 +1,33 @@
+{
+  "generated_by": "uv run python scripts/measure_scan_cost.py --threads 1 --machine DGX CPU core",
+  "model_version": "muril-v2-int8-38e951f0",
+  "onnx_threads": 1,
+  "machine": "x86_64 (Linux), DGX CPU core",
+  "cpu_load_before_pct": 14.9,
+  "cpu_effective_mhz_before_and_after_each_scan": [
+    null,
+    null,
+    null
+  ],
+  "comments": "random test-split comments (seed 0), cleaned text as the API scores it",
+  "scans": [
+    {
+      "comments": 100,
+      "model_load_seconds": 0.8,
+      "model_load_cpu_seconds": 0.82,
+      "scan_wall_seconds": 29.19,
+      "scan_cpu_seconds": 29.21,
+      "rss_after_load_mb": 411,
+      "peak_rss_mb": 926
+    },
+    {
+      "comments": 500,
+      "model_load_seconds": 0.81,
+      "model_load_cpu_seconds": 0.83,
+      "scan_wall_seconds": 95.3,
+      "scan_cpu_seconds": 95.35,
+      "rss_after_load_mb": 411,
+      "peak_rss_mb": 954
+    }
+  ]
+}
