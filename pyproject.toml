@@ -1,5 +1,5 @@
 [tool.uv.workspace]
-members = ["packages/indic-text", "ml"]
+members = ["packages/indic-text", "ml", "api"]
 
 [tool.uv]
 # CUDA wheels exist for Windows and Linux only; this keeps the lockfile resolvable.
@@ -21,5 +21,6 @@ extend-exclude = ["web", "ml/notebooks"]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PT"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/indic-text/tests", "ml/tests"]
+testpaths = ["packages/indic-text/tests", "ml/tests", "api/tests"]
 addopts = "--import-mode=importlib"
+pythonpath = ["api"]
