@@ -1,0 +1,5 @@
+# Stub chain, job 1 (1 GPU, --time=00:06:00): a run that fails at once, a tiny run that must still
+# finish after it, and a long run the time limit cuts off. Job 2 (afterany) must start anyway.
+stub-fail --model muril --data no-such-data --seed 1
+stub-ok-1 --model muril --data v3 --limit 400 --epochs 1 --seed 1
+stub-cut --model muril --data v3 --limit 4000 --epochs 12 --seed 1

@@ -10,6 +10,7 @@
 # follow-up of itself (afterany), so a run list longer than the 2-day limit carries on; the
 # follow-up exits at once if nothing is left. NO_FOLLOW_UP=1 turns that off (chained phases, where
 # a failed run is left out rather than retried, so the next phase is not held up).
+# PRE_STEP=<arms|settings> runs select_next first; it writes the run list this job then reads.
 # Each run is stopped after 4 hours (a normal run takes about 30 minutes), so a hung run cannot
 # hold a GPU.
 #SBATCH --job-name=ihsd-train
@@ -26,6 +27,13 @@ set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 export PATH="$HOME/.local/bin:$PATH"
 RUNS_FILE="$1"
+# A chained step may write its own run list first, by the rule in select_next.py (validation only).
+if [[ -n "${PRE_STEP:-}" ]]; then
+  # Two jobs of one phase may start together: the lock makes the second wait and then find the
+  # list already written (select_next writes each file once).
+  flock dgx/runs/.select.lock uv run --no-sync python -m indic_hate_ml.select_next "$PRE_STEP" \
+    || echo "PRE_STEP $PRE_STEP failed"
+fi
 [[ -f "$RUNS_FILE" ]] || { echo "no run list $RUNS_FILE; nothing to do"; exit 0; }
 export HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
 # Models are downloaded once by dgx/setup.sh; runs never touch the network, because a stalled
