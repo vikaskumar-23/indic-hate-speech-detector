@@ -787,8 +787,9 @@ dependencies = [
     { name = "httpx" },
     { name = "indic-text" },
     { name = "numpy" },
+    { name = "onnxruntime" },
     { name = "pydantic-settings" },
-    { name = "scikit-learn" },
+    { name = "tokenizers" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -798,8 +799,9 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "indic-text", editable = "packages/indic-text" },
     { name = "numpy", specifier = ">=2.0" },
+    { name = "onnxruntime", specifier = ">=1.20" },
     { name = "pydantic-settings", specifier = ">=2.7" },
-    { name = "scikit-learn", specifier = ">=1.6" },
+    { name = "tokenizers", specifier = ">=0.21" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]
 

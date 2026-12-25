@@ -1,15 +1,16 @@
 [project]
 name = "indic-hate-api"
 version = "0.1.0"
-description = "FastAPI service: hate speech scores for comments."
+description = "FastAPI service: ONNX Runtime hate speech inference and a YouTube comment scanner."
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
     "httpx>=0.28",
     "indic-text",
     "numpy>=2.0",
+    "onnxruntime>=1.20",
     "pydantic-settings>=2.7",
-    "scikit-learn>=1.6",
+    "tokenizers>=0.21",
     "uvicorn[standard]>=0.34",
 ]
 

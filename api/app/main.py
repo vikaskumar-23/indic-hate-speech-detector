@@ -20,7 +20,7 @@ from app.config import Settings
 from app.errors import ApiError
 from app.examples import EXAMPLE_COMMENTS
 from app.examples import NOTE as EXAMPLES_NOTE
-from app.model import Classifier, TfidfClassifier
+from app.model import Classifier, OnnxClassifier
 from app.schemas import (
     HealthResponse,
     PredictRequest,
@@ -32,10 +32,10 @@ logger = logging.getLogger("indic_hate_api")
 
 
 def _load_classifier(settings: Settings) -> Classifier | None:
-    if not (settings.model_dir / "pipeline.joblib").exists():
+    if not (settings.model_dir / "model.onnx").exists():
         logger.warning("No model in %s; prediction routes will return 503", settings.model_dir)
         return None
-    return TfidfClassifier(settings.model_dir)
+    return OnnxClassifier(settings.model_dir, settings.onnx_threads)
 
 
 def _read_json(path: Path) -> dict | None:
