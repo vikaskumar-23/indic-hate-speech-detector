@@ -27,6 +27,12 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+      - name: Metric gate (blocks a model whose test F1 drops)
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          git show "$BASE_REF:ml/reports/metrics.json" > /tmp/base_metrics.json 2>/dev/null || rm -f /tmp/base_metrics.json
+          uv run python -m indic_hate_ml.metric_gate /tmp/base_metrics.json ml/reports/metrics.json
 
   web:
     runs-on: ubuntu-latest
