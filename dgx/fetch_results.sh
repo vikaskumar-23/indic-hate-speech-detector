@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Copy finished runs (predictions + meta.json) and their logs back from the training server.
-#   bash dgx/fetch_results.sh [run-name ...]      # default: every finished run
+#   bash dgx/fetch_results.sh [run-name ...]      # default: every finished run (Git Bash)
 # Model weights stay on the server; fetch one explicitly with scp when it is chosen for export.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REMOTE=dgx
-DIR=resume/indic-hate-speech-detector
+REMOTE=${DGX_HOST:-dgx}                          # your ssh alias for the server
+DIR=${DGX_DIR:-resume/indic-hate-speech-detector}  # the project folder there, from your home
 runs=("$@")
 if [[ ${#runs[@]} -eq 0 ]]; then
   mapfile -t runs < <(ssh -o BatchMode=yes "$REMOTE" \
