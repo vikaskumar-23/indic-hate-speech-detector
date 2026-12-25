@@ -6,7 +6,7 @@ they drift from the reports. The app's Model card page shows the same reports.
 ## Model
 
 - **Base model:** `google/muril-base-cased` (BERT-base architecture, 237M parameters, pre-trained by
-  Google on 17 Indian languages including transliterated text).
+  Google on 17 languages, 16 Indian ones and English, and their transliterated text).
 - **Task:** binary classification. 1 = hateful or offensive, 0 = neither (see "Labels").
 - **Fine-tuning:** 3 epochs, learning rate 3e-5, effective batch 32, fp16, max length 128, token
   embedding matrix frozen (decision 8 in `docs/decisions.md`), best checkpoint by validation

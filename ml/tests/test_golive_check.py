@@ -21,3 +21,15 @@ def test_an_old_language_down_more_than_0_01_is_a_trade_off():
 
 def test_short_comments_must_improve_too():
     assert verdict(side(), side(rom=5.0, short=8.5))["passes"] is False
+
+
+def test_paired_bootstrap_brackets_a_clear_improvement():
+    import numpy as np
+    from indic_hate_ml.golive_check import paired_bootstrap
+
+    rng = np.random.default_rng(1)
+    y = rng.integers(0, 2, 400)
+    old = np.clip(y * 0.3 + rng.random(400) * 0.7, 0, 1)
+    new = np.clip(y * 0.6 + rng.random(400) * 0.4, 0, 1)
+    low, high = paired_bootstrap(y, old, 0.5, new, 0.5, n=300)
+    assert 0 < low < high

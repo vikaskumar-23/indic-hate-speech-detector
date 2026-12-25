@@ -197,6 +197,6 @@ from the committed reports in `ml/reports/`.
   the models confidently doubted. By the rule written before its runs it **fails**: MuRIL's
   selection number fell (0.8757 against v3-syn's 0.8792) and its English original rows fell 0.0119
   against v2, past the 0.01 limit. XLM-R improved slightly (0.8753 against 0.8743). So the
-  doubtful-row search finds real label errors, but dropping the rows it doubts, most of which were
-  right, costs more than it gains. v3-syn stays; the 33 corrected labels are kept in
+  doubtful-row search finds real label errors (44% of the 75 checked were wrong, 47% confirmed right,
+  the rest unsure), but dropping every row it doubts costs more than it gains. v3-syn stays; the 33 corrected labels are kept in
   `ml/data/v3/labels/review_answers_doubtful-1.csv` for a future, smaller change.

@@ -14,7 +14,7 @@ hard cases. Nothing here has been trained on yet.
 | HateXplain, GitHub, pinned commit | English posts from Twitter and Gab | about 20,000 | MIT | hatespeech or offensive (majority) → 1, normal → 0 | Training (proposed) |
 | Romanised copies of v2 Hindi rows | Devanagari CONSTRAINT and MACD rows written in English letters, several spellings | to be generated | as the originals (CC BY-NC-SA 4.0) | original label | Training and validation only, never test |
 | Synthetic rows (`ml/data/synthetic/synthetic_v1.csv`) | 558 comments written for this project from 236 seed sentences: romanised praise slang and short comments, neutral identity words, animals, teasing, condemning hate, and 81 offensive contrast rows | 558 | ours | checked by the author (rule below) | Training only |
-| RUHSOLD, GitHub, pinned commit | Roman Urdu and Hindi tweets, Indian and Pakistani | 10,013 | MIT | task 1: 0 (abusive/offensive) → 1, 1 (normal) → 0 | Test only (held out) |
+| RUHSOLD, GitHub, pinned commit | Roman Urdu tweets | 10,013 | MIT | task 1: 0 (abusive/offensive) → 1, 1 (normal) → 0 | Test only (held out) |
 | HateCheck, GitHub, pinned commit | English template test suite | 3,728 cases | CC BY 4.0 | hateful → 1; non-hateful kept only where it means "normal" in our definition | Test only |
 | HateCheckHIn | Hindi template test suite | 4,754 cases | MIT | as HateCheck | Test only |
 
