@@ -172,7 +172,15 @@ from the committed reports in `ml/reports/`.
   - Hugging Face PRO or a paid instance: works, but costs money every month.
   - Running the model in the browser: free, but a 250 MB download per visitor and a rewrite.
   - **Vercel Hobby, one Python function** (500 MB bundle, 2 GB memory, 1 vCPU, 300 s per request,
-    4 active CPU-hours a month): the same FastAPI app and React build fit. Linux dependencies
+    4 active CPU-hours a month): the same FastAPI app and React build fit. Checked again on
+    2026-12-26 in Vercel's docs: memory and duration in
+    [Functions limits](https://vercel.com/docs/functions/limitations) ("Hobby: 2 GB / 1 vCPU",
+    Python bundles 500 MB, 300 s), Hobby fixed at 2 GB in
+    [Memory and CPU](https://vercel.com/docs/functions/configuring-functions/memory), and 4 hours of
+    Active CPU, 360 GB-hours of memory and 1 million invocations a month in
+    [Pricing](https://vercel.com/docs/functions/usage-and-pricing); a Hobby team over a limit is
+    paused. None of these pages states the size of `/tmp`; the live function writes its 246 MB model
+    there, so at least that much is available. Linux dependencies
     measure 173 MB, so with the 250 MB model the bundle is about 430 MB.
 - **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs.
 - **Consequences.** CPU time is metered, so scans are capped by comments per day and the default

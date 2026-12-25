@@ -205,6 +205,11 @@ model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`):
 | Hindi/Urdu in English letters (168 rows) | 45.2% | 13.1% | 15.5% | 15.5% |
 | Hate recall, all 504 rows | 87.3% | 87.7% | 75.4% | 72.6% |
 
+Read the two rows together. The live model finds more of the hateful probe comments (87.3% against
+72.6% for the XLM-R finalist), but it does so by flagging 45% to 80% of the normal ones too, so on
+these hard rows it flags almost everything. The XLM-R finalist misses more hate and flags far fewer
+normal comments; neither is good enough on these rows (macro-F1 0.62 and 0.73 over all 504).
+
 ## Reported mistakes
 
 Sentences people typed on the demo and reported as wrong. They are never added to training,
