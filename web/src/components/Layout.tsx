@@ -29,6 +29,9 @@ export function Layout() {
               <NavLink to="/" end className={navClass}>
                 Check comments
               </NavLink>
+              <NavLink to="/model-card" className={navClass}>
+                How good is it?
+              </NavLink>
             </nav>
             <ThemeToggle />
           </div>
