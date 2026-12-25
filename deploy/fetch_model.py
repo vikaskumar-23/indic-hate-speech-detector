@@ -12,7 +12,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-FILES = ("pipeline.joblib", "model_meta.json")
+FILES = ("model.onnx", "tokenizer.json", "model_meta.json")
 
 
 def fetch(repo: str, revision: str, target: Path, token: str = "") -> None:

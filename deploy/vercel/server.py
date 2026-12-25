@@ -15,9 +15,9 @@ from fetch_model import fetch
 
 HERE = Path(__file__).resolve().parent
 model_dir = HERE / "model"
-if not (model_dir / "pipeline.joblib").exists():
+if not (model_dir / "model.onnx").exists():
     model_dir = Path("/tmp/model")
-    if not (model_dir / "pipeline.joblib").exists():
+    if not (model_dir / "model.onnx").exists():
         started = time.perf_counter()
         fetch(os.environ["MODEL_REPO"], os.environ["MODEL_REVISION"], model_dir)
         print(f"model downloaded in {time.perf_counter() - started:.1f} s", flush=True)
