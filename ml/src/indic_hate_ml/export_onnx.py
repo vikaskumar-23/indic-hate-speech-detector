@@ -42,8 +42,11 @@ from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR, SERVING_
 from indic_hate_ml.predictions import load_split
 
 THREADS = 2  # for timings, so they stay comparable between runs
-# Scoring whole splits is not timed, so it uses half the logical CPUs.
-SCORING_THREADS = max(THREADS, (os.cpu_count() or 2) // 2)
+# Scoring whole splits is not timed, so it uses the CPUs this process may run on: all of them
+# under SLURM (os.cpu_count() would count the whole node and oversubscribe the job's share),
+# half of them on a shared laptop.
+_ALLOWED = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
+SCORING_THREADS = max(THREADS, _ALLOWED if _ALLOWED else (os.cpu_count() or 2) // 2)
 MAX_LEN = 128
 INPUT_NAMES = ["input_ids", "attention_mask", "token_type_ids"]
 Batch = dict[str, np.ndarray]
