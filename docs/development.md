@@ -3,9 +3,9 @@
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12 for the project)
-- Node.js 20 or newer
-- For training only: an NVIDIA GPU with 6 GB or more and a recent driver (the lockfile pins the
-  CUDA 13.0 build of PyTorch)
+- Node.js 24
+- For training, evaluation over datasets and export: the college DGX through SLURM (`dgx/`); the
+  lockfile pins the CUDA 13.0 build of PyTorch. The laptop only edits, runs git, lint and tests.
 
 ## Setup
 
@@ -30,13 +30,25 @@ uv run python -m indic_hate_ml.prepare_data --version v2
 uv run python -m indic_hate_ml.audit score              # Hindi provenance + label-review report
 uv run python -m indic_hate_ml.baseline_tfidf --data v1
 uv run python -m indic_hate_ml.baseline_tfidf --data v2
-uv run python -m indic_hate_ml.train --model muril --data v1     # GPU, about 1 hour
-uv run python -m indic_hate_ml.train --model muril --data v2     # GPU, about 1.5 hours
-uv run python -m indic_hate_ml.train --model xlmr --data v2      # GPU, about 1.5 hours
-uv run python -m indic_hate_ml.eval_cnerg --data v2              # GPU, under a minute
+# on the DGX (dgx/setup.sh once, then SLURM jobs; about 10 minutes per run on an A100)
+sbatch --gres=gpu:1 dgx/train_grid.sbatch dgx/runs/<run list>.txt
+srun --gres=gpu:1 --time=00:30:00 env HF_HUB_DISABLE_XET=1 uv run --no-sync python -m indic_hate_ml.eval_cnerg --data v2
+bash dgx/fetch_results.sh                               # predictions back to the laptop (Git Bash)
 uv run python -m indic_hate_ml.evaluate                 # -> ml/reports/metrics.json + figures
-uv run python -m indic_hate_ml.export_onnx --run muril-v2   # -> ml/reports/parity.json + serving bundle
+uv run python -m indic_hate_ml.export_onnx --run muril-v2   # on the DGX -> parity.json + serving bundle
 ```
+
+Data v3 and its experiments (all choices on validation, rules in `select_next.py`,
+`pronoun_arm.py` and `nohx_arm.py`; see `docs/data-v3.md` and decisions 14 to 16):
+
+```bash
+uv run python -m indic_hate_ml.review_set               # frozen probe and romanised test sets
+uv run python -m indic_hate_ml.prepare_v3               # v3, then --arm v3-rom / v3-syn / ...
+uv run python -m indic_hate_ml.restore_text             # full review files from ml/data/v3/labels
+```
+
+The chained DGX jobs (`dgx/train_grid.sbatch` with `PRE_STEP`, `dgx/finalize.sbatch`) choose the
+data arm, the settings and the finalists, export them and run the go-live check.
 
 Training runs are logged to MLflow. Browse them with:
 
