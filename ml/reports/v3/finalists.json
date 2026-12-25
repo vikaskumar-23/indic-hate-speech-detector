@@ -1,0 +1,22 @@
+{
+  "muril": {
+    "run": "c-muril-v3syn-lr2e-05-e4-frz-s3",
+    "selection": 0.8773,
+    "threshold": 0.6179,
+    "seeds": {
+      "c-muril-v3syn-lr2e-05-e4-frz-s2": 0.8773,
+      "c-muril-v3syn-lr2e-05-e4-frz-s3": 0.8773,
+      "c-muril-v3syn-lr2e-05-e4-frz-s1": 0.879
+    }
+  },
+  "xlmr": {
+    "run": "c-xlmr-v3syn-lr2e-05-e4-frz-s2",
+    "selection": 0.8749,
+    "threshold": 0.6085,
+    "seeds": {
+      "c-xlmr-v3syn-lr2e-05-e4-frz-s3": 0.8736,
+      "c-xlmr-v3syn-lr2e-05-e4-frz-s2": 0.8749,
+      "c-xlmr-v3syn-lr2e-05-e4-frz-s1": 0.8763
+    }
+  }
+}

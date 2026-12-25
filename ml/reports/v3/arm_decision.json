@@ -1,0 +1,128 @@
+{
+  "arms": {
+    "v3": {
+      "models": {
+        "muril": {
+          "seeds": 3,
+          "selection_mean": 0.8773,
+          "v2_selection_mean": 0.8264,
+          "change_by_original_group": {
+            "english_original_rows": -0.0125,
+            "hi": 0.0088,
+            "mr": 0.0095,
+            "bn": 0.0017
+          },
+          "passes": false
+        },
+        "xlmr": {
+          "seeds": 3,
+          "selection_mean": 0.8745,
+          "v2_selection_mean": 0.8152,
+          "change_by_original_group": {
+            "english_original_rows": -0.0139,
+            "hi": 0.009,
+            "mr": -0.0004,
+            "bn": 0.0089
+          },
+          "passes": false
+        }
+      },
+      "average_selection": 0.8759,
+      "passes": false
+    },
+    "v3-rom": {
+      "models": {
+        "muril": {
+          "seeds": 3,
+          "selection_mean": 0.8777,
+          "v2_selection_mean": 0.8264,
+          "change_by_original_group": {
+            "english_original_rows": -0.0083,
+            "hi": 0.0058,
+            "mr": 0.0065,
+            "bn": 0.0002
+          },
+          "passes": true
+        },
+        "xlmr": {
+          "seeds": 3,
+          "selection_mean": 0.8754,
+          "v2_selection_mean": 0.8152,
+          "change_by_original_group": {
+            "english_original_rows": -0.0163,
+            "hi": 0.0118,
+            "mr": -0.0011,
+            "bn": 0.0061
+          },
+          "passes": false
+        }
+      },
+      "average_selection": 0.8765,
+      "passes": false
+    },
+    "v3-syn": {
+      "models": {
+        "muril": {
+          "seeds": 3,
+          "selection_mean": 0.8792,
+          "v2_selection_mean": 0.8264,
+          "change_by_original_group": {
+            "english_original_rows": -0.0047,
+            "hi": 0.0099,
+            "mr": 0.0091,
+            "bn": 0.0012
+          },
+          "passes": true
+        },
+        "xlmr": {
+          "seeds": 3,
+          "selection_mean": 0.8743,
+          "v2_selection_mean": 0.8152,
+          "change_by_original_group": {
+            "english_original_rows": -0.0022,
+            "hi": 0.0094,
+            "mr": 0.0003,
+            "bn": 0.0042
+          },
+          "passes": true
+        }
+      },
+      "average_selection": 0.8767,
+      "passes": true
+    },
+    "v3-nohx": {
+      "models": {
+        "muril": {
+          "seeds": 3,
+          "selection_mean": 0.8599,
+          "v2_selection_mean": 0.8264,
+          "change_by_original_group": {
+            "english_original_rows": 0.0072,
+            "hi": 0.0099,
+            "mr": 0.0065,
+            "bn": 0.0008
+          },
+          "passes": true
+        },
+        "xlmr": {
+          "seeds": 3,
+          "selection_mean": 0.8583,
+          "v2_selection_mean": 0.8152,
+          "change_by_original_group": {
+            "english_original_rows": 0.0077,
+            "hi": 0.009,
+            "mr": -0.002,
+            "bn": 0.0045
+          },
+          "passes": true
+        }
+      },
+      "average_selection": 0.8591,
+      "passes": true
+    }
+  },
+  "chosen": [
+    "v3-syn"
+  ],
+  "rule_passed": true
+}

@@ -1,0 +1,10 @@
+{
+  "muril": {
+    "setting": "c-muril-v3syn-lr2e-05-e4-frz",
+    "seed1_selection": 0.879
+  },
+  "xlmr": {
+    "setting": "c-xlmr-v3syn-lr2e-05-e4-frz",
+    "seed1_selection": 0.8763
+  }
+}

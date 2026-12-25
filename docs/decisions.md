@@ -179,3 +179,24 @@ from the committed reports in `ml/reports/`.
   scan size is 100 comments (`ml/reports/scan_cost.json` has the CPU cost per scan). Limits are in
   memory per function instance (see `docs/development.md`). A cold start loads the model, so the UI
   explains a slow first request.
+
+## 14. v3 training data: v3-syn chosen; cleaning doubtful labels (v3-clean) not adopted
+
+- **Rules, written before the runs** (`ml/src/indic_hate_ml/select_next.py`): an arm passes when,
+  for MuRIL and XLM-R, its mean selection number over 3 seeds beats the model's v2 mean and no
+  original language group (English original rows, Hindi, Marathi, Bengali) is more than 0.01
+  macro-F1 below v2. All choices on v3 validation only.
+- **Arms** (`ml/reports/v3/arm_decision.json`): v3 and v3-rom failed on English original rows
+  (v3: MuRIL -0.0125, XLM-R -0.0139; v3-rom: XLM-R -0.0163). v3-syn passed for both (selection
+  0.8792 and 0.8743; English -0.0047 and -0.0022) and was tuned; v3-nohx passed with a lower
+  average (0.8591). Tuning picked learning rate 2e-5, 4 epochs, frozen embeddings for both models
+  (`setting_decision.json`).
+- **v3-clean, a negative result** (`clean_decision.json`). The author checked 100 more training
+  comments (75 the models doubted, 25 random, labels preselected) and flipped 33 of the 75 and none
+  of the 25. v3-clean applied those labels, dropped the 8 unsure rows and dropped every other row
+  the models confidently doubted. By the rule written before its runs it **fails**: MuRIL's
+  selection number fell (0.8757 against v3-syn's 0.8792) and its English original rows fell 0.0119
+  against v2, past the 0.01 limit. XLM-R improved slightly (0.8753 against 0.8743). So the
+  doubtful-row search finds real label errors, but dropping the rows it doubts, most of which were
+  right, costs more than it gains. v3-syn stays; the 33 corrected labels are kept in
+  `ml/data/v3/labels/review_answers_doubtful-1.csv` for a future, smaller change.

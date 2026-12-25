@@ -1,0 +1,39 @@
+{
+  "base": "v3-syn",
+  "data": {
+    "arm": "v3-clean",
+    "built_on": "v3-syn",
+    "train_rows": 145038,
+    "train_rows_by_source": {
+      "roman_urdu_toxic": 29294,
+      "macd": 25862,
+      "romim2021": 23741,
+      "mahahate_2class": 23524,
+      "hatexplain": 15073,
+      "mody2023_curated": 11752,
+      "romanised_copy": 10357,
+      "constraint2021": 4891,
+      "synthetic": 544
+    },
+    "effective_weight_by_source": {
+      "constraint2021": 4891.0,
+      "hatexplain": 15073.0,
+      "macd": 25862.0,
+      "mahahate_2class": 23524.0,
+      "mody2023_curated": 11752.0,
+      "roman_urdu_toxic": 29294.0,
+      "romanised_copy": 10357.0,
+      "romim2021": 23741.0,
+      "synthetic": 544.0
+    },
+    "validation_and_test": "identical to v3"
+  },
+  "runs": [
+    "b-muril-v3clean-s1",
+    "b-xlmr-v3clean-s1",
+    "b-muril-v3clean-s2",
+    "b-xlmr-v3clean-s2",
+    "b-muril-v3clean-s3",
+    "b-xlmr-v3clean-s3"
+  ]
+}
