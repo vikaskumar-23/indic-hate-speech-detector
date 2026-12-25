@@ -23,14 +23,20 @@ GO_LIVE_LIMIT = 0.01  # golive_check.RULE: the most any language may lose
 # Arm v3-syn-nohx, the only arm published with this script. HateXplain is not in its training rows.
 TRAINING_DATA = """| Dataset | Used for | Licence |
 |---|---|---|
-| [Curated hate speech dataset](https://data.mendeley.com/datasets/9sxpkmm8xn/1) (Mody et al., 2023) | English | CC BY 4.0 |
+| [Curated hate speech dataset](https://data.mendeley.com/datasets/9sxpkmm8xn/1) (Mody et al., 2023) | English | CC BY 4.0 from its compilers; the terms of the 18 datasets inside it were not checked one by one |
 | [L3Cube-MahaHate](https://github.com/l3cube-pune/MarathiNLP), 2-class (Velankar et al., 2022) | Marathi | CC BY-NC-SA 4.0 |
 | [Bengali hate speech dataset](https://www.kaggle.com/datasets/naurosromim/bengali-hate-speech-dataset) (Romim et al., 2021) | Bengali | CC BY-NC 4.0 |
 | [MACD](https://github.com/ShareChatAI/MACD), Hindi part (Gupta et al., 2022) | Hindi | CC BY-NC-SA 4.0 |
-| [CONSTRAINT-2021 hostile posts](https://github.com/mohit19014/Hindi-Hostility-Detection-CONSTRAINT-2021) (Bhardwaj et al., 2020) | Hindi | Authors' terms: research purposes only, no named licence. Taken from [LlamaLens-Hindi](https://huggingface.co/datasets/QCRI/LlamaLens-Hindi), which republishes it as CC BY-NC-SA 4.0 |
+| [CONSTRAINT-2021 hostile posts](https://github.com/mohit19014/Hindi-Hostility-Detection-CONSTRAINT-2021) (Bhardwaj et al., 2020) | Hindi | The authors name no licence; their terms are quoted below. Taken from [LlamaLens-Hindi](https://huggingface.co/datasets/QCRI/LlamaLens-Hindi), whose publisher QCRI labelled its copy CC BY-NC-SA 4.0 |
 | [Roman Urdu Toxic corpus](https://huggingface.co/datasets/hafiz-hassaan-saeed/Roman-Urdu-Toxic-Corpus) | Hindi/Urdu in English letters | CC BY 4.0 |
 | Copies of the MACD and CONSTRAINT-2021 rows in English letters, made by a rule-based script | Hindi/Urdu in English letters | As the originals |
 | 544 synthetic comments written for this project | English, and Hindi/Urdu in English letters | This project's own |"""  # noqa: E501
+CONSTRAINT_TERMS = """**Terms of the CONSTRAINT-2021 data.** Its authors give no licence. Their
+[repository](https://github.com/mohit19014/Hindi-Hostility-Detection-CONSTRAINT-2021) says: "By
+downloading you agree to use the datasets for research purposes only". The terms of the shared task
+([CodaLab 26654](https://competitions.codalab.org/competitions/26654)) say: "You agree not to
+redistribute the data except for the purpose of non-commercial and academic-research". The authors
+do not state terms for models trained on the data. No dataset rows are in this repository."""
 
 
 def check_bundle(bundle: Path) -> dict:
@@ -107,15 +113,17 @@ site's model chooser), each in its 8-bit form at its own threshold:
 
 {verdict_text}{recall}
 
-**Intended use:** helping human moderators decide what to read first. Not for automatic removal.
+**Intended use:** it flags comments for a person to review; it does not remove them.
 **Labels:** taken from the datasets below (each with its own definition and annotators); the
 positive class merges what they call hate, offensive, abusive and profane.
 **Training data:**
 
 {TRAINING_DATA}
 
-**Licence:** CC BY-NC-SA 4.0, because several training datasets are non-commercial and share-alike.
-Research and demonstration only.
+{CONSTRAINT_TERMS}
+
+**Licence of these model files:** CC BY-NC-SA 4.0, chosen by this project because several training
+datasets are non-commercial or share-alike. For research and non-commercial use only.
 **Known weak spots:** English is the weakest language; sarcasm, reclaimed words and dialects; hard
 hand-written probe sets of everyday comments are flagged far more often than the test sets show.
 """

@@ -18,9 +18,10 @@ is what the model learns. The sections below give each source's own definition a
 | `macd/hindi_*.csv` | Hindi | 33,639 | MACD Hindi | CC BY-NC-SA 4.0 | Pinned commit + SHA-256 |
 | `hatecheckhin/*.csv` | Hindi | 4,754 | HateCheckHIn functional tests | MIT | Used only to audit `hindi.csv`, never for training |
 
-Several licences are non-commercial (NC) and one is share-alike (SA), so the trained model and the
-app are for research and demonstration only. The published model weights carry
-CC BY-NC-SA 4.0 for that reason.
+Several licences are non-commercial (NC), some are also share-alike (SA), and the CONSTRAINT-2021
+authors allow research use only, so the trained models and the app are for research and
+non-commercial use. This project publishes its model weights under CC BY-NC-SA 4.0 for that reason.
+The CONSTRAINT-2021 authors do not state terms for models trained on their data.
 
 ## English: `english.csv`
 
@@ -87,10 +88,12 @@ releases (data version v2).
 - **Origin.** *Hostility Detection Dataset in Hindi* (Bhardwaj, Akhtar, Ekbal, Das and Chakraborty,
   2020, arXiv:2011.03588), released for the CONSTRAINT-2021 shared task through CodaLab. The authors'
   repository (github.com/mohit19014/Hindi-Hostility-Detection-CONSTRAINT-2021) names no licence and
-  says "By downloading you agree to use the datasets for research purposes only"; the CodaLab terms
-  allow redistributing the data only for "non-commercial and academic-research". The copy used here is QCRI's republication in LlamaLens-Hindi
-  (huggingface.co/datasets/QCRI/LlamaLens-Hindi, CC BY-NC-SA 4.0, revision `f5a1ded6`), which keeps
-  the original multi-label tags. 8,180 Twitter, Facebook and WhatsApp posts.
+  says "By downloading you agree to use the datasets for research purposes only". The CodaLab terms
+  (competition 26654) say "You agree not to redistribute the data except for the purpose of
+  non-commercial and academic-research". The copy used here is QCRI's republication in
+  LlamaLens-Hindi (huggingface.co/datasets/QCRI/LlamaLens-Hindi, revision `f5a1ded6`), which keeps
+  the original multi-label tags; QCRI labelled that copy CC BY-NC-SA 4.0. 8,180 Twitter, Facebook
+  and WhatsApp posts.
 - **Label.** Each post has a set of tags from fake, hate, offensive, defamation and non-hostile.
   - Any set containing `hate` or `offensive` maps to 1.
   - `non-hostile` maps to 0.
