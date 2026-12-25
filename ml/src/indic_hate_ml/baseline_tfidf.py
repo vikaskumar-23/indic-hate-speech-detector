@@ -5,17 +5,25 @@
 Character n-grams need no tokenizer and work the same for every script. The
 regularisation strength C is picked on validation macro-F1 at a 0.5 cut-off;
 the decision threshold itself is tuned later in ``evaluate.py`` like every model.
+
+The fitted vectorizer and model are saved as one scikit-learn pipeline in
+``ml/artifacts/models/tfidf-<data>/`` with the validation threshold (decision 5), so the API can
+serve the baseline before any transformer exists (rebuild guide, steps 05 and 06).
 """
 
 import argparse
+import json
 import time
 
+import joblib
 import mlflow
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
 
-from indic_hate_ml.metrics import binary_report
+from indic_hate_ml.metrics import binary_report, tune_threshold
+from indic_hate_ml.paths import MODELS_DIR
 from indic_hate_ml.predictions import eval_splits, load_split, save_predictions
 from indic_hate_ml.tracking import setup_mlflow
 
@@ -74,7 +82,13 @@ def run(data: str) -> None:
             },
             probs,
         )
-    print(f"{name}: best C={best_c} val macro-F1 at 0.5 = {best_score:.4f}")
+    out = MODELS_DIR / name
+    out.mkdir(parents=True, exist_ok=True)
+    joblib.dump(make_pipeline(vectorizer, best_model), out / "pipeline.joblib", compress=3)
+    threshold = tune_threshold(y_val, probs["val"]["prob"].to_numpy())
+    meta = {"version": name, "threshold": round(float(threshold), 6)}
+    (out / "model_meta.json").write_text(json.dumps(meta, indent=2) + "\n", "utf-8")
+    print(f"{name}: best C={best_c} val macro-F1 at 0.5 = {best_score:.4f}; saved {out}")
 
 
 def main() -> None:

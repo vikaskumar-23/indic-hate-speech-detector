@@ -1,0 +1,67 @@
+name: Guide rebuild
+
+# Rebuilds a guide branch commit by commit: at every step the Python lint and tests, and (once
+# web/ exists) the web lint, tests and build must pass. Writes the test counts the guide quotes.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Guide branch to rebuild
+        required: true
+        default: guide-draft-1
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+          path: guide
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: guide/uv.lock
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Rebuild step by step
+        working-directory: guide
+        run: |
+          set -euo pipefail
+          echo '[]' > ../counts.json
+          lock=""
+          for c in $(git rev-list --reverse HEAD); do
+            msg=$(git log -1 --format=%s "$c"); step=${msg%%:*}
+            git checkout -q --force "$c"; git clean -qfdx -e .venv -e web/node_modules
+            echo "::group::$msg"
+            uv sync --frozen --all-packages -q
+            uv run ruff check . && uv run ruff format --check .
+            uv run pytest -q -p no:cacheprovider | tee ../pytest.txt | tail -3
+            api_tests=$(grep -oE '[0-9]+ passed' ../pytest.txt | grep -oE '[0-9]+' || echo 0)
+            web_tests=0
+            if [ -f web/package.json ]; then
+              now=$(sha256sum web/package-lock.json | cut -c1-16)
+              [ "$now" = "$lock" ] || (cd web && npm ci --no-audit --no-fund --loglevel=error); lock=$now
+              (cd web && npm run -s lint && npm run -s format:check >/dev/null && npm test 2>&1 | tee ../../web.txt | tail -5 && npm run -s build >/dev/null)
+              web_tests=$(grep -oE 'Tests +[0-9]+ passed' ../web.txt | grep -oE '[0-9]+' | head -1 || echo 0)
+            fi
+            python3 - "$step" "$api_tests" "$web_tests" <<'PY'
+          import json, sys
+          rows = json.load(open("../counts.json"))
+          rows.append({"step": sys.argv[1], "api_tests": int(sys.argv[2]), "web_tests": int(sys.argv[3])})
+          json.dump(rows, open("../counts.json", "w"), indent=1)
+          PY
+            echo "::endgroup::"
+          done
+          cat ../counts.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide-counts
+          path: counts.json
