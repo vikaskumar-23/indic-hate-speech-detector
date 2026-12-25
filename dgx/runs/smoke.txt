@@ -1,0 +1,3 @@
+# Smoke test: 4,000 rows per split, 12 short epochs. Submit with --time=00:03:00 so the first
+# job is cut off mid-training; its follow-up job must resume from the last checkpoint.
+smoke-muril-v2 --model muril --data v2 --limit 4000 --epochs 12 --seed 1
