@@ -2,8 +2,8 @@
 
 Each entry is a serving bundle in a local folder, or a Hub repo at a pinned revision that is
 downloaded into a cache folder the first time it is chosen. At most `max_loaded` models stay in
-memory; on Vercel that is one, because /tmp (where downloads go) holds 512 MB and one 8-bit model is
-about 250 MB, so choosing another model replaces the loaded one and deletes its download.
+memory; on Vercel that is one, because /tmp (where downloads go) is limited and one 8-bit model is
+250 to 290 MB, so choosing another model replaces the loaded one and deletes its download.
 """
 
 import shutil

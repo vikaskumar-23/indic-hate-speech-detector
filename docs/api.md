@@ -111,5 +111,6 @@ validation threshold):
 without it the default model answers, and an unknown id gives `UNKNOWN_MODEL` (400). The models come
 from the `MODELS` setting (a JSON list of `{id, label, version}` plus either `dir`, a local bundle,
 or `repo` and `revision` on the Hub). At most `MAX_LOADED_MODELS` (default 1) stay loaded: on Vercel
-choosing another model replaces the loaded one, because `/tmp` holds about two bundles at most.
+choosing another model replaces the loaded one: `/tmp` is limited, a bundle is 250 to 290 MB, and
+memory holds one model comfortably.
 Without `MODELS` the server serves the single bundle in `MODEL_DIR`, as before.

@@ -235,7 +235,8 @@ from the committed reports in `ml/reports/`.
 - **Choice.** The API keeps a registry of models (`api/app/registry.py`); visitors pick one with
   `?model=`, the site shows a picker only when more than one is offered, and the "How good is it?"
   page compares the served model with the newer ones on the same held-out comments.
-- **Why one at a time.** Vercel's `/tmp` holds 512 MB and an 8-bit model is 250-290 MB, so the
+- **Why one at a time.** Vercel's writable `/tmp` is limited and an 8-bit model is 250-290 MB (the
+  exact limit was not confirmed in the current Vercel docs), so the
   registry keeps one model loaded and deletes the previous download when someone switches.
 - **Status.** Built and tested with local bundles. Serving the v3 models needs their bundles on the
   Hub (uploading needs the author's token) and then only a `MODELS` value with repo ids and
