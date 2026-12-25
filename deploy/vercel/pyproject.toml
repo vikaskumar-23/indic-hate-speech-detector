@@ -1,0 +1,20 @@
+# Vercel project for the hosted demo (Root Directory: deploy/vercel). The whole FastAPI app,
+# including the built React app, runs as one Python function. build.py gathers the code,
+# reports, model and web build next to server.py. Versions match the workspace uv.lock.
+[project]
+name = "indic-hate-vercel"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.168.4",
+    "httpx==0.29.0",
+    "numpy==2.5.5",
+    "pydantic-settings==2.16.4",
+    "scikit-learn==1.10.0",
+]
+
+[tool.vercel]
+entrypoint = "server:app"
+
+[tool.vercel.scripts]
+build = "python build.py"
