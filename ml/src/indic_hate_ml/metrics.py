@@ -58,3 +58,23 @@ def sliced_reports(df: pd.DataFrame, threshold: float, by: str) -> dict[str, dic
         str(group): binary_report(part["label"].to_numpy(), part["prob"].to_numpy(), threshold)
         for group, part in df.groupby(by, sort=True)
     }
+
+
+# Written down before any v3 training: the one number used for model choice, tuning and early
+# stopping, so a large group cannot hide a weak one.
+SELECTION_RULE = (
+    "The plain average of macro-F1 over the language groups in the validation split (English, "
+    "Hindi, Marathi, Bengali and, from v3 on, Hindi or Urdu in English letters), each at a 0.5 "
+    "cut-off during training and at the model's own threshold afterwards."
+)
+
+
+def selection_score(
+    y_true: np.ndarray, prob: np.ndarray, groups: np.ndarray, threshold: float = 0.5
+) -> float:
+    """Mean macro-F1 over groups (see SELECTION_RULE)."""
+    scores = [
+        binary_report(y_true[groups == g], prob[groups == g], threshold)["macro_f1"]
+        for g in np.unique(groups)
+    ]
+    return float(np.mean(scores))
