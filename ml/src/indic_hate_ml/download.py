@@ -20,6 +20,14 @@ _LLAMALENS = (
 )
 _MACD = "https://raw.githubusercontent.com/ShareChatAI/MACD/41cba9bd44a70fabeb93fdaf1e75d80876b89666/dataset"
 _HATECHECKHIN = "https://raw.githubusercontent.com/hate-alert/hatecheckhin/41e3571824e856ddd3689b2d343ca1c203a6fd0a"
+# Data version v3 (romanised Hindi/Urdu and English).
+_RUHSOLD = "https://raw.githubusercontent.com/haroonshakeel/roman_urdu_hate_speech/f2f66aa38f59c71254fae57649ada9aeb5d9d1bd"
+_HATECHECK = "https://raw.githubusercontent.com/paul-rottger/hatecheck-data/3490854f969111a32c55c05f0d9788b471337fa9"
+_HATEXPLAIN = "https://raw.githubusercontent.com/hate-alert/HateXplain/01d742279dac941981f53806154481c0e15ee686/Data"
+_RUT = (
+    "https://huggingface.co/datasets/hafiz-hassaan-saeed/Roman-Urdu-Toxic-Corpus/resolve/"
+    "87561e5d70cce3f4018111ac6fcf5655cf8c68fb"
+)
 
 
 @dataclass(frozen=True)
@@ -68,6 +76,36 @@ RAW_FILES = (
         "hatecheckhin/monolingual_functionalities.csv",
         "0e36b4fa33b146ac4e6f251cf2a714efc6776d903a3d9842936d2594d4c0a78c",
         f"{_HATECHECKHIN}/monolingual_functionalities.csv",
+    ),
+    RawFile(
+        "ruhsold/task_1_train.tsv",
+        "6236116609a80aaf6b9c7fab8f8d236b148d4638c6255a178c0d79d7766aa3b4",
+        f"{_RUHSOLD}/task_1_train.tsv",
+    ),
+    RawFile(
+        "ruhsold/task_1_validation.tsv",
+        "eff8a097b0d8974bec2158b8e0512b43537cbf796c828ca64fd3841fc8dee0cb",
+        f"{_RUHSOLD}/task_1_validation.tsv",
+    ),
+    RawFile(
+        "ruhsold/task_1_test.tsv",
+        "c08a90dd63e35a0eb3737c90f7bc09917b2832e56ffab8b37fff89499a419fe2",
+        f"{_RUHSOLD}/task_1_test.tsv",
+    ),
+    RawFile(
+        "hatecheck/test_suite_cases.csv",
+        "ecf0dc1e93fccc90b6f880e632b19e635c0f0a68b3157915a9e20b6938f121cf",
+        f"{_HATECHECK}/test_suite_cases.csv",
+    ),
+    RawFile(
+        "hatexplain/dataset.json",
+        "63bb3340fee0ec469b09690d04cb68f7c187787dd8b83807f071892c084967fb",
+        f"{_HATEXPLAIN}/dataset.json",
+    ),
+    RawFile(
+        "rut/RUT.parquet",
+        "921aba2d95511917887f0246f718b0371cd7912378ac0fb83110bfac6744e675",
+        f"{_RUT}/RUT.parquet",
     ),
 )
 
