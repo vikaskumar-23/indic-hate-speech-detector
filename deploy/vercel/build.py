@@ -1,10 +1,11 @@
 """Vercel build step: put the API code, reports, model fetcher and built web app next to
 server.py.
 
-Runs after Vercel installs pyproject.toml's dependencies. The model is NOT bundled: Vercel
-caps a function's own files at 225 MB after dependency optimisation, and the model alone is
-250 MB, so server.py downloads it from the Hub (pinned MODEL_REVISION) into /tmp at a cold
-start. Set LOCAL_MODEL_DIR to copy a local serving bundle into ./model for local runs.
+Runs after Vercel installs pyproject.toml's dependencies. The model is NOT bundled. With it, the
+first deploy failed: "Total bundle size (302.93 MB) exceeds the maximum function size (225 MB)
+even after optimizing dependencies" (LAMBDA_SIZE_EXCEEDED, build log of 24 Dec 2026). The model
+alone is 250 MB, so server.py downloads it from the Hub (pinned MODEL_REVISION) into /tmp at a
+cold start. Set LOCAL_MODEL_DIR to copy a local serving bundle into ./model for local runs.
 """
 
 import os
