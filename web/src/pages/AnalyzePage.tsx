@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { LanguageCode, Prediction } from '../api/types'
+import type { LanguageCode, Prediction, YouTubeResponse } from '../api/types'
 import { useModelCard } from '../api/useModelCard'
 import { ReviewQueue } from '../components/ReviewQueue'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
+import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
-import { formatPercent } from '../lib/format'
+import { VideoScanner } from '../components/VideoScanner'
+import { formatCount, formatPercent, formatSeconds } from '../lib/format'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
@@ -30,6 +32,14 @@ const LANGUAGES: [LanguageCode, string][] = [
   ['mr', 'Marathi'],
   ['bn', 'Bengali'],
 ]
+
+function scanCaption(scan: YouTubeResponse): string {
+  const s = scan.summary
+  const time = scan.cached
+    ? 'from a scan in the last 10 minutes'
+    : `scored in ${formatSeconds(s.fetch_ms + s.inference_ms)}`
+  return `“${scan.title}”: ${formatCount(s.total)} comments, ${time}. Not stored anywhere.`
+}
 
 function Explain({ threshold }: { threshold: number | null }) {
   const card = useModelCard()
@@ -127,20 +137,50 @@ export function AnalyzePage() {
       </header>
 
       <div className="rounded-xl border border-rule bg-surface p-5 sm:p-6">
-        <TextChecker
-          onBusy={setBusy}
-          onTextChange={setBoxText}
-          onResult={(response, checked) =>
-            show({
-              items: response.results,
-              threshold: response.threshold,
-              checked,
-              caption:
-                response.results.length === 1
-                  ? 'Your comment, scored just now. Not stored anywhere.'
-                  : `Your ${response.results.length} comments, scored just now. Not stored anywhere.`,
-            })
-          }
+        <Tabs
+          label="What to check"
+          tabs={[
+            {
+              id: 'video',
+              label: 'Scan a video',
+              panel: (
+                <VideoScanner
+                  onBusy={setBusy}
+                  onResult={(scan) =>
+                    show({
+                      items: scan.comments,
+                      threshold: scan.threshold,
+                      caption: scanCaption(scan),
+                      note: scan.stopped_early
+                        ? `Scoring stopped after the first ${formatCount(scan.summary.total)} comments because the server was busy or out of time. Scan fewer comments for a complete result.`
+                        : undefined,
+                    })
+                  }
+                />
+              ),
+            },
+            {
+              id: 'text',
+              label: 'Check your own text',
+              panel: (
+                <TextChecker
+                  onBusy={setBusy}
+                  onTextChange={setBoxText}
+                  onResult={(response, checked) =>
+                    show({
+                      items: response.results,
+                      threshold: response.threshold,
+                      checked,
+                      caption:
+                        response.results.length === 1
+                          ? 'Your comment, scored just now. Not stored anywhere.'
+                          : `Your ${response.results.length} comments, scored just now. Not stored anywhere.`,
+                    })
+                  }
+                />
+              ),
+            },
+          ]}
         />
       </div>
 
