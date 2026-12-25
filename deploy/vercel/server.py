@@ -20,8 +20,21 @@ from fetch_model import fetch
 HERE = Path(__file__).resolve().parent
 paths = {"reports_dir": HERE / "reports", "web_dist_dir": HERE / "web_dist"}
 model_dir = HERE / "model"
+
+
+def logged_fetch(repo: str, revision: str, target: Path) -> None:
+    """Download a model; log the time and the function's peak memory so far (limit 2 GB)."""
+    import resource  # Linux only, like the function
+
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # KB on Linux
+    started = time.perf_counter()
+    fetch(repo, revision, target)
+    seconds = time.perf_counter() - started
+    print(f"{target.name} downloaded in {seconds:.1f} s; peak before {peak:.0f} MB", flush=True)
+
+
 if os.environ.get("MODELS"):
-    app = create_app(Settings(**paths), fetch=fetch)
+    app = create_app(Settings(**paths), fetch=logged_fetch)
 elif not (model_dir / "model.onnx").exists():
     model_dir = Path("/tmp/model")
     if not (model_dir / "model.onnx").exists():
