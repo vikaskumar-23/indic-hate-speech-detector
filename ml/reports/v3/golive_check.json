@@ -1,5 +1,5 @@
 {
-  "rule": "    uv run python -m indic_hate_ml.golive_check",
+  "rule": "A v3 model replaces the live one only if, compared with the live 8-bit model on the same held-out rows, (1) fewer normal comments in Hindi or Urdu typed in English letters are flagged, (2) fewer normal comments of 1 to 5 words are flagged, and (3) no original language (English, Hindi, Marathi, Bengali on the frozen v2 test) loses more than 0.01 macro-F1. Anything else is a trade-off for the author to decide.",
   "live": {
     "groups": {
       "v2_test_en": {
