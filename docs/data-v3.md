@@ -191,7 +191,8 @@ It **fails** the written rule on English by 0.0005: English macro-F1 0.8169 to 0
 | English hate recall | 78.0% | 71.5% |
 | Hindi, Marathi, Bengali macro-F1 change | | -0.0047, -0.0043, +0.0099 |
 
-The rule is not bent: this is a trade-off (fewer false flags everywhere, lower English recall), and
+The rule is not bent: this is a trade-off (fewer false flags in English, romanised and short
+comments, slightly more in Marathi, 8.0% to 9.2%, and lower English recall), and
 the author decides the default. Until then the live model stays.
 
 All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",

@@ -42,3 +42,13 @@ def test_metadata_with_a_path_or_extra_key_is_refused(tmp_path):
         publish_bundle.check_bundle(bundle(tmp_path, {**META, "version": "/home/x/run"}))
     with pytest.raises(SystemExit):
         publish_bundle.check_bundle(bundle(tmp_path, {**META, "source": "a"}))
+
+
+def test_the_card_states_the_missed_rule_and_the_lower_english_recall():
+    path = Path(__file__).resolve().parents[1] / "reports" / "v3" / "golive_nohx.json"
+    card = publish_bundle.model_card(META, json.loads(path.read_text("utf-8")), "xlmr", "base")
+    text = " ".join(card.split())
+    assert "-0.0105 macro-F1" in text
+    assert "missed the rule by 0.0005" in text
+    assert "78.0% (previous default) and 71.5% (this model)" in text
+    assert "passed" not in text

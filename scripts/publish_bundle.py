@@ -19,6 +19,19 @@ SERVING_FILES = {"model.onnx", "tokenizer.json", "model_meta.json"}
 META_KEYS = {"version", "threshold", "max_len", "pad_id", "pad_token", "labels"}
 SUSPICIOUS = re.compile(r"(/home/|/Users/|[A-Za-z]:\\|hf_[A-Za-z0-9]{10,}|@|dgx)", re.IGNORECASE)
 
+GO_LIVE_LIMIT = 0.01  # golive_check.RULE: the most any language may lose
+# Arm v3-syn-nohx, the only arm published with this script. HateXplain is not in its training rows.
+TRAINING_DATA = """| Dataset | Used for | Licence |
+|---|---|---|
+| [Curated hate speech dataset](https://data.mendeley.com/datasets/9sxpkmm8xn/1) (Mody et al., 2023) | English | CC BY 4.0 |
+| [L3Cube-MahaHate](https://github.com/l3cube-pune/MarathiNLP), 2-class (Velankar et al., 2022) | Marathi | CC BY-NC-SA 4.0 |
+| [Bengali hate speech dataset](https://www.kaggle.com/datasets/naurosromim/bengali-hate-speech-dataset) (Romim et al., 2021) | Bengali | CC BY-NC 4.0 |
+| [MACD](https://github.com/ShareChatAI/MACD), Hindi part (Gupta et al., 2022) | Hindi | CC BY-NC-SA 4.0 |
+| [CONSTRAINT-2021 hostile posts](https://github.com/mohit19014/Hindi-Hostility-Detection-CONSTRAINT-2021) (Bhardwaj et al., 2020) | Hindi | Authors' terms: research purposes only, no named licence. Taken from [LlamaLens-Hindi](https://huggingface.co/datasets/QCRI/LlamaLens-Hindi), which republishes it as CC BY-NC-SA 4.0 |
+| [Roman Urdu Toxic corpus](https://huggingface.co/datasets/hafiz-hassaan-saeed/Roman-Urdu-Toxic-Corpus) | Hindi/Urdu in English letters | CC BY 4.0 |
+| Copies of the MACD and CONSTRAINT-2021 rows in English letters, made by a rule-based script | Hindi/Urdu in English letters | As the originals |
+| 544 synthetic comments written for this project | English, and Hindi/Urdu in English letters | This project's own |"""  # noqa: E501
+
 
 def check_bundle(bundle: Path) -> dict:
     """The bundle may hold the three serving files only, and its metadata only known keys."""
@@ -51,20 +64,23 @@ def model_card(meta: dict, report: dict, key: str, base_model: str) -> str:
     )
     english = new["verdict"]["old_language_change"]["en"]
     recall = (
-        f" English hate recall {100 * live['groups']['v2_test_en']['hate_recall']:.1f}% (live) and "
-        f"{100 * new['groups']['v2_test_en']['hate_recall']:.1f}% (this model)."
+        f" English hate recall {100 * live['groups']['v2_test_en']['hate_recall']:.1f}% "
+        f"(previous default) and {100 * new['groups']['v2_test_en']['hate_recall']:.1f}% (this model)."
     )
     if new["verdict"]["passes"]:
         verdict_text = (
-            f"English changes by {english:+.4f} macro-F1 against the live model. "
+            f"English changes by {english:+.4f} macro-F1 against the previous default. "
             "The model passed the project's go-live rule (fewer normal romanised and "
             "short comments flagged, no language down more than 0.01), written before its results."
         )
     else:
         verdict_text = (
-            f"English changes by {english:+.4f} macro-F1 against the live model. The project's "
-            "go-live rule allows no language to lose more than 0.01, so this model is offered as a "
-            "choice and becomes the default only by that rule or the author's decision."
+            f"English changes by {english:+.4f} macro-F1 against the previous default. The "
+            "project's written go-live rule allows no language to lose more than "
+            f"{GO_LIVE_LIMIT}, so this model missed the rule by {-english - GO_LIVE_LIMIT:.4f}. "
+            "The author chose it as the default as a trade-off: fewer normal comments flagged in "
+            "English, romanised Hindi/Urdu and short comments, but less English hate found and "
+            "slightly more normal Marathi comments flagged."
         )
     return f"""---
 license: cc-by-nc-sa-4.0
@@ -81,18 +97,22 @@ and Urdu typed in English letters, as hateful or offensive (1) or not (0). Expor
 8-bit weights for CPU serving. Decision threshold {meta["threshold"]:.4f}, chosen on validation data
 (`model_meta.json`).
 
-Held-out test comments, this model against the model live on the project's site, each in its 8-bit
-form at its own threshold:
+Held-out test comments, this model against the previous default (MuRIL v2, still offered in the
+site's model chooser), each in its 8-bit form at its own threshold:
 
-| Comments | Rows | Macro-F1 live | Macro-F1 new | Normal flagged live | Normal flagged new |
+| Comments | Rows | Macro-F1 before | Macro-F1 now | Normal flagged before | Normal flagged now |
 |---|---|---|---|---|---|
 {rows}
 
 {verdict_text}{recall}
 
 **Intended use:** helping human moderators decide what to read first. Not for automatic removal.
-**Labels:** taken from public datasets (each with its own definition and annotators); the positive
-class merges what they call hate, offensive, abusive and profane.
+**Labels:** taken from the datasets below (each with its own definition and annotators); the
+positive class merges what they call hate, offensive, abusive and profane.
+**Training data:**
+
+{TRAINING_DATA}
+
 **Licence:** CC BY-NC-SA 4.0, because several training datasets are non-commercial and share-alike.
 Research and demonstration only.
 **Known weak spots:** English is the weakest language; sarcasm, reclaimed words and dialects; hard
