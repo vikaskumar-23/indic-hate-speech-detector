@@ -9,6 +9,7 @@ const HINTS: Record<string, string> = {
   YOUTUBE_NOT_CONFIGURED: 'You can still check single comments in the Text tab.',
   RATE_LIMITED: 'You can still check single comments in the Text tab.',
   SERVER_BUSY: 'Wait a few seconds and send the request again.',
+  MODEL_BUSY: 'Or switch back to the model that is in use.',
 }
 
 export function ErrorNotice({ error }: { error: unknown }) {

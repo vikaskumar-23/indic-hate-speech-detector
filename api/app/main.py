@@ -6,7 +6,7 @@ uv run uvicorn app.main:create_app --factory --port 8102
 import json
 import logging
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -76,12 +76,13 @@ def _read_json(path: Path) -> dict | None:
     return json.loads(path.read_text("utf-8")) if path.exists() else None
 
 
-def get_classifier(request: Request, model: str | None = None) -> Classifier:
-    """The model named by the `model` query parameter, or the default one."""
+def get_classifier(request: Request, model: str | None = None) -> Iterator[Classifier]:
+    """The model named by the `model` query parameter, or the default one, held for the request."""
     registry = request.app.state.registry
     if registry is None:
         raise ApiError("MODEL_UNAVAILABLE")
-    return registry.get(model)
+    with registry.using(model) as classifier:
+        yield classifier
 
 
 def get_youtube(request: Request) -> YouTubeClient:
@@ -149,8 +150,10 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.registry = _build_registry(settings, fetch)
-    # the default model is loaded at start-up, so /health reports it and the first request is fast
-    app.state.classifier = app.state.registry.get(None) if app.state.registry else None
+    # the default model is loaded at start-up, so the first request is fast; only its version is
+    # kept here, because a reference would keep it in memory after a visitor switches models
+    registry = app.state.registry
+    app.state.default_version = registry.get(None).version if registry else None
     app.state.http = httpx.Client()
     app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
     app.state.examples = None  # scored on first request, then reused
@@ -185,11 +188,8 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
 
     @app.get("/health")
     async def health(request: Request) -> HealthResponse:
-        classifier = request.app.state.classifier
-        return HealthResponse(
-            status="ok" if classifier else "degraded",
-            model_version=classifier.version if classifier else None,
-        )
+        version = request.app.state.default_version
+        return HealthResponse(status="ok" if version else "degraded", model_version=version)
 
     @app.post("/api/predict")
     def predict(body: PredictRequest, classifier: ClassifierDep) -> PredictResponse:

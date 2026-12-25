@@ -125,3 +125,64 @@ def test_scores_come_from_every_go_live_report(settings, tmp_path: Path) -> None
         (tmp_path / "v3" / name).write_text(json.dumps(report), "utf-8")
     with TestClient(main.create_app(settings.model_copy(update={"reports_dir": tmp_path}))) as c:
         assert sorted(c.get("/api/models").json()["scores"]) == ["live", "nohx", "v3syn"]
+
+
+def test_a_switch_waits_until_the_loaded_model_is_free(tmp_path: Path) -> None:
+    import threading
+
+    loads = []
+    registry = ModelRegistry(entries(tmp_path), load=lambda f: loads.append(f.name) or Fake(f))
+    got_b = threading.Event()
+
+    def switch() -> None:
+        with registry.using("b"):
+            got_b.set()
+
+    with registry.using("a"):
+        switcher = threading.Thread(target=switch)
+        switcher.start()
+        assert not got_b.wait(0.3)  # B is not loaded while a scan still uses A
+        with registry.using("a") as again:  # the loaded model is not blocked
+            assert again.version == "a"
+        assert loads == ["a"]
+    switcher.join(5)
+    assert got_b.is_set()
+    assert loads == ["a", "b"]
+
+
+def test_a_switch_gives_up_with_model_busy(tmp_path: Path) -> None:
+    registry = ModelRegistry(entries(tmp_path), load=Fake, wait_seconds=0.2)
+    with registry.using("a"), pytest.raises(ApiError) as error:
+        registry.get("b")
+    assert error.value.code == "MODEL_BUSY"
+    assert registry.get("b").version == "b"  # once A is free the switch works
+
+
+def test_a_scan_that_raises_still_frees_its_model(tmp_path: Path) -> None:
+    registry = ModelRegistry(entries(tmp_path), load=Fake, wait_seconds=0.2)
+    with pytest.raises(RuntimeError), registry.using("a"):
+        raise RuntimeError("scan failed")
+    assert registry.get("b").version == "b"
+
+
+def test_after_a_switch_the_app_keeps_no_old_model_alive(settings, tmp_path, monkeypatch) -> None:
+    import gc
+    import weakref
+
+    from app import main
+    from fastapi.testclient import TestClient
+
+    made = []
+    monkeypatch.setattr(
+        main, "OnnxClassifier", lambda folder, threads=0: made.append(Fake(folder)) or made[-1]
+    )
+    for name in ("live", "v3"):
+        (tmp_path / name).mkdir()
+    models = [{"id": n, "label": n, "version": n, "dir": str(tmp_path / n)} for n in ("live", "v3")]
+    with TestClient(main.create_app(settings.model_copy(update={"models": models}))) as client:
+        first = weakref.ref(made.pop(0))
+        client.post("/api/predict?model=v3", json={"texts": ["hi"]})
+        made.clear()
+        gc.collect()
+        assert first() is None  # only the registry held the default model
+        assert client.get("/health").json()["model_version"] == "live"

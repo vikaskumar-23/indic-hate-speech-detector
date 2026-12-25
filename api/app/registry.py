@@ -4,12 +4,18 @@ Each entry is a serving bundle in a local folder, or a Hub repo at a pinned revi
 downloaded into a cache folder the first time it is chosen. At most `max_loaded` models stay in
 memory; on Vercel that is one, because /tmp (where downloads go) is limited and one 8-bit model is
 250 to 290 MB, so choosing another model replaces the loaded one and deletes its download.
+
+A model is replaced only when no request is using it (`using` counts them): otherwise a running
+scan would keep the old model in memory next to the new one, and two models (about 0.95 and
+1.23 GB at the peak of a 500-comment scan) do not fit in a 2 GB function. A switch waits up to
+`wait_seconds` and then answers MODEL_BUSY; requests for the loaded model are never held up by it.
 """
 
 import shutil
 import threading
-from collections import OrderedDict
-from collections.abc import Callable
+from collections import Counter, OrderedDict
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,6 +41,7 @@ class ModelRegistry:
         fetch: Callable[[str, str, Path], None] | None = None,
         cache_dir: Path | None = None,
         max_loaded: int = 1,
+        wait_seconds: float = 30.0,
     ) -> None:
         if not entries:
             raise ValueError("at least one model is needed")
@@ -43,7 +50,9 @@ class ModelRegistry:
         self._load, self._fetch, self._cache = load, fetch, cache_dir
         self._max = max_loaded
         self._loaded: OrderedDict[str, Classifier] = OrderedDict()
-        self._lock = threading.Lock()
+        self._lock = threading.Condition()  # notified whenever a request stops using a model
+        self._users: Counter[str] = Counter()
+        self._wait = wait_seconds
 
     def _folder(self, entry: ModelEntry) -> Path:
         if entry.dir is not None:
@@ -61,13 +70,37 @@ class ModelRegistry:
         return target
 
     def get(self, model_id: str | None) -> Classifier:
+        """Load (if needed) and return a model without holding it, e.g. at start-up."""
+        with self.using(model_id) as classifier:
+            return classifier
+
+    @contextmanager
+    def using(self, model_id: str | None) -> Iterator[Classifier]:
+        """The chosen model, counted as in use until the block ends (also when it raises)."""
         model_id = model_id or self.default
+        classifier = self._acquire(model_id)
+        try:
+            yield classifier
+        finally:
+            with self._lock:
+                self._users[model_id] -= 1
+                self._lock.notify_all()
+
+    def _acquire(self, model_id: str) -> Classifier:
         entry = self.entries.get(model_id)
         if entry is None:
             raise ApiError("UNKNOWN_MODEL")
         with self._lock:
+
+            def ready() -> bool:  # loaded already, or the models it would replace are idle
+                evict = list(self._loaded)[: max(0, len(self._loaded) - self._max + 1)]
+                return model_id in self._loaded or not any(self._users[m] for m in evict)
+
+            if not self._lock.wait_for(ready, timeout=self._wait):
+                raise ApiError("MODEL_BUSY")
             if model_id in self._loaded:
                 self._loaded.move_to_end(model_id)
+                self._users[model_id] += 1
                 return self._loaded[model_id]
             while len(self._loaded) >= self._max:
                 old, _ = self._loaded.popitem(last=False)
@@ -81,6 +114,7 @@ class ModelRegistry:
                     shutil.rmtree(folder, ignore_errors=True)
                 raise
             self._loaded[model_id] = classifier
+            self._users[model_id] += 1
             return classifier
 
     def describe(self) -> list[dict]:

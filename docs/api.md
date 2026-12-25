@@ -19,6 +19,9 @@ All errors share one shape:
 | `UPSTREAM_TIMEOUT` | 504 | YouTube did not answer within 10 s |
 | `UPSTREAM_ERROR` | 502 | Any other YouTube failure |
 | `MODEL_UNAVAILABLE` | 503 | The server started without a model bundle |
+| `SERVER_BUSY` | 503 | Both inference slots stayed busy for 30 s |
+| `UNKNOWN_MODEL` | 400 | `?model=` names no model on this server |
+| `MODEL_BUSY` | 503 | Another request still used the loaded model after 30 s, so the switch was refused |
 
 ## `GET /health`
 
@@ -111,6 +114,9 @@ validation threshold):
 without it the default model answers, and an unknown id gives `UNKNOWN_MODEL` (400). The models come
 from the `MODELS` setting (a JSON list of `{id, label, version}` plus either `dir`, a local bundle,
 or `repo` and `revision` on the Hub). At most `MAX_LOADED_MODELS` (default 1) stay loaded: on Vercel
-choosing another model replaces the loaded one: `/tmp` is limited, a bundle is 250 to 290 MB, and
-memory holds one model comfortably.
+choosing another model replaces the loaded one: `/tmp` is limited and a bundle is 250 to 290 MB.
+A model is replaced only when no request is still using it, because a running scan would keep it in
+memory next to the new one (peaks of about 0.95 and 1.23 GB for 500 comments, in a 2 GB function).
+A switch waits up to 30 s and then answers `MODEL_BUSY` (503); requests for the loaded model go
+ahead meanwhile.
 Without `MODELS` the server serves the single bundle in `MODEL_DIR`, as before.

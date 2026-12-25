@@ -17,6 +17,7 @@ ErrorCode = Literal[
     "RATE_LIMITED",
     "NOT_FOUND",
     "UNKNOWN_MODEL",
+    "MODEL_BUSY",
 ]
 
 _DETAILS: dict[str, tuple[int, str]] = {
@@ -36,6 +37,7 @@ _DETAILS: dict[str, tuple[int, str]] = {
     "RATE_LIMITED": (429, "Too many video scans from your network. Try again in a few minutes."),
     "NOT_FOUND": (404, "There is no API endpoint at this address."),
     "UNKNOWN_MODEL": (400, "There is no model with that name on this server."),
+    "MODEL_BUSY": (503, "Another scan is still using the other model. Try again in a moment."),
 }
 
 
