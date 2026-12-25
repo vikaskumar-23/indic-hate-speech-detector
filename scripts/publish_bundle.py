@@ -50,6 +50,10 @@ def model_card(meta: dict, report: dict, key: str, base_model: str) -> str:
         if (g := new["groups"][k])
     )
     english = new["verdict"]["old_language_change"]["en"]
+    recall = (
+        f" English hate recall {100 * live['groups']['v2_test_en']['hate_recall']:.1f}% (live) and "
+        f"{100 * new['groups']['v2_test_en']['hate_recall']:.1f}% (this model)."
+    )
     if new["verdict"]["passes"]:
         verdict_text = (
             f"English changes by {english:+.4f} macro-F1 against the live model. "
@@ -84,14 +88,15 @@ form at its own threshold:
 |---|---|---|---|---|---|
 {rows}
 
-{verdict_text}
+{verdict_text}{recall}
 
 **Intended use:** helping human moderators decide what to read first. Not for automatic removal.
 **Labels:** taken from public datasets (each with its own definition and annotators); the positive
 class merges what they call hate, offensive, abusive and profane.
 **Licence:** CC BY-NC-SA 4.0, because several training datasets are non-commercial and share-alike.
 Research and demonstration only.
-**Known weak spots:** English is the weakest language; sarcasm, reclaimed words and dialects.
+**Known weak spots:** English is the weakest language; sarcasm, reclaimed words and dialects; hard
+hand-written probe sets of everyday comments are flagged far more often than the test sets show.
 """
 
 
