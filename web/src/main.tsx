@@ -14,6 +14,11 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <AnalyzePage /> },
+      {
+        path: '/model-card',
+        // Charts are only needed here, so the Analyze page loads without them.
+        lazy: () => import('./pages/ModelCardPage').then((m) => ({ Component: m.ModelCardPage })),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
