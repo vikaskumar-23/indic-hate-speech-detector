@@ -221,6 +221,10 @@ def build_arm(arm: str, extra_train: pd.DataFrame | None = None, clean: bool = F
             [train[train["source"] != "romanised_copy"], all_romanised(train, taken)],
             ignore_index=True,
         )
+    if arm == "v3-syn2":  # v3-syn plus the pronoun additions (pronoun_arm.py)
+        from indic_hate_ml.pronoun_arm import training_rows
+
+        extra_train = pd.concat([extra_train, training_rows()], ignore_index=True)
     if arm == "v3-nohx":  # tests whether HateXplain's label definition pulls old English away
         train = train[train["source"] != "hatexplain"]
     if extra_train is not None:
@@ -253,12 +257,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--with-synthetic", help="the review page's exported answers CSV")
     parser.add_argument(
-        "--arm", choices=["v3-rom", "v3-syn", "v3-nohx"], help="build a training-data arm on v3"
+        "--arm",
+        choices=["v3-rom", "v3-syn", "v3-syn2", "v3-nohx"],
+        help="build a training-data arm on v3",
     )
     args = parser.parse_args()
-    if args.arm == "v3-syn":
+    if args.arm in ("v3-syn", "v3-syn2"):
         answers = args.with_synthetic or "ml/data/v3/review_answers_labels-1.csv"
-        print(json.dumps(build_arm("v3-syn", synthetic_rows(answers)), indent=1))
+        print(json.dumps(build_arm(args.arm, synthetic_rows(answers)), indent=1))
         return
     if args.arm:
         print(json.dumps(build_arm(args.arm), indent=1))

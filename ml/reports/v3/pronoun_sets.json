@@ -1,0 +1,11 @@
+{
+  "probe": {
+    "normal": 155,
+    "hateful": 128
+  },
+  "additions": {
+    "normal": 193,
+    "hateful": 44
+  },
+  "review_page": "pronoun_review_batch.csv"
+}

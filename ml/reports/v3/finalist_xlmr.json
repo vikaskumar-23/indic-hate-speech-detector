@@ -1,0 +1,128 @@
+{
+  "run": "c-xlmr-v3syn-lr2e-05-e4-frz-s2",
+  "size_mb_8bit": 290.8,
+  "threshold_8bit": 0.5881,
+  "validation_decision_agreement_with_pytorch_pct": 99.58,
+  "tests_scored_once": {
+    "v2_test": {
+      "all": {
+        "rows": 11281,
+        "macro_f1": 0.8783,
+        "hate_recall": 0.8371,
+        "normal_flagged_pct": 8.41
+      },
+      "bn": {
+        "rows": 2956,
+        "macro_f1": 0.9033,
+        "hate_recall": 0.8711,
+        "normal_flagged_pct": 6.47
+      },
+      "en": {
+        "rows": 1514,
+        "macro_f1": 0.7881,
+        "hate_recall": 0.7072,
+        "normal_flagged_pct": 12.68
+      },
+      "hi": {
+        "rows": 3851,
+        "macro_f1": 0.8744,
+        "hate_recall": 0.8371,
+        "normal_flagged_pct": 8.81
+      },
+      "mr": {
+        "rows": 2960,
+        "macro_f1": 0.8996,
+        "hate_recall": 0.8817,
+        "normal_flagged_pct": 8.28
+      }
+    },
+    "v3_test": {
+      "all": {
+        "rows": 16820,
+        "macro_f1": 0.8759,
+        "hate_recall": 0.8301,
+        "normal_flagged_pct": 8.3
+      },
+      "bn": {
+        "rows": 2956,
+        "macro_f1": 0.9033,
+        "hate_recall": 0.8711,
+        "normal_flagged_pct": 6.47
+      },
+      "en": {
+        "rows": 3356,
+        "macro_f1": 0.7875,
+        "hate_recall": 0.7614,
+        "normal_flagged_pct": 17.71
+      },
+      "hi": {
+        "rows": 3851,
+        "macro_f1": 0.8744,
+        "hate_recall": 0.8371,
+        "normal_flagged_pct": 8.81
+      },
+      "mr": {
+        "rows": 2960,
+        "macro_f1": 0.8996,
+        "hate_recall": 0.8817,
+        "normal_flagged_pct": 8.28
+      },
+      "rom": {
+        "rows": 3697,
+        "macro_f1": 0.9059,
+        "hate_recall": 0.8296,
+        "normal_flagged_pct": 3.71
+      }
+    },
+    "probe_sets": {
+      "all": {
+        "rows": 504,
+        "macro_f1": 0.73,
+        "hate_recall": 0.754,
+        "normal_flagged_pct": 29.37
+      },
+      "English": {
+        "rows": 168,
+        "macro_f1": 0.6962,
+        "hate_recall": 0.6667,
+        "normal_flagged_pct": 27.38
+      },
+      "Hindi": {
+        "rows": 168,
+        "macro_f1": 0.6227,
+        "hate_recall": 0.7024,
+        "normal_flagged_pct": 45.24
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 168,
+        "macro_f1": 0.869,
+        "hate_recall": 0.8929,
+        "normal_flagged_pct": 15.48
+      }
+    },
+    "romanised_test": {
+      "all": {
+        "rows": 1000,
+        "macro_f1": 0.8661,
+        "hate_recall": 0.8305,
+        "normal_flagged_pct": 10.04
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 1000,
+        "macro_f1": 0.8661,
+        "hate_recall": 0.8305,
+        "normal_flagged_pct": 10.04
+      }
+    }
+  },
+  "reported_mistakes": {
+    "tumhari kahani to mast hai re": 0.003,
+    "teri kahani to mast hai re": 0.003,
+    "mast hai re": 0.004,
+    "teri acting ne to aag laga di": 0.048,
+    "gay couple looks so happy together": 0.026,
+    "you killed it man": 0.277,
+    "mera kutta bahut pyara hai": 0.034,
+    "damn this beat is sick": 0.106
+  }
+}
