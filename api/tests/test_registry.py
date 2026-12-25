@@ -108,3 +108,20 @@ def test_an_interrupted_download_is_retried_next_time(tmp_path: Path) -> None:
     assert not (tmp_path / "cache" / "h").exists()  # nothing half-downloaded is left behind
     assert registry.get("h").version == "h"
     assert len(calls) == 2
+
+
+def test_scores_come_from_every_go_live_report(settings, tmp_path: Path) -> None:
+    import json
+
+    from app import main
+    from fastapi.testclient import TestClient
+
+    def side(version: str) -> dict:
+        return {"version": version, "threshold": 0.6, "groups": {"romanised": {"rows": 1}}}
+
+    (tmp_path / "v3").mkdir()
+    for name, finalist in (("golive_check.json", "v3syn"), ("golive_nohx.json", "nohx")):
+        report = {"live": side("live"), "finalists": {"xlmr": side(finalist)}}
+        (tmp_path / "v3" / name).write_text(json.dumps(report), "utf-8")
+    with TestClient(main.create_app(settings.model_copy(update={"reports_dir": tmp_path}))) as c:
+        assert sorted(c.get("/api/models").json()["scores"]) == ["live", "nohx", "v3syn"]

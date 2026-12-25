@@ -405,6 +405,7 @@ function versionName(version: string, choices: ModelChoice[]): string {
   // a single bundle without MODELS is labelled with its version string, which says little
   if (listed && listed.label !== listed.version) return listed.label
   if (version.startsWith('muril-v2')) return 'MuRIL v2 (live now)'
+  if (version.includes('v3synnohx')) return 'XLM-R v3, without HateXplain'
   if (version.includes('xlmr') && version.includes('v3')) return 'XLM-R v3'
   if (version.includes('muril') && version.includes('v3')) return 'MuRIL v3'
   return version

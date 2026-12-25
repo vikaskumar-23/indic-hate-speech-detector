@@ -249,10 +249,12 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         """The models to choose from, and their scores on the same held-out rows when the
         comparison report exists (each 8-bit model at its own validation threshold)."""
         registry = request.app.state.registry
-        comparison = _read_json(settings.reports_dir / "v3" / "golive_check.json")
         scores = {}
-        if comparison:
-            for side in [comparison["live"], *comparison["finalists"].values()]:
+        for name in ("golive_check.json", "golive_nohx.json"):  # one report per v3 data arm
+            comparison = _read_json(settings.reports_dir / "v3" / name)
+            for side in (
+                [comparison["live"], *comparison["finalists"].values()] if comparison else []
+            ):
                 if "groups" in side:
                     scores[side["version"]] = {"threshold": side["threshold"], **side["groups"]}
         return {"models": registry.describe() if registry else [], "scores": scores}
