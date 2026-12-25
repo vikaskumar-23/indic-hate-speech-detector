@@ -386,7 +386,7 @@ const LIMITATIONS = [
   'Built to help human moderators decide what to review first, not to ban or hide content automatically.',
   'The label merges what different datasets call hate, offensive, abusive and profane, so it flags insults and swearing as well as attacks on groups.',
   'Accuracy differs by language, as the table above shows. Hindi and Marathi share a script, so the app reports the script it sees, not the language.',
-  'Hindi and Marathi typed in English letters are not learned by the served model: its training data has almost none, so ignore those scores. A newer model that learns them is compared under “Newer models”; it is not served yet because it loses some English accuracy. Sarcasm, reclaimed slurs and dialects are weak spots too.',
+  'Hindi and Marathi typed in English letters are not learned by the served model: its training data has almost none, so ignore those scores. A newer model that learns them is compared under “Newer models”; it misses the project’s go-live rule because it loses some English accuracy. Sarcasm, reclaimed slurs and dialects are weak spots too.',
   'Labels come from public datasets with their own annotators and biases. Several are licensed for non-commercial use only.',
   'The published CNERG model predicts “abusive”, a different label, and may have seen some of the same public data in training, so its row is a reference point, not a fair contest.',
 ]
@@ -466,9 +466,12 @@ function NewerModels() {
         </table>
       </ScrollRegion>
       <p className="max-w-prose text-sm text-muted">
-        The newer models were trained with Hindi and Urdu typed in English letters added. They are
-        not served yet: a rule written before their results requires that no language lose more than
-        0.01, and English loses more.
+        The newer models were trained with Hindi and Urdu typed in English letters added. A rule
+        written before their results requires that no language lose more than 0.01, and English
+        loses more, so{' '}
+        {data.models.length > 1
+          ? 'which one is the default is the author’s choice; the others can be picked on the Check comments page.'
+          : 'they are not served yet.'}
       </p>
     </div>
   )

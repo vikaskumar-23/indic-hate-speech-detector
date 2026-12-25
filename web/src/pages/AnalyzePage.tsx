@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { LanguageCode, ModelChoice, Prediction, YouTubeResponse } from '../api/types'
+import type {
+  LanguageCode,
+  ModelChoice,
+  ModelsResponse,
+  Prediction,
+  YouTubeResponse,
+} from '../api/types'
 import { useModelCard } from '../api/useModelCard'
 import { ReviewQueue } from '../components/ReviewQueue'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
@@ -9,6 +15,7 @@ import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
 import { VideoScanner } from '../components/VideoScanner'
 import { formatCount, formatPercent, formatSeconds } from '../lib/format'
+import { type FalseFlags, falseFlags } from '../lib/models'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
@@ -41,12 +48,19 @@ function scanCaption(scan: YouTubeResponse): string {
   return `“${scan.title}”: ${formatCount(s.total)} comments, ${time}. Not stored anywhere.`
 }
 
-function Explain({ threshold }: { threshold: number | null }) {
+function Explain({ threshold, chosen }: { threshold: number | null; chosen: FalseFlags | null }) {
   const card = useModelCard()
   const served =
     card.status === 'ready'
       ? card.data.threshold_sensitivity?.served_threshold_change?.test.new
       : undefined
+  // the chosen model's own rates when the server compared it; else the served model's report
+  const rows: [string, number][] | null = chosen
+    ? chosen.rows
+    : served
+      ? LANGUAGES.map(([code, name]) => [name, served[code].normal_flagged_pct / 100])
+      : null
+  const romanisedLearned = chosen?.romanisedLearned ?? false
   return (
     <aside className="space-y-4">
       <div className="rounded-xl border border-rule bg-surface p-5">
@@ -70,21 +84,21 @@ function Explain({ threshold }: { threshold: number | null }) {
           </div>
         </dl>
       </div>
-      {served && (
+      {rows && (
         <div className="rounded-xl border border-rule bg-surface p-5">
           <h2 className="font-semibold">Normal comments wrongly flagged</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {LANGUAGES.map(([code, name]) => (
-              <li key={code} className="flex justify-between gap-4">
+            {rows.map(([name, share]) => (
+              <li key={name} className="flex justify-between gap-4">
                 <span>{name}</span>
-                <span className="text-muted tabular-nums">
-                  {formatPercent(served[code].normal_flagged_pct / 100, 0)}
-                </span>
+                <span className="text-muted tabular-nums">{formatPercent(share, 0)}</span>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-sm text-muted">
-            Hindi or Marathi typed in English letters is not learned yet, so ignore those scores.{' '}
+            {romanisedLearned
+              ? 'Held-out test comments, the same for every model.'
+              : 'Hindi or Marathi typed in English letters is not learned yet, so ignore those scores.'}{' '}
             <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
               How good is it?
             </Link>
@@ -135,7 +149,8 @@ function ModelPicker({
 }
 
 export function AnalyzePage() {
-  const [models, setModels] = useState<ModelChoice[]>([])
+  const [modelsData, setModelsData] = useState<ModelsResponse | null>(null)
+  const models = modelsData?.models ?? []
   const [model, setModel] = useState<string | undefined>(undefined)
   const [examples, setExamples] = useState<Shown | 'loading' | { error: unknown }>('loading')
   const [result, setResult] = useState<Shown | null>(null)
@@ -149,10 +164,13 @@ export function AnalyzePage() {
 
   useEffect(() => {
     api.models().then(
-      (data) => setModels(data.models),
-      () => setModels([]),
+      (data) => setModelsData(data),
+      () => setModelsData(null),
     )
   }, [])
+
+  const chosen = models.find((m) => m.id === (model ?? models.find((d) => d.default)?.id))
+  const chosenLabel = chosen && models.length > 1 ? chosen.label : 'the live model'
 
   useEffect(() => {
     api.examples(model).then(
@@ -160,13 +178,16 @@ export function AnalyzePage() {
         setExamples({
           items: data.results,
           threshold: data.threshold,
-          caption: `Example: ${data.results.length} comments written for this demo, scored by the live model.`,
+          caption: `Example: ${data.results.length} comments written for this demo`,
         }),
       (error: unknown) => setExamples({ error }),
     )
   }, [model])
 
-  const exampleShown = typeof examples === 'object' && 'items' in examples ? examples : null
+  const exampleShown =
+    typeof examples === 'object' && 'items' in examples
+      ? { ...examples, caption: `${examples.caption}, scored by ${chosenLabel}.` }
+      : null
   const shown = result ?? exampleShown
   // A text answer is "previous" once the box no longer holds the text it answers.
   const outdated =
@@ -285,7 +306,10 @@ export function AnalyzePage() {
             <ErrorNotice error={examples.error} />
           )}
         </div>
-        <Explain threshold={shown?.threshold ?? null} />
+        <Explain
+          threshold={shown?.threshold ?? null}
+          chosen={models.length > 1 ? falseFlags(modelsData, chosen?.version) : null}
+        />
       </div>
     </div>
   )
