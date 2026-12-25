@@ -54,15 +54,16 @@ def test_a_download_cut_short_is_tried_once_more(fetch, hub, tmp_path: Path) -> 
     hub["short"] = 1
     fetch("me/model", "abc", tmp_path)
     assert {f.name: f.stat().st_size for f in tmp_path.iterdir()} == {
-        "pipeline.joblib": 5000,
+        "model.onnx": 5000,
+        "tokenizer.json": 5000,
         "model_meta.json": 5000,
     }
-    assert hub["requests"] == 3
+    assert hub["requests"] == 4
 
 
 def test_a_download_cut_short_twice_fails_and_leaves_no_model(fetch, hub, tmp_path: Path) -> None:
     hub["short"] = 2
     with pytest.raises(OSError, match="2000 of 5000 bytes"):
         fetch("me/model", "abc", tmp_path)
-    assert not (tmp_path / "pipeline.joblib").exists()
+    assert not (tmp_path / "model.onnx").exists()
     assert hub["requests"] == 2
