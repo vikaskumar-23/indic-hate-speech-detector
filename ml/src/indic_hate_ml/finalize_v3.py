@@ -10,10 +10,15 @@ test ONCE: the frozen v2 test rows (per language), the v3 test split, the three 
 the RUHSOLD romanised test, plus the named reported-mistakes list. Writes
 ml/reports/v3/summary.json and a serving bundle per finalist under ml/artifacts/serving_v3/.
 Nothing here goes live: serving a new model is a separate, reviewed decision.
+
+Resumable: each finalist's result is written to ml/reports/v3/finalist_<model>.json as soon as it
+is done and reused on a rerun (its ONNX files too), and one finalist's failure is recorded in the
+summary without stopping the other.
 """
 
 import json
 import statistics
+import traceback
 
 import numpy as np
 import pandas as pd
@@ -109,6 +114,16 @@ def finalist(run: str) -> dict:
     }
 
 
+def finalist_once(model: str, run: str) -> dict:
+    path = CHAIN_DIR / f"finalist_{model}.json"
+    if path.exists():
+        print(f"{path} exists; reusing it")
+        return json.loads(path.read_text("utf-8"))
+    result = finalist(run)
+    path.write_text(json.dumps(result, indent=2) + "\n", "utf-8")
+    return result
+
+
 def main() -> None:
     torch.set_num_threads(SCORING_THREADS)
     finalists = json.loads((CHAIN_DIR / "finalists.json").read_text("utf-8"))
@@ -128,7 +143,7 @@ def main() -> None:
         "Trained without the doubtful-label corrections, which were still being reviewed.",
         "arm_decision": json.loads((CHAIN_DIR / "arm_decision.json").read_text("utf-8")),
         "setting_decision": json.loads((CHAIN_DIR / "setting_decision.json").read_text("utf-8")),
-        "finalists": {m: finalist(f["run"]) | {"seeds": f["seeds"]} for m, f in finalists.items()},
+        "finalists": {},
         "validation_by_run": every_run,
         "validation_spread": {
             key: round(statistics.pstdev(vals), 4)
@@ -136,6 +151,14 @@ def main() -> None:
             if len(vals) > 1
         },
     }
+    for model, choice in finalists.items():
+        try:
+            summary["finalists"][model] = finalist_once(model, choice["run"]) | {
+                "seeds": choice["seeds"]
+            }
+        except Exception:  # recorded, so the other finalist's result still reaches the summary
+            summary["finalists"][model] = {"run": choice["run"], "error": traceback.format_exc()}
+    summary["complete"] = all("error" not in f for f in summary["finalists"].values())
     (CHAIN_DIR / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
     print(f"wrote {CHAIN_DIR / 'summary.json'}")
 

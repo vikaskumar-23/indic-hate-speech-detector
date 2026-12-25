@@ -90,10 +90,14 @@ def main() -> None:
     live = score_bundle(SERVING_DIR)
     out = {"rule": __doc__.split("\n\n")[1].replace("\n", " "), "live": live, "finalists": {}}
     for model, choice in finalists.items():
-        new = score_bundle(ARTIFACTS_DIR / "serving_v3" / choice["run"])
+        bundle = ARTIFACTS_DIR / "serving_v3" / choice["run"]
+        if not (bundle / "model.onnx").exists():  # finalize failed for this model
+            out["finalists"][model] = {"run": choice["run"], "missing": str(bundle)}
+            continue
+        new = score_bundle(bundle)
         out["finalists"][model] = new | {"verdict": verdict(live, new)}
     (CHAIN_DIR / "golive_check.json").write_text(json.dumps(out, indent=2) + "\n", "utf-8")
-    print(json.dumps({m: f["verdict"] for m, f in out["finalists"].items()}, indent=2))
+    print(json.dumps({m: f.get("verdict", f) for m, f in out["finalists"].items()}, indent=2))
 
 
 if __name__ == "__main__":
