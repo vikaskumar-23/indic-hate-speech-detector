@@ -1,0 +1,89 @@
+{
+  "kind": "youtube#commentThreadListResponse",
+  "etag": "D6A5wVoyumghYxjlYqLUe5TohEc",
+  "nextPageToken": "RECORDED_PAGE_TOKEN",
+  "pageInfo": {
+    "totalResults": 3,
+    "resultsPerPage": 3
+  },
+  "items": [
+    {
+      "kind": "youtube#commentThread",
+      "etag": "fEBSAxecNMJwX_NYPb7-fJPB2QY",
+      "id": "UgwPwTibxdgqCHZxktd4AaABAg",
+      "snippet": {
+        "videoId": "dQw4w9WgXcQ",
+        "topLevelComment": {
+          "kind": "youtube#comment",
+          "etag": "wJHTqS20Mpq8pxXwn92ImULX6iA",
+          "id": "UgwPwTibxdgqCHZxktd4AaABAg",
+          "snippet": {
+            "videoId": "dQw4w9WgXcQ",
+            "textDisplay": "recorded comment 0 (text replaced)",
+            "textOriginal": "recorded comment 0 (text replaced)",
+            "canRate": true,
+            "viewerRating": "none",
+            "likeCount": 78031,
+            "publishedAt": "2019-08-28T00:15:18Z",
+            "updatedAt": "2019-08-28T00:15:18Z"
+          }
+        },
+        "canReply": true,
+        "totalReplyCount": 821,
+        "isPublic": true
+      }
+    },
+    {
+      "kind": "youtube#commentThread",
+      "etag": "VbRL7wyET4BjHrRafBDJ901jFRU",
+      "id": "UgwW_cL1iucaVqoLCZV4AaABAg",
+      "snippet": {
+        "videoId": "dQw4w9WgXcQ",
+        "topLevelComment": {
+          "kind": "youtube#comment",
+          "etag": "_FrELoSFcY7iY6TJcpBg86yqvEY",
+          "id": "UgwW_cL1iucaVqoLCZV4AaABAg",
+          "snippet": {
+            "videoId": "dQw4w9WgXcQ",
+            "textDisplay": "recorded comment 1 (text replaced)",
+            "textOriginal": "recorded comment 1 (text replaced)",
+            "canRate": true,
+            "viewerRating": "none",
+            "likeCount": 130593,
+            "publishedAt": "2019-11-24T22:35:12Z",
+            "updatedAt": "2019-11-24T22:35:12Z"
+          }
+        },
+        "canReply": true,
+        "totalReplyCount": 775,
+        "isPublic": true
+      }
+    },
+    {
+      "kind": "youtube#commentThread",
+      "etag": "4DqQR4XQr42v2Tb46tqp7Zr20Jw",
+      "id": "Ugw10bSluCDSZMIxUSB4AaABAg",
+      "snippet": {
+        "videoId": "dQw4w9WgXcQ",
+        "topLevelComment": {
+          "kind": "youtube#comment",
+          "etag": "ue5NfFs2CalDqqzQ4V7iEyYg-nM",
+          "id": "Ugw10bSluCDSZMIxUSB4AaABAg",
+          "snippet": {
+            "videoId": "dQw4w9WgXcQ",
+            "textDisplay": "recorded comment 2 (text replaced)",
+            "textOriginal": "recorded comment 2 (text replaced)",
+            "canRate": true,
+            "viewerRating": "none",
+            "likeCount": 225845,
+            "publishedAt": "2019-11-25T23:50:13Z",
+            "updatedAt": "2019-11-25T23:50:13Z"
+          }
+        },
+        "canReply": true,
+        "totalReplyCount": 773,
+        "isPublic": true
+      }
+    }
+  ]
+}

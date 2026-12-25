@@ -1,10 +1,13 @@
-"""Requests share two inference slots: nobody waits for somebody else's whole list."""
+"""Requests share two inference slots: nobody waits for a whole scan, and nothing scored is lost."""
 
 import threading
 import time
 
+import pytest
 from app import service
-from app.service import classify
+from app.errors import ApiError
+from app.service import classify, scan_response
+from app.youtube import VideoComments
 
 from tests.support import StubClassifier
 
@@ -21,20 +24,57 @@ class Recorder(StubClassifier):
         return super().predict_proba(texts)
 
 
-def test_a_text_check_waits_for_one_batch_not_for_a_whole_list() -> None:
+def video(owner: str, comments: int = 100) -> VideoComments:
+    return VideoComments("dQw4w9WgXcQ", "title", [f"{owner} comment"] * comments)
+
+
+def start_scans(model: Recorder, *owners: str) -> list[threading.Thread]:
+    threads = [
+        threading.Thread(target=scan_response, args=(video(owner, 500), model, 0))
+        for owner in owners
+    ]
+    for thread in threads:
+        thread.start()
+    return threads
+
+
+class LimitedSlots:
+    """Slots that are free `times` times, then stay busy."""
+
+    def __init__(self, times: int) -> None:
+        self.left = times
+
+    def acquire(self, timeout: float | None = None) -> bool:
+        self.left -= 1
+        return self.left >= 0
+
+    def release(self) -> None:
+        pass
+
+
+def test_a_text_check_waits_for_one_batch_not_for_a_whole_scan() -> None:
     model = Recorder()
-    lists = [[f"{owner} comment"] * 100 for owner in ("first", "second")]
-    others = [threading.Thread(target=classify, args=(texts, model)) for texts in lists]
-    for other in others:
-        other.start()
+    scans = start_scans(model, "first", "second")
     while len(model.log) < 2:
         time.sleep(0.001)
     before = len(model.log)
     classify(["text check"], model)
     waited_for = model.log.index("text") - before
-    for other in others:
-        other.join()
+    for scan in scans:
+        scan.join()
     assert waited_for <= 2, model.log
+
+
+def test_a_third_scan_gets_its_turn_while_two_others_run() -> None:
+    model = Recorder()
+    scans = start_scans(model, "first", "second")
+    while len(model.log) < 2:
+        time.sleep(0.001)
+    scans += start_scans(model, "third")
+    for scan in scans:
+        scan.join()
+    others_done = max(i for i, owner in enumerate(model.log) if owner != "third")
+    assert model.log[:others_done].count("third") >= 5, model.log
 
 
 def test_a_slot_goes_to_whoever_asked_first() -> None:
@@ -52,7 +92,7 @@ def test_a_slot_goes_to_whoever_asked_first() -> None:
         while len(slots._queue) < place:
             time.sleep(0.001)
     slots.release()
-    assert slots.acquire(5)  # asks again at once, like a long list does, and goes to the back
+    assert slots.acquire(5)  # asks again at once, like a scan does, and goes to the back
     order.append("again")
     for waiter in waiters:
         waiter.join()
@@ -65,6 +105,20 @@ def test_a_waiter_that_gives_up_does_not_block_the_line() -> None:
     assert slots.acquire(0.01) is False
     slots.release()
     assert slots.acquire(0.01) is True
+
+
+def test_a_busy_server_does_not_throw_away_what_a_scan_has_scored(monkeypatch) -> None:
+    monkeypatch.setattr(service, "_slots", LimitedSlots(15))
+    result = scan_response(video("scan", 300), StubClassifier(), 0)
+    assert result.stopped_early is True
+    assert result.summary.total == 100  # the first whole chunk; the second was cut off
+
+
+def test_a_scan_that_scored_nothing_says_the_server_is_busy(monkeypatch) -> None:
+    monkeypatch.setattr(service, "_slots", LimitedSlots(0))
+    with pytest.raises(ApiError) as caught:
+        scan_response(video("scan"), StubClassifier(), 0)
+    assert caught.value.code == "SERVER_BUSY"
 
 
 def test_answers_keep_the_order_of_the_texts() -> None:

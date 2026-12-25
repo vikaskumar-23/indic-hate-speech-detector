@@ -13,5 +13,16 @@ class Settings(BaseSettings):
     model_dir: Path = REPO_DIR / "ml" / "artifacts" / "serving"
     reports_dir: Path = REPO_DIR / "ml" / "reports"
     web_dist_dir: Path | None = REPO_DIR / "web" / "dist"
+    youtube_api_key: str = ""
     cors_origins: list[str] = ["http://localhost:5182"]
     onnx_threads: int = 0
+    scan_cache_seconds: int = 600
+    scans_per_client: int = 10
+    scan_window_seconds: int = 600
+    # Daily cap on comments scanned (uncached), shared by all visitors: inference CPU time
+    # grows with comments, and some hosts bill CPU time.
+    comments_per_day: int = 750_000
+    # A scan stops scoring and answers with what it has before the host's request limit
+    # (300 s on Vercel), so a visitor never waits on a request that then times out.
+    scan_time_budget_seconds: float = 200.0
+    scan_chunk_size: int = 100
