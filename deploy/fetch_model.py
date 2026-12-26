@@ -15,9 +15,20 @@ from pathlib import Path
 FILES = ("model.onnx", "tokenizer.json", "model_meta.json")
 
 
+def _download(request: urllib.request.Request, out: Path) -> None:
+    # A connection that closes early looks like the end of the file, so compare the sizes.
+    with urllib.request.urlopen(request, timeout=60) as response, out.open("wb") as file:
+        shutil.copyfileobj(response, file, 1 << 20)
+        announced = response.headers.get("Content-Length")
+    size = out.stat().st_size
+    if announced is not None and size != int(announced):
+        raise OSError(f"{out.stem}: got {size} of {announced} bytes")
+
+
 def fetch(repo: str, revision: str, target: Path, token: str = "") -> None:
     """Download the bundle files into `target`. Each file is streamed to a temporary name and
-    renamed when complete, so an interrupted download never leaves a truncated model."""
+    renamed when complete, so an interrupted download never leaves a truncated model. A download
+    that fails is tried once more."""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     target.mkdir(parents=True, exist_ok=True)
     for name in FILES:
@@ -25,8 +36,11 @@ def fetch(repo: str, revision: str, target: Path, token: str = "") -> None:
             f"https://huggingface.co/{repo}/resolve/{revision}/{name}", headers=headers
         )
         partial = target / f"{name}.partial"
-        with urllib.request.urlopen(request, timeout=600) as response, partial.open("wb") as out:
-            shutil.copyfileobj(response, out, 1 << 20)
+        try:
+            _download(request, partial)
+        except OSError as error:  # also URLError and timeouts
+            print(f"trying {name} again: {error}", flush=True)
+            _download(request, partial)
         partial.replace(target / name)
         print(f"fetched {name} ({(target / name).stat().st_size / 1e6:.1f} MB)")
 
