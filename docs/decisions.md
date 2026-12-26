@@ -223,7 +223,8 @@ from the committed reports in `ml/reports/`.
   and Hindi, Marathi and Bengali stay within 0.01. English fails: MuRIL 0.8169 to 0.7923 (-0.0246,
   paired bootstrap 95% interval -0.0412 to -0.0074), XLM-R to 0.7881 (-0.0288, -0.0479 to -0.0094),
   on 1,514 comments. The reported mistakes improve from 7 of 8 flagged to 1 of 8 (MuRIL) and 0 of
-  8 (XLM-R).
+  8 (XLM-R); four of the eight are in the synthetic training rows, so this says nothing about unseen
+  sentences (`docs/data-v3.md`, "Reported mistakes").
 - **Decision.** Neither finalist went live. A later one, trained without HateXplain, did
   (decision 18). Why English fell is in
   `docs/data-v3.md` ("Why English fell").
@@ -294,3 +295,18 @@ from the committed reports in `ml/reports/`.
 - **Going back.** Put `muril-v2` first in `MODELS` in Vercel and redeploy. Both entries pin a full
   Hub commit.
 
+
+## 19. Scans give their turn away every 10 comments
+
+- **Context.** Two inferences may run at once. A scan scored 100 comments per turn and took its slot
+  back at once when it released it, so with two scans running everybody else waited until a whole
+  scan was done or got `SERVER_BUSY` after 30 s.
+- **Measured on the live server** (XLM-R, 1 vCPU, the same 100 real comments, 26 December 2026,
+  before the change): one batch of 100 took 21.0 s. Batches of 10, sorted by length, took 16.4 s in
+  total, the longest 3.9 s; batches of 25 took 19.1 s, the longest 9.3 s. No label changed.
+- **Options.** (a) A slot reserved for text checks: a third scan would still starve, and three
+  inferences at once need more memory; (b) a first come, first served queue with short turns.
+- **Choice.** (b), with batches of 10 sorted by length (`api/app/service.py`). A text check waits for
+  running batches, not for a scan, and at most two inferences run at once, as before.
+- **Consequences.** With three or more scans each one takes longer. A scan that runs out of time or
+  waits 30 s for a turn answers with what it has scored (`stopped_early`).
