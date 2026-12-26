@@ -38,20 +38,22 @@ to review; it does not remove them.
 <!-- results:golive -->
 | Test comments | Rows | Macro-F1 | Hateful comments found | Normal comments flagged |
 |---|---|---|---|---|
-| English | 1,514 | 0.817 → 0.806 | 78.0% → 71.5% | 14.6% → 9.8% |
+| English | 1,514 | 0.817 → 0.828 | 78.0% → 80.1% | 14.6% → 14.4% |
 | Hindi | 3,851 | 0.880 → 0.876 | 87.2% → 85.2% | 11.0% → 10.1% |
 | Marathi | 2,960 | 0.909 → 0.904 | 89.7% → 90.1% | 8.0% → 9.2% |
 | Bengali | 2,956 | 0.899 → 0.908 | 87.6% → 88.3% | 7.4% → 6.4% |
-| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.904 | 78.8% → 84.4% | 28.8% → 4.9% |
-| Comments of 1 to 5 words | 2,745 | 0.850 → 0.899 | 84.2% → 87.1% | 14.2% → 7.5% |
+| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.903 | 78.8% → 88.5% | 28.8% → 7.7% |
+| Comments of 1 to 5 words | 2,745 | 0.850 → 0.900 | 84.2% → 88.7% | 14.2% → 8.8% |
 
-MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form the site runs, each at its own threshold tuned on validation (`ml/reports/v3/golive_nohx.json`).
+MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form the site runs, at cut-offs chosen on validation. XLM-R v3 flags comments in English letters from 0.25 and all others from 0.60 (`ml/reports/v3/latin_cutoff.json`).
 <!-- /results:golive -->
 
 XLM-R v3 missed the project's own go-live rule by 0.0005: written before the results, the rule lets
 no language lose more than 0.01 macro-F1, and English lost 0.0105. The author made it the default as
-a trade-off. It flags far fewer normal comments in English and in Hindi typed in English letters,
-and it finds less English hate (71.5%, down from 78.0%) ([decision 18](docs/decisions.md)).
+a trade-off, because it flags far fewer normal comments in Hindi typed in English letters
+([decision 18](docs/decisions.md)). At first it found less English hate (71.5%, down from 78.0%). A
+lower cut-off for comments in English letters, chosen on validation, brought that to 80.1%, and
+normal English comments flagged rose from 9.8% to 14.4% ([decision 20](docs/decisions.md)).
 
 ### MuRIL v2 against the baselines
 

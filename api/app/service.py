@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from indic_text import clean_text, detect_script, has_letters
 
 from app.errors import ApiError
-from app.model import Classifier
+from app.model import LATIN_THRESHOLDS, Classifier
 from app.schemas import Prediction, ScanSummary, YouTubeResponse
 from app.youtube import VideoComments
 
@@ -74,7 +74,7 @@ def classify(
     texts: Sequence[str], classifier: Classifier, deadline: float = float("inf")
 ) -> list[Prediction]:
     """Clean with the same function used in training, score, then apply the
-    validation-tuned threshold. Text with no letters is not scored at all.
+    validation-tuned cut-off for its script. Text with no letters is not scored at all.
     Raises SERVER_BUSY when no slot frees up in time or `deadline` (perf_counter) passes."""
     cleaned = [clean_text(text) for text in texts]
     judge = [i for i, clean in enumerate(cleaned) if has_letters(clean)]
@@ -83,7 +83,9 @@ def classify(
     for i, prob in zip(judge, scores, strict=True):
         probs[i] = prob
     results = []
+    latin_threshold = LATIN_THRESHOLDS.get(classifier.version, classifier.threshold)
     for text, clean, prob in zip(texts, cleaned, probs, strict=True):
+        script = detect_script(clean)
         if prob is None:
             results.append(
                 Prediction(
@@ -91,18 +93,21 @@ def classify(
                     label="no_text",
                     confidence=None,
                     hate_probability=None,
-                    script=detect_script(clean),
+                    threshold=None,
+                    script=script,
                 )
             )
             continue
-        is_hate = prob >= classifier.threshold
+        threshold = latin_threshold if script == "Latin" else classifier.threshold
+        is_hate = prob >= threshold
         results.append(
             Prediction(
                 text=text,
                 label="hate" if is_hate else "not_hate",
                 confidence=round(prob if is_hate else 1 - prob, 4),
                 hate_probability=round(prob, 4),
-                script=detect_script(clean),
+                threshold=threshold,
+                script=script,
             )
         )
     return results

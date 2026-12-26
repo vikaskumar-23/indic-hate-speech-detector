@@ -31,12 +31,6 @@ export function falseFlags(
   return { rows, romanisedLearned }
 }
 
-/** Written before any v3 result: no language may lose more macro-F1 than this. */
-export const RULE_LIMIT = 0.01
-
-export const missedBy = (before: GroupScore, now: GroupScore) =>
-  (before.macro_f1 - now.macro_f1 - RULE_LIMIT).toFixed(4)
-
 /** The default model's scores, and those of MuRIL v2 when another model has replaced it. */
 export function defaultScores(data: ModelsResponse) {
   const model = data.models.find((m) => m.default)
@@ -58,6 +52,11 @@ export function defaultScores(data: ModelsResponse) {
             label: 'MuRIL v2',
             english: group(data.scores[old], 'v2_test_en'),
             romanised: group(data.scores[old], 'romanised'),
+            macroF1: GROUPS.filter(([key]) => key in score).map(([key, name]) => ({
+              name,
+              then: group(data.scores[old], key).macro_f1,
+              now: group(score, key).macro_f1,
+            })),
           }
         : null,
   }

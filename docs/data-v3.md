@@ -194,7 +194,9 @@ It **fails** the written rule on English by 0.0005: English macro-F1 0.8169 to 0
 The rule is not bent: this is a trade-off (fewer false flags in English, romanised and short
 comments, slightly more in Marathi, 8.0% to 9.2%, and lower English recall). The author made
 XLM-R v3-syn-nohx the site's default on 26 December 2026 (decision 18); MuRIL v2 stays in the model
-chooser. "Live" in this section means MuRIL v2, the live model when the check was run.
+chooser. "Live" in this section means MuRIL v2, the live model when the check was run. The site now
+flags comments in English letters from 0.25 instead of 0.6038; the numbers in this section are from
+before that (decision 20, `ml/reports/v3/latin_cutoff.json`).
 
 All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",
 0.114). Four of them are word for word in its synthetic training rows, so this shows that the

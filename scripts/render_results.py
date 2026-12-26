@@ -71,8 +71,9 @@ def comparison(metrics: dict) -> str:
 
 
 def golive(report: dict) -> str:
-    """The site's default model against the one it replaced, each 8-bit at its own threshold."""
-    before, now = report["live"]["groups"], report["finalists"]["xlmr"]["groups"]
+    """The site's default model against the one it replaced, each 8-bit at the cut-offs it uses."""
+    now_side = report["finalists"]["xlmr"]
+    before, now = report["live"]["groups"], now_side["groups"]
     lines = [
         "| Test comments | Rows | Macro-F1 | Hateful comments found | Normal comments flagged |",
         "|---|---|---|---|---|",
@@ -86,8 +87,9 @@ def golive(report: dict) -> str:
         )
     note = (
         "MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form "
-        "the site runs, each at its own threshold tuned on validation "
-        "(`ml/reports/v3/golive_nohx.json`)."
+        "the site runs, at cut-offs chosen on validation. XLM-R v3 flags comments in English "
+        f"letters from {now_side['latin_threshold']:.2f} and all others from "
+        f"{now_side['threshold']:.2f} (`ml/reports/v3/latin_cutoff.json`)."
     )
     return "\n".join([*lines, "", note])
 
@@ -206,7 +208,7 @@ def blocks() -> dict[str, str]:
     metrics, parity = _load("metrics.json"), _load("parity.json")
     split, audit = _load("data/split_report_v2.json"), _load("data/hindi_audit.json")
     out = {}
-    if report := _load("v3/golive_nohx.json"):
+    if report := _load("v3/latin_cutoff.json"):
         out["golive"] = golive(report)
     if metrics and metrics["comparison"]:
         out["comparison"] = comparison(metrics)

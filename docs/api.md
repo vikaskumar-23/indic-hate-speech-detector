@@ -48,6 +48,7 @@ Request: `{"texts": ["...", "..."]}`, 1 to 100 texts of up to 5,000 characters e
       "label": "hate",
       "confidence": 0.93,
       "hate_probability": 0.93,
+      "threshold": 0.41,
       "script": "Devanagari"
     }
   ],
@@ -57,7 +58,10 @@ Request: `{"texts": ["...", "..."]}`, 1 to 100 texts of up to 5,000 characters e
 ```
 
 - Each text is cleaned with the same `clean_text` used in training before it is scored.
-- `label` is `hate` when `hate_probability >= threshold` (tuned on validation data).
+- `label` is `hate` when `hate_probability` is at least the comment's own `threshold`, chosen on
+  validation data. XLM-R v3 uses 0.25 for comments in English letters and 0.604 for all others
+  (decision 20); MuRIL v2 uses one cut-off. The `threshold` next to `model_version` is the model's
+  main one.
 - `confidence` is the probability of the predicted label (`hate_probability` or `1 - hate_probability`).
 - `script` is `Latin`, `Devanagari`, `Bengali` or `Other`, from Unicode ranges. It is the script, not
   the language: Hindi and Marathi share Devanagari.
@@ -79,7 +83,7 @@ default 500). Accepts `watch?v=`, `youtu.be/`, `shorts/`, `embed/` and `live/` l
     "fetch_ms": 2100,
     "inference_ms": 1400
   },
-  "comments": [{ "text": "…", "label": "not_hate", "confidence": 0.98, "hate_probability": 0.02, "script": "Latin" }],
+  "comments": [{ "text": "…", "label": "not_hate", "confidence": 0.98, "hate_probability": 0.02, "threshold": 0.41, "script": "Latin" }],
   "model_version": "muril-v2-int8-1a2b3c4d",
   "threshold": 0.41,
   "cached": false
@@ -108,8 +112,8 @@ Each key is `null` if its report is missing. The files are `ml/reports/metrics.j
 ## `GET /api/models` and choosing a model
 
 Lists the models this server offers, the default first, and their scores on the same held-out
-comments when `ml/reports/v3/golive_check.json` is bundled (each 8-bit model at its own
-validation threshold):
+comments when the go-live reports in `ml/reports/v3/` are bundled (each 8-bit model at the cut-offs
+it is served with):
 
 ```json
 {"models": [{"id": "xlmr-v3", "label": "XLM-R v3", "version": "e-xlmr-v3synnohx-s2-int8-d2d1ee87",

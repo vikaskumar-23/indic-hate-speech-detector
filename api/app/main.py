@@ -309,10 +309,12 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
     @app.get("/api/models")
     def models(request: Request) -> dict:
         """The models to choose from, and their scores on the same held-out rows when the
-        comparison report exists (each 8-bit model at its own validation threshold)."""
+        comparison report exists (each 8-bit model at the cut-offs it is served with)."""
         registry = request.app.state.registry
         scores = {}
-        for name in ("golive_check.json", "golive_nohx.json"):  # one report per v3 data arm
+        # one report per v3 data arm, then the one with the cut-off served now, which replaces
+        # the older scores of the same model
+        for name in ("golive_check.json", "golive_nohx.json", "latin_cutoff.json"):
             comparison = _read_json(settings.reports_dir / "v3" / name)
             for side in (
                 [comparison["live"], *comparison["finalists"].values()] if comparison else []

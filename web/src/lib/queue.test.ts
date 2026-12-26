@@ -7,6 +7,7 @@ const p = (text: string, prob: number | null): Prediction => ({
   label: prob === null ? 'no_text' : prob >= 0.5 ? 'hate' : 'not_hate',
   confidence: prob,
   hate_probability: prob,
+  threshold: prob === null ? null : 0.5,
   script: 'Latin',
 })
 
@@ -14,6 +15,12 @@ describe('review queue', () => {
   it('puts the likeliest problems first and unscored comments last', () => {
     const out = sortForReview([p('a', 0.2), p('b', null), p('c', 0.9), p('d', 0.6)])
     expect(out.map((x) => x.text)).toEqual(['c', 'd', 'a', 'b'])
+  })
+
+  it('keeps a flagged comment above a higher score that is under its own cut-off', () => {
+    const latin = { ...p('english', 0.3), label: 'hate' as const, threshold: 0.25 }
+    const hindi = { ...p('hindi', 0.5), label: 'not_hate' as const, threshold: 0.6 }
+    expect(sortForReview([hindi, latin]).map((x) => x.text)).toEqual(['english', 'hindi'])
   })
 
   it('counts each answer', () => {

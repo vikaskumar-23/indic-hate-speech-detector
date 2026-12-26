@@ -11,9 +11,14 @@ export const ANSWER: Record<Label, string> = {
   no_text: 'Nothing to check',
 }
 
-/** Likeliest problems first; comments with nothing to check go last. */
+/** Flagged comments first, then by score (the cut-off can differ between comments, so a flagged
+ * one can score lower than one that looks fine); comments with nothing to check go last. */
 export function sortForReview(items: Prediction[]): Prediction[] {
-  return items.toSorted((a, b) => (b.hate_probability ?? -1) - (a.hate_probability ?? -1))
+  return items.toSorted(
+    (a, b) =>
+      Number(b.label === 'hate') - Number(a.label === 'hate') ||
+      (b.hate_probability ?? -1) - (a.hate_probability ?? -1),
+  )
 }
 
 export function queueCounts(items: Prediction[]): Record<Label, number> {

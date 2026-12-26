@@ -23,6 +23,7 @@ REPORTS = (
     "data/hindi_audit.json",
     "v3/golive_check.json",
     "v3/golive_nohx.json",
+    "v3/latin_cutoff.json",
 )
 MODEL_FILES = ("model.onnx", "tokenizer.json", "model_meta.json")
 

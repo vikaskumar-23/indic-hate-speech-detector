@@ -84,7 +84,7 @@ CI (`.github/workflows/ci.yml`) runs the same checks, the metric gate
 the base branch and fails if macro-F1 or any language's F1 drops by more than 0.01), and builds and
 smoke-tests the Docker image without the model. The gate covers MuRIL v2 only, the `primary_model`
 of that file. The site's default, XLM-R v3-syn-nohx, was checked once by the go-live rule instead
-(`ml/reports/v3/golive_nohx.json`, decision 18), so CI does not notice a change in its report.
+(`ml/reports/v3/golive_nohx.json`, decision 18; `latin_cutoff.json` for the cut-offs used now), so CI does not notice a change in its report.
 
 ## Deploy
 

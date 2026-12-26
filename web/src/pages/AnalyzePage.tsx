@@ -20,7 +20,6 @@ import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
   items: Prediction[]
-  threshold: number
   version: string // the model that gave the answer, whatever is chosen now
   caption: string
   note?: string
@@ -49,7 +48,7 @@ function scanCaption(scan: YouTubeResponse): string {
   return `“${scan.title}”: ${formatCount(s.total)} comments, ${time}. Not stored anywhere.`
 }
 
-function Explain({ threshold, chosen }: { threshold: number | null; chosen: FalseFlags | null }) {
+function Explain({ chosen }: { chosen: FalseFlags | null }) {
   const card = useModelCard()
   const served =
     card.status === 'ready'
@@ -70,14 +69,13 @@ function Explain({ threshold, chosen }: { threshold: number | null; chosen: Fals
           <div>
             <dt className="font-semibold text-hate">Flagged for review</dt>
             <dd className="text-muted">
-              Likely hateful or offensive
-              {threshold !== null && <> (score {formatPercent(threshold, 0)} or more)</>}. A person
-              should look at it.
+              Likely hateful or offensive: the score reaches the mark on its bar. A person should
+              look at it.
             </dd>
           </div>
           <div>
             <dt className="font-semibold text-clean">Looks fine</dt>
-            <dd className="text-muted">Below that score.</dd>
+            <dd className="text-muted">The score is below the mark.</dd>
           </div>
           <div>
             <dt className="font-semibold text-muted">Nothing to check</dt>
@@ -211,7 +209,6 @@ export function AnalyzePage() {
         current &&
         setExamples({
           items: data.results,
-          threshold: data.threshold,
           version: data.model_version,
           caption: `Example: ${data.results.length} comments written for this demo.`,
         }),
@@ -265,7 +262,6 @@ export function AnalyzePage() {
                   onResult={(scan) =>
                     show({
                       items: scan.comments,
-                      threshold: scan.threshold,
                       version: scan.model_version,
                       caption: scanCaption(scan),
                       note: scan.stopped_early
@@ -287,7 +283,6 @@ export function AnalyzePage() {
                   onResult={(response, checked) =>
                     show({
                       items: response.results,
-                      threshold: response.threshold,
                       version: response.model_version,
                       checked,
                       caption:
@@ -326,7 +321,6 @@ export function AnalyzePage() {
             <div key={shown.id ?? 0} className={shown.id ? 'fresh-answer rounded-xl' : ''}>
               <ReviewQueue
                 items={shown.items}
-                threshold={shown.threshold}
                 busy={busy}
                 caption={
                   // The caption line doubles as the status line, so nothing below it moves.
@@ -345,7 +339,6 @@ export function AnalyzePage() {
           )}
         </div>
         <Explain
-          threshold={shown?.threshold ?? null}
           chosen={
             models.length > 1 ? falseFlags(modelsData, shown?.version ?? chosen?.version) : null
           }

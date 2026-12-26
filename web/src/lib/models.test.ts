@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelsResponse } from '../api/types'
-import { defaultScores, falseFlags, isLoading, labelOf, missedBy } from './models'
+import { defaultScores, falseFlags, isLoading, labelOf } from './models'
 
 const group = (pct: number) => ({
   rows: 10,
@@ -50,6 +50,10 @@ describe('defaultScores', () => {
     expect(got?.languages[0].score.normal_flagged_pct).toBe(9.8)
     expect(got?.romanised?.normal_flagged_pct).toBe(4.9)
     expect(got?.before?.english.normal_flagged_pct).toBe(14.6)
+    expect(got?.before?.macroF1).toEqual([
+      { name: 'English', then: 0.8, now: 0.8 },
+      { name: 'Hindi or Urdu in English letters', then: 0.8, now: 0.8 },
+    ])
   })
 
   it('has nothing to compare when MuRIL v2 is the default, and is null without scores', () => {
@@ -57,11 +61,6 @@ describe('defaultScores', () => {
     expect(defaultScores({ ...data, models })).toMatchObject({ romanised: null, before: null })
     expect(defaultScores({ models, scores: {} })).toBeNull()
   })
-})
-
-it('says how far English missed the rule', () => {
-  const score = (macro_f1: number) => ({ ...group(1), macro_f1 })
-  expect(missedBy(score(0.8169), score(0.8064))).toBe('0.0005')
 })
 
 it('knows when the chosen model is not loaded', () => {
