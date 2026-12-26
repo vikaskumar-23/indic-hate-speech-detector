@@ -75,8 +75,7 @@ export function VideoScanner({
       <div aria-live="polite">
         {state === 'loading' && (
           <Loading>
-            Fetching up to {maxComments} comments and scoring them…{' '}
-            <span aria-hidden="true">{elapsed} s</span>
+            Fetching and scoring comments… <span aria-hidden="true">{elapsed} s</span>
           </Loading>
         )}
         {typeof state === 'object' && <ErrorNotice error={state.error} />}

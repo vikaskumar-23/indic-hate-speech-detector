@@ -37,7 +37,8 @@ export const DATA_SOURCES: DataSource[] = [
     id: 'mody2023_curated',
     name: 'Curated hate speech dataset (Mody et al., 2023)',
     language: 'English',
-    licence: 'CC BY 4.0 from its compilers; the 18 datasets inside it were not checked',
+    licence:
+      'CC BY 4.0 from its compilers; the terms of the 18 datasets inside it were not checked',
     url: 'https://data.mendeley.com/datasets/9sxpkmm8xn/1',
     positive: 'hateful',
   },

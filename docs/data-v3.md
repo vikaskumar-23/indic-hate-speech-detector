@@ -126,7 +126,8 @@ cannot be the test label, so:
 - The review page showed the proposed label already selected, and the author changed only the
   wrong ones (built by `ml/review/build_page.py`). So agreement with the proposed labels is a check
   of how often they needed changing, not an independent second opinion.
-- Everything published says "the author spot-checked 125 rows", nothing stronger.
+- For the v3 rows, everything published says "the author spot-checked 125 rows", nothing stronger. The
+  check of the English comments is a separate one, on the v2 data (`ml/data/raw/SOURCES.md`).
 
 ## Rebuilding
 

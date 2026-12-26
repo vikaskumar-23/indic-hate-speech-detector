@@ -69,8 +69,7 @@ function Explain({ chosen }: { chosen: FalseFlags | null }) {
           <div>
             <dt className="font-semibold text-hate">Flagged for review</dt>
             <dd className="text-muted">
-              Likely hateful or offensive: the score reaches the mark on its bar. A person should
-              look at it.
+              Likely hateful or offensive: the score reaches the mark on its bar.
             </dd>
           </div>
           <div>
@@ -96,7 +95,7 @@ function Explain({ chosen }: { chosen: FalseFlags | null }) {
           </ul>
           <p className="mt-3 text-sm text-muted">
             {romanisedLearned
-              ? 'Held-out test comments, the same for every model.'
+              ? 'Measured on held-out test comments.'
               : 'Hindi or Marathi typed in English letters is not learned yet, so ignore those scores.'}{' '}
             <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
               How good is it?
@@ -164,8 +163,8 @@ function ModelPicker({
       <span className="text-muted">
         <span role="status">
           {loading
-            ? `Loading ${models.find((m) => m.id === value)?.label ?? 'the model'}… Answers start when it is ready, usually within a minute.`
-            : 'One model is loaded at a time, so choosing another can take a minute.'}
+            ? `Loading ${models.find((m) => m.id === value)?.label ?? 'the model'}… usually within a minute.`
+            : 'Switching can take a minute.'}
         </span>{' '}
         <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
           Compare them
@@ -210,7 +209,7 @@ export function AnalyzePage() {
         setExamples({
           items: data.results,
           version: data.model_version,
-          caption: `Example: ${data.results.length} comments written for this demo.`,
+          caption: 'Examples written for this demo.',
         }),
       (error: unknown) => current && setExamples({ error }),
     )
@@ -232,8 +231,7 @@ export function AnalyzePage() {
           Find the comments that need a moderator
         </h1>
         <p className="text-lg text-muted">
-          English, Hindi, Marathi and Bengali. Each comment gets an answer in words, likeliest
-          problems first. It helps a person decide what to read; it does not remove anything.
+          In English, Hindi, Marathi and Bengali. A person decides; nothing is removed.
         </p>
       </header>
 
@@ -285,10 +283,7 @@ export function AnalyzePage() {
                       items: response.results,
                       version: response.model_version,
                       checked,
-                      caption:
-                        response.results.length === 1
-                          ? 'Your comment, scored just now. Not stored anywhere.'
-                          : `Your ${response.results.length} comments, scored just now. Not stored anywhere.`,
+                      caption: 'Not stored anywhere.',
                     })
                   }
                 />
@@ -306,7 +301,7 @@ export function AnalyzePage() {
               onClick={() => setResult(null)}
               className="text-sm font-medium text-accent underline underline-offset-2"
             >
-              Show the example comments again
+              Show the examples
             </button>
           )}
           {shown?.note && (
@@ -325,10 +320,10 @@ export function AnalyzePage() {
                 caption={
                   // The caption line doubles as the status line, so nothing below it moves.
                   busy
-                    ? 'Scoring… the answers below are the previous ones.'
+                    ? 'Scoring… these are the previous answers.'
                     : outdated
-                      ? 'Previous answer, for the text you checked before. Press Check to score what is in the box now.'
-                      : `${shown.caption} Scored by ${labelOf(models, shown.version)}.`
+                      ? 'This answer is for your earlier text. Press Check to update it.'
+                      : `${shown.caption} Model: ${labelOf(models, shown.version)}.`
                 }
               />
             </div>

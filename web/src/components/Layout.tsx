@@ -42,8 +42,7 @@ export function Layout() {
       </main>
       <footer className="border-t border-rule">
         <p className="mx-auto max-w-6xl px-5 py-6 text-sm text-muted">
-          Built by Vikas Kumar. Scores help human moderators decide what to review first; they are
-          not verdicts about people.
+          Built by Vikas Kumar. Scores are a guide for human moderators, not verdicts about people.
         </p>
       </footer>
     </div>

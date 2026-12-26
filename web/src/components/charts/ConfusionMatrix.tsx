@@ -7,10 +7,7 @@ const NAMES = ['Not hate', 'Hate']
 export function ConfusionMatrix({ report }: { report: BinaryReport }) {
   return (
     <table className="border-separate border-spacing-1 text-center">
-      <caption className="pb-2 text-left text-sm text-muted">
-        Rows are the true label, columns the prediction. Shading shows each cell&apos;s share of its
-        row.
-      </caption>
+      <caption className="pb-2 text-left text-sm text-muted">Percentages are of each row.</caption>
       <thead>
         <tr>
           <td />

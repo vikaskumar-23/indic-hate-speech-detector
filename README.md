@@ -19,16 +19,15 @@ to review; it does not remove them.
 
 ## What it does
 
-- **Text check:** paste a comment and get a label ("Hateful or offensive" or "Not flagged"), a hate
+- **Text check:** paste a comment and get an answer ("Flagged for review" or "Looks fine"), a hate
   score with the decision threshold marked, and the script it is written in (Latin, Devanagari or
   Bengali). Text with no letters (only emoji, numbers, punctuation or links) is not scored and is
   shown as "Nothing to check".
 - **YouTube scan:** paste a video link; up to 500 top comments are fetched with the YouTube Data API
-  and scored, with a summary (share flagged, comments by script) and a table you can filter by label
-  and script and sort by score.
+  and scored, then listed with the likeliest problems first; you can filter the list by answer.
 - **Model chooser:** score with XLM-R v3 or MuRIL v2. The server holds one at a time, so switching
   loads the other first.
-- **Model card:** the models side by side, the baseline comparison, the Hindi before/after result,
+- **How good is it?** The models side by side, the baseline comparison, the Hindi before/after result,
   the confusion matrix and the compression trade-off, all read from committed reports.
 
 ## Results
@@ -42,7 +41,7 @@ to review; it does not remove them.
 | Hindi | 3,851 | 0.880 → 0.876 | 87.2% → 85.2% | 11.0% → 10.1% |
 | Marathi | 2,960 | 0.909 → 0.904 | 89.7% → 90.1% | 8.0% → 9.2% |
 | Bengali | 2,956 | 0.899 → 0.908 | 87.6% → 88.3% | 7.4% → 6.4% |
-| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.903 | 78.8% → 88.5% | 28.8% → 7.7% |
+| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.903 | 78.8% → 88.5% | 28.8% → 7.6% |
 | Comments of 1 to 5 words | 2,745 | 0.850 → 0.900 | 84.2% → 88.7% | 14.2% → 8.8% |
 
 MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form the site runs, at cut-offs chosen on validation. XLM-R v3 flags comments in English letters from 0.25 and all others from 0.60 (`ml/reports/v3/latin_cutoff.json`).
@@ -114,6 +113,8 @@ A real 500-comment scan with the API's own classifier on 1 thread took 43 CPU-se
 | Marathi | 14,778 | 14,676 | 29,454 |
 | Bengali | 19,784 | 9,907 | 29,691 |
 
+The author, with friends, checked all 14,992 English comments. No training label was changed because of that check.
+
 After cleaning and deduplication (580 exact and 699 normalised duplicates removed, 88 groups with conflicting labels dropped). Split 90,624 / 11,499 / 11,281. A plain random split would have leaked 203 test rows into training.
 <!-- /results:data -->
 
@@ -169,7 +170,7 @@ Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
 - Built to help human moderators prioritise, not to ban or hide content automatically.
 - The label merges what different datasets call hate, offensive, abusive and profane.
 - Accuracy differs by language (see the table above).
-- XLM-R v3 misses more than a quarter of hateful English comments (28.5% on the test set).
+- XLM-R v3 misses about a fifth of hateful English comments (19.9% on the test set).
 - XLM-R v3 learned Hindi and Urdu typed in English letters; MuRIL v2 did not, so its scores on them
   are close to arbitrary. No Marathi in English letters was found to train on or test with.
   Sarcasm, reclaimed slurs, dialects and everyday comments that only sound harsh are weak spots.
