@@ -289,6 +289,23 @@ def test_a_refund_after_midnight_does_not_raise_the_new_days_cap() -> None:
         budget.spend("c", 401)
 
 
+def test_the_time_budget_covers_the_whole_request(settings: Settings) -> None:
+    # The host counts its 300 s from the request, so waiting for a model must count too.
+    import time as clock
+
+    class SlowToLoad(StubClassifier):
+        def __enter__(self):
+            clock.sleep(0.2)
+            return self
+
+    settings.scan_time_budget_seconds = 0.1
+    handler = _paged_handler([comment_page(["hello"])], [])
+    with _client(settings, handler, SlowToLoad) as client:
+        response = client.post("/api/youtube", json={"url": VIDEO})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVER_BUSY"
+
+
 def test_scan_stops_scoring_before_the_time_budget_runs_out(settings: Settings) -> None:
     # A visitor must get an answer before the host's request time limit, never a timeout.
     import time as clock

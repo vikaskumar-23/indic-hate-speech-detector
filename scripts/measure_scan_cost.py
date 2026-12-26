@@ -1,6 +1,6 @@
 """CPU time, wall time and peak memory of scoring one YouTube scan with the served model.
 
-    uv run python scripts/measure_scan_cost.py [--threads 1]
+    uv run python scripts/measure_scan_cost.py [--threads 1] [--bundle DIR --out NAME --machine X]
 
 Scores 100 and 500 test comments with the API's own classifier (app.model.OnnxClassifier),
 each in a fresh process so peak memory is per scan size, and writes
@@ -23,12 +23,21 @@ SERVING = REPO / "ml" / "artifacts" / "serving"
 SIZES = (100, 500)
 
 
-def measure(texts: list[str], threads: int, out: multiprocessing.Queue) -> None:
+def peak_mb(info) -> int:
+    """True peak memory of this process: Windows reports it directly, Linux through getrusage."""
+    if hasattr(info, "peak_wset"):
+        return info.peak_wset >> 20
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss >> 10  # kilobytes on Linux
+
+
+def measure(bundle: Path, texts: list[str], threads: int, out: multiprocessing.Queue) -> None:
     from app.model import OnnxClassifier
 
     process = psutil.Process()
     started_cpu, started = process.cpu_times(), time.perf_counter()
-    classifier = OnnxClassifier(SERVING, threads)
+    classifier = OnnxClassifier(bundle, threads)
     loaded_cpu = process.cpu_times()
     load_seconds = time.perf_counter() - started
     rss_loaded = process.memory_info().rss
@@ -48,8 +57,7 @@ def measure(texts: list[str], threads: int, out: multiprocessing.Queue) -> None:
                 done_cpu.user + done_cpu.system - loaded_cpu.user - loaded_cpu.system, 2
             ),
             "rss_after_load_mb": rss_loaded >> 20,
-            # Windows reports the true peak; elsewhere the RSS after the scan is a lower bound.
-            "peak_rss_mb": getattr(info, "peak_wset", info.rss) >> 20,
+            "peak_rss_mb": peak_mb(info),
         }
     )
 
@@ -63,6 +71,9 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--threads", type=int, default=1)
+    parser.add_argument("--bundle", type=Path, default=SERVING)
+    parser.add_argument("--out", default="scan_cost.json", help="file name in ml/reports")
+    parser.add_argument("--machine", default="laptop", help="a label; never a host name")
     args = parser.parse_args()
     pool = load_split("v2", "test").sample(max(SIZES), random_state=0)["text"].tolist()
     results = []
@@ -70,27 +81,31 @@ def main() -> None:
         load = psutil.cpu_percent(interval=5)
         mhz = [cpu_effective_mhz()]
         for size in SIZES:
-            queue: multiprocessing.Queue = multiprocessing.Queue()
-            worker = multiprocessing.Process(
-                target=measure, args=(pool[:size], args.threads, queue)
+            # spawn (Windows' default) also on Linux: a forked worker inherits PyTorch and pandas
+            ctx = multiprocessing.get_context("spawn")
+            queue: multiprocessing.Queue = ctx.Queue()
+            worker = ctx.Process(
+                target=measure, args=(args.bundle, pool[:size], args.threads, queue)
             )
             worker.start()
             results.append(queue.get())
             worker.join()
             mhz.append(cpu_effective_mhz())
             print(results[-1], flush=True)
-    meta = json.loads((SERVING / "model_meta.json").read_text("utf-8"))
+    meta = json.loads((args.bundle / "model_meta.json").read_text("utf-8"))
     report = {
-        "generated_by": f"uv run python scripts/measure_scan_cost.py --threads {args.threads}",
+        "generated_by": "uv run python scripts/measure_scan_cost.py --threads "
+        f"{args.threads} --machine {args.machine}",
         "model_version": meta["version"],
         "onnx_threads": args.threads,
-        "machine": f"{platform.processor()} ({platform.system()}), laptop",
+        "machine": f"{platform.processor() or platform.machine()} ({platform.system()}), "
+        f"{args.machine}",
         "cpu_load_before_pct": load,
         "cpu_effective_mhz_before_and_after_each_scan": mhz,
         "comments": "random test-split comments (seed 0), cleaned text as the API scores it",
         "scans": results,
     }
-    out = REPO / "ml" / "reports" / "scan_cost.json"
+    out = REPO / "ml" / "reports" / args.out
     out.write_text(json.dumps(report, indent=2) + "\n", "utf-8")
     print(f"wrote {out}")
 

@@ -16,6 +16,10 @@ from tokenizers import Tokenizer
 
 BATCH_SIZE = 64
 
+# Cut-off for comments in English letters, by model version; every other comment, and every model
+# not listed, uses the bundle's own threshold. Chosen by ml/src/indic_hate_ml/latin_cutoff.py.
+LATIN_THRESHOLDS = {"e-xlmr-v3synnohx-s2-int8-d2d1ee87": 0.25}
+
 
 class Classifier(Protocol):
     version: str
@@ -36,6 +40,9 @@ class OnnxClassifier:
         self.tokenizer.enable_padding(pad_id=meta["pad_id"], pad_token=meta["pad_token"])
         options = ort.SessionOptions()
         options.intra_op_num_threads = threads
+        # The arena keeps its largest size for good. Without it two scans at once stay under 2 GB
+        # (1.8 against 2.3 GB for XLM-R), with the same scores and about 4% more time.
+        options.enable_cpu_mem_arena = False
         self.session = ort.InferenceSession(
             str(model_dir / "model.onnx"), options, providers=["CPUExecutionProvider"]
         )

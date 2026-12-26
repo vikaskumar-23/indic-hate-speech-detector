@@ -13,14 +13,15 @@ is what the model learns. The sections below give each source's own definition a
 | `english.csv` | English | 15,000 | Mody et al. 2023 curated dataset | CC BY 4.0 | Row match against the published file |
 | `hindi.csv` | Hindi | 9,767 | Merge of HateCheckHIn, CONSTRAINT-2021 and unknown rows | Mixed / unknown | Row match + label review; **v1 only** |
 | `marathi.csv` | Marathi | 30,000 | L3Cube-MahaHate 2-class, train split | CC BY-NC-SA 4.0 | Row match against the published file |
-| `bangla.csv` | Bengali | 30,000 | Romim et al. 2021 | CC BY-NC 4.0 | Size and label counts only (login wall) |
-| `constraint2021/*.json` | Hindi | 8,180 | CONSTRAINT-2021 hostile posts, via QCRI LlamaLens-Hindi | CC BY-NC-SA 4.0 (republication) | Pinned revision + SHA-256 |
+| `bangla.csv` | Bengali | 30,000 | Romim et al. 2021 | CC BY-NC 4.0 | Row match against the published file |
+| `constraint2021/*.json` | Hindi | 8,180 | CONSTRAINT-2021 hostile posts, via QCRI LlamaLens-Hindi | Authors: research purposes only, no named licence; republished as CC BY-NC-SA 4.0 | Pinned revision + SHA-256 |
 | `macd/hindi_*.csv` | Hindi | 33,639 | MACD Hindi | CC BY-NC-SA 4.0 | Pinned commit + SHA-256 |
 | `hatecheckhin/*.csv` | Hindi | 4,754 | HateCheckHIn functional tests | MIT | Used only to audit `hindi.csv`, never for training |
 
-Several licences are non-commercial (NC) and one is share-alike (SA), so the trained model and the
-app are for research and demonstration only. The published model weights carry
-CC BY-NC-SA 4.0 for that reason.
+Several licences are non-commercial (NC), some are also share-alike (SA), and the CONSTRAINT-2021
+authors allow research use only, so the trained models and the app are for research and
+non-commercial use. This project publishes its model weights under CC BY-NC-SA 4.0 for that reason.
+The CONSTRAINT-2021 authors do not state terms for models trained on their data.
 
 ## English: `english.csv`
 
@@ -29,11 +30,13 @@ CC BY-NC-SA 4.0 for that reason.
   doi:10.1016/j.dib.2022.108832; data at Mendeley, doi:10.17632/9sxpkmm8xn.1, also on Kaggle as
   "Hate Speech Detection curated Dataset", CC BY 4.0). It aggregates 18 earlier public datasets and
   is preprocessed: lower-case, punctuation and digits removed.
-- **Verification.** 9,204 of the 15,000 rows appear in the published 440,906-row file (all 7,500
-  label-0 rows and 1,704 label-1 rows) with 99.8% label agreement. The other 5,796 hate rows are
-  not in that file. They are probably from the dataset's augmented balanced variant; some read like
-  insertion-augmented sentences. A near-duplicate check (character n-gram cosine >= 0.9) found only
-  30 English test rows close to a training row, so augmentation leakage is small.
+- **Verification.** 14,987 of the 15,000 rows appear (ignoring case and spacing) in the two files
+  of the Kaggle release: all 7,500 label-0 rows and 1,696 label-1 rows in the 440,906-row file, and
+  the other hate rows in the augmented, balanced 726,119-row file. 13 hate rows match neither. A
+  near-duplicate check (character n-gram cosine >= 0.9) found only 30 English test rows close to a
+  training row, so augmentation leakage is small.
+- **Licence.** CC BY 4.0 is the compilers' licence for the whole collection. The terms of the 18
+  datasets inside it were not checked one by one.
 - **Label.** Hateful (1) vs non-hateful (0), as defined by each underlying dataset. Kept as is.
 - **Label check.** The author, with friends, checked all 14,992 English comments. No training
   label was changed because of that check.
@@ -54,8 +57,7 @@ CC BY-NC-SA 4.0 for that reason.
   (Romim, Ahmed, Talukder and Islam, 2021, arXiv:2012.09686), released on Kaggle as
   `naurosromim/bengali-hate-speech-dataset` under CC BY-NC 4.0: 30,000 YouTube and Facebook comments,
   10,000 hate. Each comment was labelled three times by crowd annotators (majority vote).
-- **Verification.** The row count and the 20,000 / 10,000 label split match exactly. A row-by-row
-  comparison was not possible because Kaggle downloads need a login.
+- **Verification.** All 30,000 texts appear in the published Kaggle file.
 - **Label.** `hate` = 1. In practice many positives are slurs and abuse rather than attacks on a
   group, which fits the project's hate-or-offensive label.
 
@@ -87,10 +89,14 @@ releases (data version v2).
 ### CONSTRAINT-2021 hostile posts: `constraint2021/{train,dev,test}.json`
 
 - **Origin.** *Hostility Detection Dataset in Hindi* (Bhardwaj, Akhtar, Ekbal, Das and Chakraborty,
-  2020, arXiv:2011.03588), released for the CONSTRAINT-2021 shared task through CodaLab. The original
-  release states no licence. The copy used here is QCRI's republication in LlamaLens-Hindi
-  (huggingface.co/datasets/QCRI/LlamaLens-Hindi, CC BY-NC-SA 4.0, revision `f5a1ded6`), which keeps
-  the original multi-label tags. 8,180 Twitter, Facebook and WhatsApp posts.
+  2020, arXiv:2011.03588), released for the CONSTRAINT-2021 shared task through CodaLab. The authors'
+  repository (github.com/mohit19014/Hindi-Hostility-Detection-CONSTRAINT-2021) names no licence and
+  says "By downloading you agree to use the datasets for research purposes only". The CodaLab terms
+  (competition 26654) say "You agree not to redistribute the data except for the purpose of
+  non-commercial and academic-research". The copy used here is QCRI's republication in
+  LlamaLens-Hindi (huggingface.co/datasets/QCRI/LlamaLens-Hindi, revision `f5a1ded6`), which keeps
+  the original multi-label tags; QCRI labelled that copy CC BY-NC-SA 4.0. 8,180 Twitter, Facebook
+  and WhatsApp posts.
 - **Label.** Each post has a set of tags from fake, hate, offensive, defamation and non-hostile.
   - Any set containing `hate` or `offensive` maps to 1.
   - `non-hostile` maps to 0.

@@ -1,0 +1,5 @@
+# v3-syn2 (pronoun_arm.py): the finalists' setting on v3-syn (base, rerun to score the new probe set) and on v3-syn2.
+d-muril-v3syn-s2 --model muril --data v3-syn --seed 2 --lr 2e-05 --epochs 4
+d-muril-v3syn2-s3 --model muril --data v3-syn2 --seed 3 --lr 2e-05 --epochs 4
+d-xlmr-v3syn-s2 --model xlmr --data v3-syn --seed 2 --lr 2e-05 --epochs 4
+d-xlmr-v3syn2-s3 --model xlmr --data v3-syn2 --seed 3 --lr 2e-05 --epochs 4

@@ -29,7 +29,7 @@ def eval_splits(data: str) -> dict[str, pd.DataFrame]:
         for split in ("val", "test"):
             if not data.startswith("v3"):
                 splits[f"{split}_v3"] = load_split("v3", split)
-        for name in ("everyday_test", "romanised_test"):
+        for name in ("everyday_test", "romanised_test", "pronoun_probe"):
             path = ML_DIR / "data" / "v3" / f"{name}.csv"
             if path.exists():
                 splits[name] = pd.read_csv(path)

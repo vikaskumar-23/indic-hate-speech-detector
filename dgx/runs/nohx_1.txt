@@ -1,0 +1,5 @@
+# v3-syn-nohx (nohx_arm.py): v3-syn without HateXplain, the finalists' setting, 3 seeds.
+e-muril-v3synnohx-s1 --model muril --data v3-syn-nohx --seed 1 --lr 2e-05 --epochs 4
+e-xlmr-v3synnohx-s1 --model xlmr --data v3-syn-nohx --seed 1 --lr 2e-05 --epochs 4
+e-xlmr-v3synnohx-s2 --model xlmr --data v3-syn-nohx --seed 2 --lr 2e-05 --epochs 4
+e-muril-v3synnohx-s3 --model muril --data v3-syn-nohx --seed 3 --lr 2e-05 --epochs 4

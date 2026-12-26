@@ -33,7 +33,9 @@ def run_scores(val: pd.DataFrame, prob: np.ndarray) -> dict:
     old_english = english & (val["source"] != "hatexplain").to_numpy()
     hatexplain = english & (val["source"] == "hatexplain").to_numpy()
 
-    def f1(mask: np.ndarray) -> float:
+    def f1(mask: np.ndarray) -> float | None:
+        if not mask.any():  # e.g. HateXplain rows when they are left out (nohx_arm)
+            return None
         return round(binary_report(y[mask], prob[mask], threshold)["macro_f1"], 4)
 
     return {
