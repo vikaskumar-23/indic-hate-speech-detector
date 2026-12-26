@@ -10,10 +10,12 @@ export function TextChecker({
   onResult,
   onBusy,
   onTextChange,
+  model,
 }: {
   onResult: (result: PredictResponse, checked: string) => void
   onBusy: (busy: boolean) => void
   onTextChange: (text: string) => void
+  model?: string
 }) {
   const [text, setText] = useState('')
   const [state, setState] = useState<'idle' | 'loading' | { error: unknown }>('idle')
@@ -26,7 +28,7 @@ export function TextChecker({
     setState('loading')
     onBusy(true)
     try {
-      onResult(await api.predict(lines), lines.join('\n'))
+      onResult(await api.predict(lines, model), lines.join('\n'))
       setState('idle')
     } catch (failure) {
       setState({ error: failure })
