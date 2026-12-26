@@ -73,13 +73,6 @@ html[data-theme='dark'] {
   font-stretch: 86%;
 }
 
-/* The shirorekha: Devanagari and Bengali letters hang from a head-rule.
-   Section headings hang from one too. */
-@utility head-rule {
-  border-top: 4px solid var(--color-ink);
-  padding-top: 0.5rem;
-}
-
 @layer base {
   html {
     background: var(--color-paper);
