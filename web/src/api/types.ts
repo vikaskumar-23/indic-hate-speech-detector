@@ -142,6 +142,13 @@ export interface HindiAudit {
     error_rate: number
     error_rate_95ci: [number, number]
   }
+  v1_author_recheck?: {
+    n: number
+    disagrees_with_first_pass: number
+    original_label_errors: number
+    original_error_rate: number
+    original_error_rate_95ci: [number, number]
+  }
 }
 
 export interface LanguageSlice {
@@ -171,4 +178,25 @@ export interface ModelCard {
   split_report: SplitReport | null
   hindi_audit: HindiAudit | null
   threshold_sensitivity: ThresholdSensitivity | null
+}
+
+export interface ModelChoice {
+  id: string
+  label: string
+  version: string
+  default: boolean
+  loaded: boolean
+}
+
+export interface GroupScore {
+  rows: number
+  macro_f1: number
+  hate_recall: number
+  normal_flagged_pct: number
+}
+
+export interface ModelsResponse {
+  models: ModelChoice[]
+  /** By model version: each 8-bit model at its own threshold, on the same held-out rows. */
+  scores: Record<string, { threshold: number } & Record<string, GroupScore | number>>
 }

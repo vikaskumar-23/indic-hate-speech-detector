@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { api } from '../api/client'
 import { useModelCard } from '../api/useModelCard'
 import type {
   BinaryReport,
+  GroupScore,
   HindiAudit,
   Metrics,
   ModelCard,
+  ModelChoice,
+  ModelsResponse,
   Parity,
   SplitReport,
 } from '../api/types'
@@ -12,8 +16,9 @@ import { ConfusionMatrix } from '../components/charts/ConfusionMatrix'
 import { LanguageBarChart } from '../components/charts/LanguageBarChart'
 import { ScrollRegion } from '../components/ScrollRegion'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
-import { DATA_SOURCES, familyName, modelName } from '../lib/catalog'
+import { DATA_SOURCES, familyName, modelName, ROMAN_URDU_TOXIC } from '../lib/catalog'
 import { formatCount, formatMs, formatPercent, formatScore } from '../lib/format'
+import { defaultScores, missedBy, RULE_LIMIT } from '../lib/models'
 
 /** A detail section, closed until asked for, so the plain answers come first. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -27,36 +32,48 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** Plain questions with a large answer, from the served model's test numbers. */
-function QuickAnswers({ card }: { card: ModelCard }) {
-  const served = card.threshold_sensitivity?.served_threshold_change?.test.new
-  const metrics = card.metrics
-  if (!served || !metrics) return null
-  const muril = metrics.models['muril-v2']?.test.overall.macro_f1
-  const xlmr = metrics.models['xlmr-v2']?.test.overall.macro_f1
+const pct = (share: number) => formatPercent(share, 1)
+
+/** Plain questions with a large answer, from the default model's own test numbers. */
+function QuickAnswers({ data }: { data: ModelsResponse }) {
+  const served = defaultScores(data)
+  if (!served) return null
+  const { label, languages, romanised, before } = served
+  const flagged = languages.map(({ score }) => score.normal_flagged_pct / 100)
+  const found = languages.map(({ score }) => score.hate_recall)
+  const range = (values: number[]) =>
+    `${formatPercent(Math.min(...values), 0)} to ${formatPercent(Math.max(...values), 0)}`
+  const list = (value: (score: GroupScore) => number) =>
+    languages.map(({ name, score }) => `${name} ${pct(value(score))}`).join(', ')
+  const english = languages[0].score
   const answers = [
     {
       q: 'How often does it flag a normal comment?',
-      a: formatPercent(served.all.normal_flagged_pct / 100, 0),
-      more: `About 1 in ${Math.round(100 / served.all.normal_flagged_pct)}. English is the worst at ${formatPercent(served.en.normal_flagged_pct / 100, 0)}.`,
+      a: range(flagged),
+      more: `By language: ${list((s) => s.normal_flagged_pct / 100)}.`,
     },
     {
       q: 'How many hateful or offensive comments does it find?',
-      a: formatPercent(served.all.hate_recall, 0),
-      more: `It misses about ${formatPercent(1 - served.all.hate_recall, 0)}; English misses the most (${formatPercent(1 - served.en.hate_recall, 0)}).`,
-    },
-    {
-      q: 'When it flags a comment, how often is that right?',
-      a: formatPercent(served.all.hate_precision, 0),
-      more: `Measured on ${formatCount(metrics.test_set.rows)} test comments it never saw.`,
-    },
-    {
-      q: 'Is this the best model?',
-      a: 'Too close to call',
+      a: range(found),
       more:
-        muril && xlmr
-          ? `XLM-R scores ${formatScore(xlmr)} and MuRIL ${formatScore(muril)} on the test set, within noise. MuRIL was chosen on validation data.`
-          : 'MuRIL was chosen on validation data.',
+        `By language: ${list((s) => s.hate_recall)}.` +
+        (before
+          ? ` English got worse here: ${before.label}, the default before this one, found ${pct(before.english.hate_recall)} of hateful English comments, and ${label} finds ${pct(english.hate_recall)}.`
+          : ''),
+    },
+    {
+      q: 'Can it read Hindi typed in English letters?',
+      a: romanised ? 'Yes, mostly' : 'No',
+      more: romanised
+        ? `On ${formatCount(romanised.rows)} Hindi and Urdu comments in English letters it finds ${pct(romanised.hate_recall)} of the hateful ones and flags ${pct(romanised.normal_flagged_pct / 100)} of the normal ones${before?.romanised ? ` (${before.label} flagged ${pct(before.romanised.normal_flagged_pct / 100)})` : ''}.`
+        : 'This model was not trained on it, so ignore those scores.',
+    },
+    {
+      q: 'Is it better than the model before it?',
+      a: before ? 'Not in English' : 'It is the first one',
+      more: before
+        ? `My rule, written before the results, let no language lose more than ${RULE_LIMIT} macro-F1. English went from ${before.english.macro_f1.toFixed(4)} to ${english.macro_f1.toFixed(4)}, which misses the rule by ${missedBy(before.english, english)}. I made it the default anyway, as a trade-off: it flags far fewer normal comments in English and in Hindi typed in English letters.`
+        : 'Newer models are compared below.',
     },
   ]
   return (
@@ -128,7 +145,7 @@ function ComparisonTable({ metrics }: { metrics: Metrics }) {
               <tr key={run} className={`border-b border-rule/70 ${primary ? 'font-semibold' : ''}`}>
                 <th scope="row" className="px-3 py-2 font-normal">
                   {modelName(run)}
-                  {primary && <span className="ml-2 text-sm text-accent">deployed</span>}
+                  {primary && <span className="ml-2 text-sm text-accent">offered on the site</span>}
                 </th>
                 <td className={`${cell} text-right`}>{formatScore(test.overall.macro_f1)}</td>
                 {languages.map(([code]) => (
@@ -159,10 +176,22 @@ function HindiFix({ metrics, audit }: { metrics: Metrics; audit: HindiAudit | nu
           {audit && (
             <>
               {' '}
-              A first-pass label review of {audit.v1_audit.n} rows found{' '}
-              <strong>{formatPercent(audit.v1_audit.error_rate, 0)}</strong> mislabelled. The Hindi
-              data was rebuilt from the original releases with their official labels; a check of{' '}
-              {audit.v2_audit.n} rebuilt rows found {formatPercent(audit.v2_audit.error_rate, 0)}.
+              An AI first pass judged <strong>
+                {formatPercent(audit.v1_audit.error_rate, 0)}
+              </strong>{' '}
+              of {audit.v1_audit.n} sampled rows mislabelled.
+              {audit.v1_author_recheck && (
+                <>
+                  {' '}
+                  The author checked {audit.v1_author_recheck.n} of them, with that label
+                  preselected: {audit.v1_author_recheck.original_label_errors} (
+                  {formatPercent(audit.v1_author_recheck.original_error_rate, 0)}) were wrong in the
+                  original file.
+                </>
+              )}{' '}
+              The Hindi data was rebuilt from the original releases with their official labels; the
+              same first pass on {audit.v2_audit.n} rebuilt rows found{' '}
+              {formatPercent(audit.v2_audit.error_rate, 0)} wrong.
             </>
           )}
         </p>
@@ -237,7 +266,7 @@ function Compression({ parity }: { parity: Parity }) {
   const rows = [
     { key: 'pytorch_fp32', name: 'PyTorch, fp32' },
     { key: 'onnx_fp32', name: 'ONNX Runtime, fp32' },
-    { key: 'onnx_int8', name: 'ONNX Runtime, INT8 (deployed)' },
+    { key: 'onnx_int8', name: 'ONNX Runtime, INT8 (on the site)' },
   ] as const
   const agreement = parity.agreement.onnx_int8_vs_pytorch
   return (
@@ -308,6 +337,15 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
   return (
     <>
       <p className="max-w-prose">{metrics.label_definition}</p>
+      <p className="max-w-prose">
+        MuRIL v2 was trained on the sources in the table. XLM-R v3 was trained on them too, and on
+        the{' '}
+        <a href={ROMAN_URDU_TOXIC} className="text-accent underline underline-offset-2">
+          Roman Urdu Toxic corpus
+        </a>{' '}
+        (CC BY 4.0), copies of Hindi rows written in English letters, and a small set of comments
+        written for this project.
+      </p>
       <ScrollRegion label="Data sources">
         <table className="w-full min-w-[44rem] text-left">
           <thead className="border-b border-rule">
@@ -370,12 +408,98 @@ const LIMITATIONS = [
   'Built to help human moderators decide what to review first, not to ban or hide content automatically.',
   'The label merges what different datasets call hate, offensive, abusive and profane, so it flags insults and swearing as well as attacks on groups.',
   'Accuracy differs by language, as the table above shows. Hindi and Marathi share a script, so the app reports the script it sees, not the language.',
-  'Hindi and Marathi typed in English letters are not learned yet: the training data has almost none, so ignore those scores. Sarcasm, reclaimed slurs and dialects are weak spots too.',
-  'Labels come from public datasets with their own annotators and biases. Several are licensed for non-commercial use only.',
+  'XLM-R v3 learned Hindi and Urdu typed in English letters; MuRIL v2 did not, so ignore its scores on them. No Marathi in English letters was found to train on or test with, so nobody knows how well either model reads it.',
+  'Everyday comments that only sound harsh (“you killed it”), sarcasm, reclaimed slurs and dialects are weak spots. On hard hand-written examples it flags far more normal comments than the tables show.',
+  'Labels come from public datasets with their own annotators and biases. Several are licensed for non-commercial use only, and the CONSTRAINT-2021 authors allow research use only, so the models are for research and non-commercial use.',
   'The published CNERG model predicts “abusive”, a different label, and may have seen some of the same public data in training, so its row is a reference point, not a fair contest.',
 ]
 
-function Card({ card }: { card: ModelCard }) {
+const GROUP_NAMES: [string, string][] = [
+  ['v2_test_en', 'English'],
+  ['v2_test_hi', 'Hindi'],
+  ['v2_test_mr', 'Marathi'],
+  ['v2_test_bn', 'Bengali'],
+  ['romanised', 'Hindi or Urdu in English letters'],
+  ['short_1_to_5_words', 'Comments of 1 to 5 words'],
+]
+
+function versionName(version: string, choices: ModelChoice[]): string {
+  const listed = choices.find((m) => m.version === version)
+  // a single bundle without MODELS is labelled with its version string, which says little
+  if (listed && listed.label !== listed.version) return listed.label
+  if (version.startsWith('muril-v2')) return 'MuRIL v2'
+  if (version.includes('v3synnohx')) return 'XLM-R v3'
+  // the first v3 models, trained with the HateXplain dataset as well; never offered on the site
+  if (version.includes('xlmr') && version.includes('v3')) return 'XLM-R v3 + HateXplain'
+  if (version.includes('muril') && version.includes('v3')) return 'MuRIL v3 + HateXplain'
+  return version
+}
+
+/** The models offered and tried, each 8-bit at its own threshold, on the same rows. */
+function ModelsCompared({ data }: { data: ModelsResponse | null }) {
+  const versions = data ? Object.keys(data.scores) : []
+  if (!data || versions.length < 2) {
+    return <p className="text-muted">No other model has been compared on this deployment yet.</p>
+  }
+  const cell = (version: string, group: string) => data.scores[version][group] as GroupScore
+  return (
+    <div className="space-y-3">
+      <p className="max-w-prose">
+        The same held-out comments, scored by each model in its 8-bit serving form at its own
+        cut-off chosen on validation. Each cell: the score (macro-F1), then the share of hateful
+        comments found and of normal comments flagged.
+      </p>
+      <ScrollRegion label="Model comparison">
+        <table className="w-full min-w-[36rem] text-sm">
+          <thead>
+            <tr className="text-left">
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Comments
+              </th>
+              {versions.map((v) => (
+                <th key={v} scope="col" className="py-2 pr-4 font-medium">
+                  {versionName(v, data.models)}
+                  {data.models.some((m) => m.default && m.version === v) && (
+                    <span className="block text-accent">default</span>
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {GROUP_NAMES.map(([group, name]) => (
+              <tr key={group} className="border-t border-rule">
+                <th scope="row" className="py-2 pr-4 text-left font-normal">
+                  {name}
+                  <span className="block text-muted tabular-nums">
+                    {formatCount(cell(versions[0], group).rows)} comments
+                  </span>
+                </th>
+                {versions.map((v) => (
+                  <td key={v} className="py-2 pr-4 tabular-nums">
+                    {formatScore(cell(v, group).macro_f1)}
+                    <span className="block text-muted">
+                      {pct(cell(v, group).hate_recall)} found
+                    </span>
+                    <span className="block text-muted">
+                      {pct(cell(v, group).normal_flagged_pct / 100)} flagged
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
+      <p className="max-w-prose text-sm text-muted">
+        The v3 models were trained with Hindi and Urdu typed in English letters added. The two
+        trained with the HateXplain dataset as well lost more English and are not on the site.
+      </p>
+    </div>
+  )
+}
+
+function Card({ card, models }: { card: ModelCard; models: ModelsResponse | null }) {
   const { metrics } = card
   if (!metrics) {
     return <p className="text-lg">No evaluation report is bundled with this deployment yet.</p>
@@ -386,27 +510,31 @@ function Card({ card }: { card: ModelCard }) {
   }
   return (
     <div className="space-y-10">
-      <QuickAnswers card={card} />
+      {models && <QuickAnswers data={models} />}
       <div>
         <p className="mb-2 max-w-prose text-muted">
-          {modelName(metrics.primary_model)} (google/muril-base-cased), served as an 8-bit model.
-          Every number comes from {formatCount(metrics.test_set.rows)} held-out test comments that
-          played no part in training or in choosing the cut-off. Open a section for details.
+          Every number comes from held-out test comments that played no part in training or in
+          choosing a cut-off. The first section compares the models on the site. The sections named
+          MuRIL v2 are the full report of the first model, on {formatCount(metrics.test_set.rows)}{' '}
+          comments; it can still be picked on the Check comments page.
         </p>
-        <Section title="Scores per language">
+        <Section title="The models side by side">
+          <ModelsCompared data={models} />
+        </Section>
+        <Section title="MuRIL v2: overall scores">
           <Headline metrics={metrics} />
         </Section>
-        <Section title="How it compares">
+        <Section title="MuRIL v2 against the baselines">
           <LanguageBarChart metrics={metrics} />
           <ComparisonTable metrics={metrics} />
         </Section>
         <Section title="Hindi before and after the data fix">
           <HindiFix metrics={metrics} audit={card.hindi_audit} />
         </Section>
-        <Section title="Where it goes wrong">
+        <Section title="MuRIL v2: where it goes wrong">
           <ErrorsSection report={primary.test.overall} threshold={primary.threshold} />
         </Section>
-        <Section title="Compression for CPU serving">
+        <Section title="MuRIL v2: compression for CPU serving">
           {card.parity ? (
             <Compression parity={card.parity} />
           ) : (
@@ -433,6 +561,11 @@ function Card({ card }: { card: ModelCard }) {
 
 export function ModelCardPage() {
   const state = useModelCard()
+  // undefined while loading, null when the server could not answer
+  const [models, setModels] = useState<ModelsResponse | null | undefined>(undefined)
+  useEffect(() => {
+    api.models().then(setModels, () => setModels(null))
+  }, [])
   return (
     <article className="space-y-8">
       <h1 className="stretch-wide text-3xl font-semibold sm:text-4xl">How good is it?</h1>
@@ -441,9 +574,13 @@ export function ModelCardPage() {
         Bengali. I didn&rsquo;t find a ready tool that did all four, so I built one. It flags
         comments that are hateful or offensive for a person to review; it does not remove anything.
       </p>
-      {state.status === 'loading' && <Loading>Loading the evaluation report…</Loading>}
+      {(state.status === 'loading' || (state.status === 'ready' && models === undefined)) && (
+        <Loading>Loading the evaluation report…</Loading>
+      )}
       {state.status === 'error' && <ErrorNotice error={state.error} />}
-      {state.status === 'ready' && <Card card={state.data} />}
+      {state.status === 'ready' && models !== undefined && (
+        <Card card={state.data} models={models} />
+      )}
     </article>
   )
 }
