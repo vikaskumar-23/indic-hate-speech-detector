@@ -8,28 +8,8 @@ const GROUPS: [string, string][] = [
   ['romanised', 'Hindi or Urdu in English letters'],
 ]
 
-export interface FalseFlags {
-  rows: [string, number][] // language, share of normal test comments flagged (0-1)
-  romanisedLearned: boolean
-}
-
-/** The chosen model's own false-flag rates on the shared held-out rows, or null when the server
- * has no comparison for it. Romanised text is listed only for models trained on it (v3 on). */
-export function falseFlags(
-  data: ModelsResponse | null,
-  version: string | undefined,
-): FalseFlags | null {
-  const score = version ? data?.scores[version] : undefined
-  if (!score || !version) return null
-  const romanisedLearned = !version.startsWith('muril-v2')
-  const rows = GROUPS.filter(
-    ([key]) => key in score && (romanisedLearned || key !== 'romanised'),
-  ).map(([key, name]): [string, number] => [
-    name,
-    (score[key] as GroupScore).normal_flagged_pct / 100,
-  ])
-  return { rows, romanisedLearned }
-}
+/** Whether the model was trained on Hindi typed in English letters (v3 on). */
+export const readsEnglishLetters = (version: string) => !version.startsWith('muril-v2')
 
 /** The default model's scores, and those of MuRIL v2 when another model has replaced it. */
 export function defaultScores(data: ModelsResponse) {
@@ -37,17 +17,15 @@ export function defaultScores(data: ModelsResponse) {
   const score = model && data.scores[model.version]
   if (!model || !score) return null
   const group = (from: typeof score, key: string) => from[key] as GroupScore
-  const learned = (version: string) => !version.startsWith('muril-v2')
-  const old = Object.keys(data.scores).find((version) => !learned(version))
+  const old = Object.keys(data.scores).find((version) => !readsEnglishLetters(version))
   return {
-    label: model.label,
     languages: GROUPS.filter(([key]) => key !== 'romanised').map(([key, name]) => ({
       name,
       score: group(score, key),
     })),
-    romanised: learned(model.version) ? group(score, 'romanised') : null,
+    romanised: readsEnglishLetters(model.version) ? group(score, 'romanised') : null,
     before:
-      old && learned(model.version)
+      old && readsEnglishLetters(model.version)
         ? {
             label: 'MuRIL v2',
             english: group(data.scores[old], 'v2_test_en'),

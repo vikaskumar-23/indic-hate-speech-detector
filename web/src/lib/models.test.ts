@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelsResponse } from '../api/types'
-import { defaultScores, falseFlags, isLoading, labelOf } from './models'
+import { defaultScores, isLoading, labelOf, readsEnglishLetters } from './models'
 
 const group = (pct: number) => ({
   rows: 10,
@@ -15,24 +15,6 @@ const data: ModelsResponse = {
     'e-xlmr-v3synnohx-s2-int8-2': { threshold: 0.6, v2_test_en: group(9.8), romanised: group(4.9) },
   },
 }
-
-describe('falseFlags', () => {
-  it("shows each model's own rates, romanised only once a model has learned it", () => {
-    expect(falseFlags(data, 'muril-v2-int8-1')).toEqual({
-      rows: [['English', 0.146]],
-      romanisedLearned: false,
-    })
-    expect(falseFlags(data, 'e-xlmr-v3synnohx-s2-int8-2')?.rows).toEqual([
-      ['English', 0.098],
-      ['Hindi or Urdu in English letters', 0.049],
-    ])
-  })
-
-  it('is null without a comparison for the model', () => {
-    expect(falseFlags(data, 'other')).toBeNull()
-    expect(falseFlags(null, 'muril-v2-int8-1')).toBeNull()
-  })
-})
 
 const choice = (id: string, version: string, isDefault: boolean, loaded: boolean) => ({
   id,
@@ -75,4 +57,9 @@ it('names the model that gave an answer, not the one chosen in the menu', () => 
   expect(labelOf(models, xlmr)).toBe('x')
   expect(labelOf(models, 'gone')).toBe('the live model')
   expect(labelOf([], xlmr)).toBe('the live model') // the list did not load
+})
+
+it('knows which models read Hindi typed in English letters', () => {
+  expect(readsEnglishLetters(xlmr)).toBe(true)
+  expect(readsEnglishLetters('muril-v2-int8-1')).toBe(false)
 })
