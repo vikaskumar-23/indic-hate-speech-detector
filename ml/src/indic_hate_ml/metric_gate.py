@@ -2,9 +2,13 @@
 
     python -m indic_hate_ml.metric_gate BASE_METRICS_JSON NEW_METRICS_JSON
 
-Fails when the deployed model's test macro-F1, or any language's macro-F1,
+Fails when the test macro-F1 of the report's ``primary_model``, or any language's macro-F1,
 falls by more than ``TOLERANCE`` compared with the base report (the version on
 ``main``). CI cannot train, so it checks the report committed with each model.
+
+In ``ml/reports/metrics.json`` the primary model is MuRIL v2, the second model in the site's
+chooser. The gate does not cover the default, XLM-R v3-syn-nohx: its scores are in
+``ml/reports/v3/golive_nohx.json``, from one read of the frozen test under the go-live rule.
 """
 
 import argparse
