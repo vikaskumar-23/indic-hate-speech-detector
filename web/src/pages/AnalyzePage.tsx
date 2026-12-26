@@ -88,12 +88,12 @@ function ModelPicker({
   loading,
   onChange,
 }: {
-  models: ModelChoice[]
+  models: ModelChoice[] | undefined
   value: string
   loading: boolean
   onChange: (id: string) => void
 }) {
-  if (models.length < 2) return null
+  if (models && models.length < 2) return null
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <label htmlFor="model-choice" className="font-medium">
@@ -102,10 +102,13 @@ function ModelPicker({
       <select
         id="model-choice"
         value={value}
+        disabled={!models}
         onChange={(event) => onChange(event.target.value)}
         className="rounded-lg border border-rule bg-surface px-3 py-2 focus:border-accent"
       >
-        {models.map((m) => (
+        {/* Holds the menu's place while the list loads, so the form below does not jump. */}
+        {!models && <option value="">Loading models…</option>}
+        {models?.map((m) => (
           <option key={m.id} value={m.id}>
             {m.label}
             {m.default ? ' (default)' : ''}
@@ -115,7 +118,7 @@ function ModelPicker({
       <span className="text-muted">
         <span role="status">
           {loading
-            ? `Loading ${models.find((m) => m.id === value)?.label ?? 'the model'}… usually within a minute.`
+            ? `Loading ${models?.find((m) => m.id === value)?.label ?? 'the model'}… usually within a minute.`
             : 'Switching can take a minute.'}
         </span>{' '}
         <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
@@ -127,7 +130,8 @@ function ModelPicker({
 }
 
 export function AnalyzePage() {
-  const [modelsData, setModelsData] = useState<ModelsResponse | null>(null)
+  // undefined while loading, null when the server could not answer
+  const [modelsData, setModelsData] = useState<ModelsResponse | null | undefined>(undefined)
   const models = modelsData?.models ?? []
   const [model, setModel] = useState<string | undefined>(undefined)
   const [examples, setExamples] = useState<Shown | 'loading' | { error: unknown }>('loading')
@@ -188,7 +192,7 @@ export function AnalyzePage() {
       </header>
 
       <ModelPicker
-        models={models}
+        models={modelsData === undefined ? undefined : models}
         value={chosen?.id ?? ''}
         loading={modelLoading}
         onChange={(id) => {
@@ -280,7 +284,12 @@ export function AnalyzePage() {
               />
             </div>
           )}
-          {!shown && examples === 'loading' && <Loading>Scoring the example comments…</Loading>}
+          {!shown && examples === 'loading' && (
+            // As tall as the screen, so the footer is not pushed away when the answers arrive.
+            <div className="min-h-screen">
+              <Loading>Scoring the example comments…</Loading>
+            </div>
+          )}
           {!shown && typeof examples === 'object' && 'error' in examples && (
             <ErrorNotice error={examples.error} />
           )}
