@@ -103,8 +103,13 @@ non-commercial or share-alike. For research and non-commercial use only.
 **Known weak spots:** English is the weakest language (see the table); Hindi, Marathi and Bengali
 typed in Latin letters are barely in the test set, so that weakness is not measured; sarcasm,
 reclaimed words and dialects. The positive class merges what the source datasets call hate,
-offensive, abusive and profane. Label quality of the Hindi data was checked on a sample in a
-first-pass review that the author still has to repeat.
+offensive, abusive and profane.
+
+**Label checks.** The author, with friends, checked all 14,992 English comments (training,
+validation and test). No training label was changed because of that check. In the original Hindi
+data, an AI first pass judged 80 of 200 sampled labels wrong (40%); the author then checked 50 of
+those rows, with that pass's label preselected, and agreed with all 50. The Hindi training data was
+rebuilt from other sources before this model was trained.
 """
 
 

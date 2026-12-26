@@ -15,7 +15,7 @@ to review; it does not remove them.
 **Models:** [XLM-R v3](https://huggingface.co/vbpanda/indic-hate-speech-xlmr-v3-onnx) (default),
 [MuRIL v2](https://huggingface.co/vbpanda/indic-hate-speech-muril-onnx)
 
-![Analyze page with a scanned YouTube video](docs/images/analyze-youtube.png)
+![Check comments: example comments sorted with the likeliest problems first](docs/images/check-comments.png)
 
 ## What it does
 
@@ -29,6 +29,8 @@ to review; it does not remove them.
   loads the other first.
 - **How good is it?** The models side by side, the baseline comparison, the Hindi before/after result,
   the confusion matrix and the compression trade-off, all read from committed reports.
+
+![How good is it: how often it is right, by language](docs/images/how-good-is-it.png)
 
 ## Results
 
@@ -125,7 +127,7 @@ Every number above comes from a script in `ml/` whose output is committed under 
 
 ```mermaid
 flowchart LR
-  subgraph Offline["Offline (laptop GPU)"]
+  subgraph Offline["Offline (laptop GPU for v2, GPU server for v3)"]
     D[("Raw data")] --> P["prepare_data<br/>clean, dedupe, split"]
     P --> T["train MuRIL / XLM-R<br/>+ TF-IDF, CNERG"]
     T --> E["evaluate<br/>threshold on val"]
@@ -155,9 +157,9 @@ Full context and evidence for each is in [docs/decisions.md](docs/decisions.md).
   languages.
 - **Splits from a hash of the normalised text**, so copies of a comment can never sit in both train
   and test, and the Hindi before/after comparison uses identical test rows.
-- **Threshold tuned on validation only**: best macro-F1, near-ties going to the stricter cut-off so
-  fewer normal comments are flagged, one value for all languages
-  because serving cannot know the language.
+- **Cut-offs chosen on validation only.** Serving cannot know the language, so there is no cut-off
+  per language. It does know the script: XLM-R v3 has a lower cut-off for comments in English
+  letters, where it missed the most hate.
 - **Script tags instead of language detection:** Hindi and Marathi share Devanagari.
 - **No hand-written word list** overriding the model.
 - **INT8 ONNX for serving**, with its own validation-tuned threshold and a parity report.

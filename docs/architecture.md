@@ -1,13 +1,14 @@
 # Architecture
 
-The project has an offline half (data, training, evaluation, export; run on a laptop GPU) and an
-online half (the FastAPI app serving the API and the React build: one Vercel Python function when
-hosted, one Docker container locally). They meet at two places: the model bundle on the Hugging Face
-Hub and the JSON reports committed to this repository.
+The project has an offline half (data, training, evaluation, export; the v2 models were trained on a
+laptop GPU, the v3 models on a GPU server through SLURM) and an online half (the FastAPI app serving
+the API and the React build: one Vercel Python function when hosted, one Docker container locally).
+They meet at two places: the model bundle on the Hugging Face Hub and the JSON reports committed to
+this repository.
 
 ```mermaid
 flowchart TB
-  subgraph Offline["Offline: laptop with an RTX 3060 (6 GB)"]
+  subgraph Offline["Offline: laptop GPU (v2), GPU server (v3)"]
     RAW[("Raw sources<br/>en, hi, mr, bn")]
     PREP["prepare_data.py<br/>clean_text, dedupe, hash split"]
     AUDIT["audit.py<br/>Hindi label audit"]
@@ -27,7 +28,7 @@ flowchart TB
   HUB[("Hugging Face Hub<br/>model.onnx, tokenizer.json, model_meta.json")]
   EXP --> HUB
   subgraph Online["Online: one Vercel Python function (or the Docker image locally)"]
-    UI["React app<br/>Analyze, Model card"]
+    UI["React app<br/>Check comments, How good is it?"]
     API["FastAPI"]
     ORT["ONNX Runtime<br/>INT8 model"]
     YT["YouTube Data API v3"]
@@ -35,7 +36,7 @@ flowchart TB
     API --> ORT
     API --> YT
   end
-  HUB -->|build step, pinned revision| ORT
+  HUB -->|downloaded at start, pinned revision| ORT
   REP -->|copied at build| API
   CI["GitHub Actions<br/>lint, tests, metric gate, Docker build"] -.checks.-> REP
 ```
@@ -96,11 +97,11 @@ sequenceDiagram
     A->>A: clean_text and detect_script for each comment
     A->>M: batches of 64, sorted by length
     M-->>A: P(hate)
-    A->>A: apply the tuned threshold, build the summary
+    A->>A: apply the cut-off for its script, build the summary
     A->>C: store
   end
   A-->>W: {summary, comments: [text, label, confidence, script]}
-  W-->>U: summary + filterable, sortable table
+  W-->>U: counts + list to filter, likeliest problems first
 ```
 
 YouTube errors (invalid link, video not found, comments disabled, quota exhausted, timeouts, missing
