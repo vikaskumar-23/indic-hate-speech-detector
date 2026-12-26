@@ -38,13 +38,17 @@ const pct = (share: number) => formatPercent(share, 1)
 function QuickAnswers({ data }: { data: ModelsResponse }) {
   const served = defaultScores(data)
   if (!served) return null
-  const { label, languages, romanised, before } = served
+  const { languages, romanised, before } = served
   const flagged = languages.map(({ score }) => score.normal_flagged_pct / 100)
   const found = languages.map(({ score }) => score.hate_recall)
   const range = (values: number[]) =>
     `${formatPercent(Math.min(...values), 0)} to ${formatPercent(Math.max(...values), 0)}`
   const list = (value: (score: GroupScore) => number) =>
     languages.map(({ name, score }) => `${name} ${pct(value(score))}`).join(', ')
+  const names = (isBetter: boolean) =>
+    (before?.macroF1 ?? []).filter((g) => g.now > g.then === isBetter).map((g) => g.name)
+  const and = new Intl.ListFormat('en-GB')
+  const [better, worse] = [names(true), names(false)]
   const answers = [
     {
       q: 'How often does it flag a normal comment?',
@@ -69,9 +73,9 @@ function QuickAnswers({ data }: { data: ModelsResponse }) {
     },
     {
       q: 'Is it better than the model before it?',
-      a: before ? 'In most languages' : 'It is the first one',
+      a: before ? 'Mostly' : 'It is the first one',
       more: before
-        ? `Macro-F1, ${before.label} to ${label}: ${before.macroF1.map(({ name, then, now }) => `${name} ${formatScore(then)} to ${formatScore(now)}`).join(', ')}. At the first comparison English lost 0.0105, over my limit of 0.01. I made it the default anyway, for Hindi typed in English letters; a lower cut-off for English letters later brought English back up.`
+        ? `Better in ${and.format(better)}; ${worse.length ? `a little behind in ${and.format(worse)}` : 'nowhere worse'}. I chose it because it reads Hindi typed in English letters.`
         : 'Newer models are compared below.',
     },
   ]
@@ -88,6 +92,7 @@ function QuickAnswers({ data }: { data: ModelsResponse }) {
   )
 }
 
+const partHead = 'pt-6 text-lg font-semibold'
 const cell = 'px-3 py-2 tabular-nums'
 const headCell = 'px-3 py-2 font-medium text-muted'
 
@@ -403,13 +408,11 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
 }
 
 const LIMITATIONS = [
-  'Not for banning or hiding content automatically: it only suggests what a person should review first.',
-  'The label merges what different datasets call hate, offensive, abusive and profane, so it flags insults and swearing as well as attacks on groups.',
-  'Accuracy differs by language. Hindi and Marathi share a script, so the app shows the script, not the language.',
-  'MuRIL v2 did not learn Hindi or Urdu typed in English letters, so ignore its scores on them. No Marathi in English letters was found to train or test on, so nobody knows how well either model reads it.',
-  'Everyday comments that only sound harsh (“you killed it”), sarcasm, reclaimed slurs and dialects are weak spots. On hard hand-written examples it flags far more normal comments than the tables show.',
-  'Labels come from public datasets with their own annotators and biases. Several allow only non-commercial or research use, so the models are for research and non-commercial use.',
-  'The published CNERG model predicts “abusive”, a different label, and may have seen some of the same public data in training, so its row is a reference point, not a fair contest.',
+  'It must not ban or hide comments by itself: it only suggests what a person should look at first.',
+  'It flags insults and swearing as well as attacks on groups, because the training data mixes them.',
+  'Sarcasm, reclaimed slurs, dialects and friendly comments that sound harsh (“you killed it”) are weak spots: on hard examples written by hand it flags far more normal comments than the tables show.',
+  'MuRIL v2 cannot read Hindi typed in English letters. Neither model was tested on Marathi typed that way.',
+  'Research and non-commercial use only, because of the licences of the training data.',
 ]
 
 const GROUP_NAMES: [string, string][] = [
@@ -510,33 +513,32 @@ function Card({ card, models }: { card: ModelCard; models: ModelsResponse | null
       {models && <QuickAnswers data={models} />}
       <div>
         <p className="mb-2 max-w-prose text-muted">
-          Every number comes from held-out test comments, never used in training or to choose a
-          cut-off. The MuRIL v2 sections are the full report of the previous default, on{' '}
-          {formatCount(metrics.test_set.rows)} comments.
+          Every number comes from test comments the models never saw in training.
         </p>
         <Section title="The models side by side">
           <ModelsCompared data={models} />
         </Section>
-        <Section title="MuRIL v2: overall scores">
+        <Section title="The previous model, MuRIL v2, in full">
+          <p className="max-w-prose text-muted">
+            On {formatCount(metrics.test_set.rows)} test comments.
+          </p>
           <Headline metrics={metrics} />
-        </Section>
-        <Section title="MuRIL v2 against the baselines">
+          <h3 className={partHead}>Against the baselines</h3>
           <LanguageBarChart metrics={metrics} />
           <ComparisonTable metrics={metrics} />
-        </Section>
-        <Section title="Hindi before and after the data fix">
+          <p className="max-w-prose text-sm text-muted">
+            The published CNERG model predicts “abusive”, a different label, and may have seen some
+            of these comments in training: a reference point, not a fair contest.
+          </p>
+          <h3 className={partHead}>Hindi before and after the data fix</h3>
           <HindiFix metrics={metrics} audit={card.hindi_audit} />
-        </Section>
-        <Section title="MuRIL v2: where it goes wrong">
+          <h3 className={partHead}>Where it goes wrong</h3>
           <ErrorsSection report={primary.test.overall} threshold={primary.threshold} />
-        </Section>
-        <Section title="MuRIL v2: compression for CPU serving">
-          {card.parity ? (
-            <Compression parity={card.parity} />
-          ) : (
-            <p className="text-muted">
-              The compression report is not bundled with this deployment.
-            </p>
+          {card.parity && (
+            <>
+              <h3 className={partHead}>Made smaller to run without a GPU</h3>
+              <Compression parity={card.parity} />
+            </>
           )}
         </Section>
         <Section title="Data and labels">

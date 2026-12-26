@@ -1,21 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import type {
-  LanguageCode,
-  ModelChoice,
-  ModelsResponse,
-  Prediction,
-  YouTubeResponse,
-} from '../api/types'
-import { useModelCard } from '../api/useModelCard'
+import type { ModelChoice, ModelsResponse, Prediction, YouTubeResponse } from '../api/types'
 import { ReviewQueue } from '../components/ReviewQueue'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
 import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
 import { VideoScanner } from '../components/VideoScanner'
-import { formatCount, formatPercent, formatSeconds } from '../lib/format'
-import { type FalseFlags, falseFlags, isLoading, labelOf } from '../lib/models'
+import { formatCount, formatSeconds } from '../lib/format'
+import { isLoading, labelOf, readsEnglishLetters } from '../lib/models'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
@@ -33,13 +26,6 @@ function announce(items: Prediction[]): string {
   return `New answers for ${items.length} comments: ${flagged} flagged for review.`
 }
 
-const LANGUAGES: [LanguageCode, string][] = [
-  ['en', 'English'],
-  ['hi', 'Hindi'],
-  ['mr', 'Marathi'],
-  ['bn', 'Bengali'],
-]
-
 function scanCaption(scan: YouTubeResponse): string {
   const s = scan.summary
   const time = scan.cached
@@ -48,60 +34,26 @@ function scanCaption(scan: YouTubeResponse): string {
   return `“${scan.title}”: ${formatCount(s.total)} comments, ${time}. Not stored anywhere.`
 }
 
-function Explain({ chosen }: { chosen: FalseFlags | null }) {
-  const card = useModelCard()
-  const served =
-    card.status === 'ready'
-      ? card.data.threshold_sensitivity?.served_threshold_change?.test.new
-      : undefined
-  // the chosen model's own rates when the server compared it; else the served model's report
-  const rows: [string, number][] | null = chosen
-    ? chosen.rows
-    : served
-      ? LANGUAGES.map(([code, name]) => [name, served[code].normal_flagged_pct / 100])
-      : null
-  const romanisedLearned = chosen?.romanisedLearned ?? false
+function Explain({ version }: { version: string | undefined }) {
   return (
-    <aside className="space-y-4">
-      <div className="rounded-xl border border-rule bg-surface p-5">
-        <h2 className="font-semibold">What the answers mean</h2>
-        <dl className="mt-3 space-y-3 text-sm">
-          <div>
-            <dt className="font-semibold text-hate">Flagged for review</dt>
-            <dd className="text-muted">
-              Likely hateful or offensive: the score reaches the mark on its bar.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold text-clean">Looks fine</dt>
-            <dd className="text-muted">The score is below the mark.</dd>
-          </div>
-          <div>
-            <dt className="font-semibold text-muted">Nothing to check</dt>
-            <dd className="text-muted">Only emoji, numbers, punctuation or links.</dd>
-          </div>
-        </dl>
-      </div>
-      {rows && (
-        <div className="rounded-xl border border-rule bg-surface p-5">
-          <h2 className="font-semibold">Normal comments wrongly flagged</h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            {rows.map(([name, share]) => (
-              <li key={name} className="flex justify-between gap-4">
-                <span>{name}</span>
-                <span className="text-muted tabular-nums">{formatPercent(share, 0)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-sm text-muted">
-            {romanisedLearned
-              ? 'Measured on held-out test comments.'
-              : 'Hindi or Marathi typed in English letters is not learned yet, so ignore those scores.'}{' '}
-            <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
-              How good is it?
-            </Link>
-          </p>
+    <aside className="self-start rounded-xl border border-rule bg-surface p-5">
+      <h2 className="font-semibold">What the answers mean</h2>
+      <dl className="mt-3 space-y-3 text-sm">
+        <div>
+          <dt className="font-semibold text-hate">Flagged for review</dt>
+          <dd className="text-muted">
+            Likely hateful or offensive: the score reaches the mark on its bar.
+          </dd>
         </div>
+        <div>
+          <dt className="font-semibold text-clean">Looks fine</dt>
+          <dd className="text-muted">The score is below the mark.</dd>
+        </div>
+      </dl>
+      {version && !readsEnglishLetters(version) && (
+        <p className="mt-3 text-sm text-muted">
+          This model has not learned Hindi or Marathi typed in English letters: ignore those scores.
+        </p>
       )}
     </aside>
   )
@@ -333,11 +285,7 @@ export function AnalyzePage() {
             <ErrorNotice error={examples.error} />
           )}
         </div>
-        <Explain
-          chosen={
-            models.length > 1 ? falseFlags(modelsData, shown?.version ?? chosen?.version) : null
-          }
-        />
+        <Explain version={shown?.version ?? chosen?.version} />
       </div>
     </div>
   )
