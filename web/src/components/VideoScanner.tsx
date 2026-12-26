@@ -15,7 +15,7 @@ export function VideoScanner({
   model?: string
 }) {
   const [url, setUrl] = useState('')
-  // A 500-comment scan took 66 s on the live server (24 s for 100), so start smaller.
+  // On the live server 100 comments took 21 s and 500 about 2 minutes, so start smaller.
   const [maxComments, setMaxComments] = useState(100)
   const [state, setState] = useState<'idle' | 'loading' | { error: unknown }>('idle')
   const elapsed = useElapsedSeconds(state === 'loading')
@@ -74,7 +74,7 @@ export function VideoScanner({
       </div>
       <div aria-live="polite">
         {state === 'loading' && (
-          <Loading elapsed={elapsed}>
+          <Loading>
             Fetching up to {maxComments} comments and scoring them…{' '}
             <span aria-hidden="true">{elapsed} s</span>
           </Loading>

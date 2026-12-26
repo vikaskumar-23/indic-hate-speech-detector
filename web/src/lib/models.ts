@@ -1,4 +1,4 @@
-import type { GroupScore, ModelsResponse } from '../api/types'
+import type { GroupScore, ModelChoice, ModelsResponse } from '../api/types'
 
 const GROUPS: [string, string][] = [
   ['v2_test_en', 'English'],
@@ -62,6 +62,11 @@ export function defaultScores(data: ModelsResponse) {
         : null,
   }
 }
+
+/** The name of the model that gave an answer. The answer can arrive after another model was
+ * chosen, so it is looked up by the version in the answer itself. */
+export const labelOf = (models: ModelChoice[], version: string) =>
+  models.find((m) => m.version === version)?.label ?? 'the live model'
 
 /** Whether the server is still loading (or waiting to load) the chosen model. */
 export const isLoading = (data: ModelsResponse, id: string) =>

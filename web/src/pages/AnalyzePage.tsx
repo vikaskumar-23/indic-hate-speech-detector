@@ -15,12 +15,13 @@ import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
 import { VideoScanner } from '../components/VideoScanner'
 import { formatCount, formatPercent, formatSeconds } from '../lib/format'
-import { type FalseFlags, falseFlags, isLoading } from '../lib/models'
+import { type FalseFlags, falseFlags, isLoading, labelOf } from '../lib/models'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
   items: Prediction[]
   threshold: number
+  version: string // the model that gave the answer, whatever is chosen now
   caption: string
   note?: string
   checked?: string // the text box content a text result answers
@@ -202,24 +203,26 @@ export function AnalyzePage() {
     busy || examples === 'loading',
     models.length > 1 ? chosen?.id : undefined,
   )
-  const chosenLabel = chosen && models.length > 1 ? chosen.label : 'the live model'
 
   useEffect(() => {
+    let current = true
     api.examples(model).then(
       (data) =>
+        current &&
         setExamples({
           items: data.results,
           threshold: data.threshold,
-          caption: `Example: ${data.results.length} comments written for this demo`,
+          version: data.model_version,
+          caption: `Example: ${data.results.length} comments written for this demo.`,
         }),
-      (error: unknown) => setExamples({ error }),
+      (error: unknown) => current && setExamples({ error }),
     )
+    return () => {
+      current = false
+    }
   }, [model])
 
-  const exampleShown =
-    typeof examples === 'object' && 'items' in examples
-      ? { ...examples, caption: `${examples.caption}, scored by ${chosenLabel}.` }
-      : null
+  const exampleShown = typeof examples === 'object' && 'items' in examples ? examples : null
   const shown = result ?? exampleShown
   // A text answer is "previous" once the box no longer holds the text it answers.
   const outdated =
@@ -263,9 +266,10 @@ export function AnalyzePage() {
                     show({
                       items: scan.comments,
                       threshold: scan.threshold,
+                      version: scan.model_version,
                       caption: scanCaption(scan),
                       note: scan.stopped_early
-                        ? `Scoring stopped after the first ${formatCount(scan.summary.total)} comments to stay within the server's time limit. Scan fewer comments for a complete result.`
+                        ? `Scoring stopped after the first ${formatCount(scan.summary.total)} comments because the server was busy or out of time. Scan fewer comments for a complete result.`
                         : undefined,
                     })
                   }
@@ -284,6 +288,7 @@ export function AnalyzePage() {
                     show({
                       items: response.results,
                       threshold: response.threshold,
+                      version: response.model_version,
                       checked,
                       caption:
                         response.results.length === 1
@@ -329,7 +334,7 @@ export function AnalyzePage() {
                     ? 'Scoring… the answers below are the previous ones.'
                     : outdated
                       ? 'Previous answer, for the text you checked before. Press Check to score what is in the box now.'
-                      : shown.caption
+                      : `${shown.caption} Scored by ${labelOf(models, shown.version)}.`
                 }
               />
             </div>
@@ -341,7 +346,9 @@ export function AnalyzePage() {
         </div>
         <Explain
           threshold={shown?.threshold ?? null}
-          chosen={models.length > 1 ? falseFlags(modelsData, chosen?.version) : null}
+          chosen={
+            models.length > 1 ? falseFlags(modelsData, shown?.version ?? chosen?.version) : null
+          }
         />
       </div>
     </div>
