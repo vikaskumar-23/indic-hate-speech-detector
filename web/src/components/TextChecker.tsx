@@ -41,9 +41,7 @@ export function TextChecker({
     <form onSubmit={submit} className="space-y-3">
       <label className="block">
         <span className="font-medium">Your comment</span>
-        <span className="block text-sm text-muted">
-          Paste several comments, one per line, to check up to {MAX_LINES} at once.
-        </span>
+        <span className="block text-sm text-muted">Or up to {MAX_LINES}, one per line.</span>
         <textarea
           value={text}
           onChange={(event) => {

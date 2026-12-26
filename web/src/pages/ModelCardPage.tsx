@@ -49,29 +49,29 @@ function QuickAnswers({ data }: { data: ModelsResponse }) {
     {
       q: 'How often does it flag a normal comment?',
       a: range(flagged),
-      more: `By language: ${list((s) => s.normal_flagged_pct / 100)}.`,
+      more: `${list((s) => s.normal_flagged_pct / 100)}.`,
     },
     {
       q: 'How many hateful or offensive comments does it find?',
       a: range(found),
       more:
-        `By language: ${list((s) => s.hate_recall)}.` +
+        `${list((s) => s.hate_recall)}.` +
         (before
-          ? ` ${before.label}, the default before this one, found ${pct(before.english.hate_recall)} in English.`
+          ? ` ${before.label}, the previous default, found ${pct(before.english.hate_recall)} in English.`
           : ''),
     },
     {
       q: 'Can it read Hindi typed in English letters?',
       a: romanised ? 'Yes, mostly' : 'No',
       more: romanised
-        ? `On ${formatCount(romanised.rows)} Hindi and Urdu comments in English letters it finds ${pct(romanised.hate_recall)} of the hateful ones and flags ${pct(romanised.normal_flagged_pct / 100)} of the normal ones${before?.romanised ? ` (${before.label} flagged ${pct(before.romanised.normal_flagged_pct / 100)})` : ''}.`
+        ? `On ${formatCount(romanised.rows)} Hindi and Urdu comments: ${pct(romanised.hate_recall)} of the hateful ones found, ${pct(romanised.normal_flagged_pct / 100)} of the normal ones flagged${before?.romanised ? ` (${before.label}: ${pct(before.romanised.normal_flagged_pct / 100)})` : ''}.`
         : 'This model was not trained on it, so ignore those scores.',
     },
     {
       q: 'Is it better than the model before it?',
       a: before ? 'In most languages' : 'It is the first one',
       more: before
-        ? `Macro-F1, ${before.label} to ${label}: ${before.macroF1.map(({ name, then, now }) => `${name} ${formatScore(then)} to ${formatScore(now)}`).join(', ')}. When I first compared them English lost 0.0105, and my rule allowed 0.01. I made it the default anyway, for Hindi typed in English letters. Later I lowered its cut-off for comments in English letters, which brought English back up.`
+        ? `Macro-F1, ${before.label} to ${label}: ${before.macroF1.map(({ name, then, now }) => `${name} ${formatScore(then)} to ${formatScore(now)}`).join(', ')}. At the first comparison English lost 0.0105, over my limit of 0.01. I made it the default anyway, for Hindi typed in English letters; a lower cut-off for English letters later brought English back up.`
         : 'Newer models are compared below.',
     },
   ]
@@ -119,7 +119,7 @@ function ComparisonTable({ metrics }: { metrics: Metrics }) {
     <ScrollRegion label="Model comparison">
       <table className="w-full min-w-[42rem] text-left">
         <caption className="pb-2 text-left text-sm text-muted">
-          Test macro-F1 by language. Every model&apos;s threshold was tuned on validation data.
+          Test macro-F1, each model at the threshold tuned on validation data.
         </caption>
         <thead className="border-b border-rule">
           <tr>
@@ -195,9 +195,8 @@ function HindiFix({ metrics, audit }: { metrics: Metrics; audit: HindiAudit | nu
           )}
         </p>
         <p className="text-sm text-muted">
-          Both versions are scored on the same clean Hindi test rows ({formatCount(fix.test_rows)}{' '}
-          comments). The last column is what the old setup would have reported on its own noisy test
-          split.
+          Macro-F1. The first two columns use the same {formatCount(fix.test_rows)} rebuilt Hindi
+          test comments; the last uses the old, noisy test split.
         </p>
       </div>
       <ScrollRegion label="Hindi before and after">
@@ -247,14 +246,9 @@ function ErrorsSection({ report, threshold }: { report: BinaryReport; threshold:
       <ConfusionMatrix report={report} />
       <div className="max-w-prose space-y-3">
         <p>
-          With the threshold at {formatPercent(threshold)}, {formatCount(fp)} of{' '}
-          {formatCount(tn + fp)} clean comments were flagged (false positives, which silence people)
-          and {formatCount(fn)} of {formatCount(fn + tp)} hateful comments were missed (false
-          negatives, which let abuse through).
-        </p>
-        <p className="text-muted">
-          A moderator reviewing flagged comments sees mostly real problems, but should expect some
-          misses; sorting by hate score puts the clearest cases first.
+          At a threshold of {formatPercent(threshold)}, {formatCount(fp)} of {formatCount(tn + fp)}{' '}
+          clean comments were flagged (false positives) and {formatCount(fn)} of{' '}
+          {formatCount(fn + tp)} hateful comments were missed (false negatives).
         </p>
       </div>
     </div>
@@ -273,7 +267,7 @@ function Compression({ parity }: { parity: Parity }) {
       <ScrollRegion label="Compression results">
         <table className="w-full min-w-[44rem] text-left">
           <caption className="pb-2 text-left text-sm text-muted">
-            CPU latency in milliseconds per request, measured on {parity.hardware.cpu} with{' '}
+            CPU latency in milliseconds per request, on {parity.hardware.cpu},{' '}
             {parity.hardware.threads} threads.
           </caption>
           <thead className="border-b border-rule">
@@ -337,14 +331,19 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
     <>
       <p className="max-w-prose">{metrics.label_definition}</p>
       <p className="max-w-prose">
-        MuRIL v2 was trained on the sources in the table. XLM-R v3 was trained on them too, and on
-        the{' '}
+        Both models were trained on the sources in the table; XLM-R v3 also on the{' '}
         <a href={ROMAN_URDU_TOXIC} className="text-accent underline underline-offset-2">
           Roman Urdu Toxic corpus
         </a>{' '}
         (CC BY 4.0), copies of Hindi rows written in English letters, and a small set of comments
         written for this project.
       </p>
+      {split && (
+        <p className="max-w-prose">
+          The author, with friends, checked all {formatCount(split.rows_by_source.mody2023_curated)}{' '}
+          English comments.
+        </p>
+      )}
       <ScrollRegion label="Data sources">
         <table className="w-full min-w-[44rem] text-left">
           <thead className="border-b border-rule">
@@ -389,14 +388,14 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
         <p className="max-w-prose text-muted">
           Splits are {formatCount(split.split_totals.train)} train,{' '}
           {formatCount(split.split_totals.val)} validation and{' '}
-          {formatCount(split.split_totals.test)} test comments. Every copy of a text, including
-          copies that differ only in case, punctuation or links, lands in the same split; a plain
-          random split would have put{' '}
+          {formatCount(split.split_totals.test)} test comments. Copies of a text, even with
+          different case, punctuation or links, stay in one split; a plain random split would have
+          put{' '}
           {formatCount(
             split.naive_split_counterfactual.exact_in_train +
               split.naive_split_counterfactual.normalised_in_train,
           )}{' '}
-          test comments into training as well.
+          test comments into training.
         </p>
       )}
     </>
@@ -404,12 +403,12 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
 }
 
 const LIMITATIONS = [
-  'Built to help human moderators decide what to review first, not to ban or hide content automatically.',
+  'Not for banning or hiding content automatically: it only suggests what a person should review first.',
   'The label merges what different datasets call hate, offensive, abusive and profane, so it flags insults and swearing as well as attacks on groups.',
-  'Accuracy differs by language, as the table above shows. Hindi and Marathi share a script, so the app reports the script it sees, not the language.',
-  'XLM-R v3 learned Hindi and Urdu typed in English letters; MuRIL v2 did not, so ignore its scores on them. No Marathi in English letters was found to train on or test with, so nobody knows how well either model reads it.',
+  'Accuracy differs by language. Hindi and Marathi share a script, so the app shows the script, not the language.',
+  'MuRIL v2 did not learn Hindi or Urdu typed in English letters, so ignore its scores on them. No Marathi in English letters was found to train or test on, so nobody knows how well either model reads it.',
   'Everyday comments that only sound harsh (“you killed it”), sarcasm, reclaimed slurs and dialects are weak spots. On hard hand-written examples it flags far more normal comments than the tables show.',
-  'Labels come from public datasets with their own annotators and biases. Several are licensed for non-commercial use only, and the CONSTRAINT-2021 authors allow research use only, so the models are for research and non-commercial use.',
+  'Labels come from public datasets with their own annotators and biases. Several allow only non-commercial or research use, so the models are for research and non-commercial use.',
   'The published CNERG model predicts “abusive”, a different label, and may have seen some of the same public data in training, so its row is a reference point, not a fair contest.',
 ]
 
@@ -444,11 +443,10 @@ function ModelsCompared({ data }: { data: ModelsResponse | null }) {
   return (
     <div className="space-y-3">
       <p className="max-w-prose">
-        The same held-out comments, scored by each model in its 8-bit serving form at its own
-        cut-offs, chosen on validation. Each cell: the score (macro-F1), then the share of hateful
-        comments found and of normal comments flagged.
+        Every model scored the same comments, in 8-bit form at its own cut-offs. Each cell:
+        macro-F1, then hateful comments found and normal comments flagged.
       </p>
-      <ScrollRegion label="Model comparison">
+      <ScrollRegion label="Models side by side">
         <table className="w-full min-w-[36rem] text-sm">
           <thead>
             <tr className="text-left">
@@ -491,8 +489,8 @@ function ModelsCompared({ data }: { data: ModelsResponse | null }) {
         </table>
       </ScrollRegion>
       <p className="max-w-prose text-sm text-muted">
-        The v3 models were trained with Hindi and Urdu typed in English letters added. The two
-        trained with the HateXplain dataset as well lost more English and are not on the site.
+        The v3 models also learned Hindi and Urdu in English letters. The two trained on HateXplain
+        as well lost more English and are not on the site.
       </p>
     </div>
   )
@@ -512,10 +510,9 @@ function Card({ card, models }: { card: ModelCard; models: ModelsResponse | null
       {models && <QuickAnswers data={models} />}
       <div>
         <p className="mb-2 max-w-prose text-muted">
-          Every number comes from held-out test comments that played no part in training or in
-          choosing a cut-off. The first section compares the models on the site. The sections named
-          MuRIL v2 are the full report of the first model, on {formatCount(metrics.test_set.rows)}{' '}
-          comments; it can still be picked on the Check comments page.
+          Every number comes from held-out test comments, never used in training or to choose a
+          cut-off. The MuRIL v2 sections are the full report of the previous default, on{' '}
+          {formatCount(metrics.test_set.rows)} comments.
         </p>
         <Section title="The models side by side">
           <ModelsCompared data={models} />
@@ -570,8 +567,7 @@ export function ModelCardPage() {
       <h1 className="stretch-wide text-3xl font-semibold sm:text-4xl">How good is it?</h1>
       <p className="max-w-prose text-lg">
         I wanted to scan a YouTube video&rsquo;s comments for hate in English, Hindi, Marathi and
-        Bengali. I didn&rsquo;t find a ready tool that did all four, so I built one. It flags
-        comments that are hateful or offensive for a person to review; it does not remove anything.
+        Bengali. I didn&rsquo;t find a ready tool that did all four, so I built one.
       </p>
       {(state.status === 'loading' || (state.status === 'ready' && models === undefined)) && (
         <Loading>Loading the evaluation report…</Loading>
