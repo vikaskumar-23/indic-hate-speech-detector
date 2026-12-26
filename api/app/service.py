@@ -2,7 +2,7 @@
 
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Sequence
 
 from indic_text import clean_text, detect_script, has_letters
@@ -15,24 +15,70 @@ from app.youtube import VideoComments
 # Two concurrent inferences, each on ONNX_THREADS threads, keep a 2-vCPU host responsive.
 INFERENCE_SLOTS = 2
 SLOT_WAIT_SECONDS = 30.0
-_slots = threading.BoundedSemaphore(INFERENCE_SLOTS)
+# A slot is held for one batch, so this sets how long a text check waits behind running scans.
+# Live on 1 vCPU, 100 comments took 21 s as one batch; as batches of 10 the longest took 4 s.
+SLOT_BATCH = 10
 
 
-def _predict(texts: list[str], classifier: Classifier) -> list[float]:
-    if not _slots.acquire(timeout=SLOT_WAIT_SECONDS):
-        raise ApiError("SERVER_BUSY")
-    try:
-        return classifier.predict_proba(texts)
-    finally:
-        _slots.release()
+class FairSlots:
+    """A semaphore that serves waiters in the order they came. With threading.Semaphore a scan that
+    frees its slot takes it back at once, and everybody else waits until the whole scan is done."""
+
+    def __init__(self, slots: int) -> None:
+        self._free = slots
+        self._queue: deque[object] = deque()
+        self._changed = threading.Condition()
+
+    def acquire(self, timeout: float | None = None) -> bool:
+        ticket = object()
+        with self._changed:
+            self._queue.append(ticket)
+            try:
+                got = self._changed.wait_for(
+                    lambda: self._free > 0 and self._queue[0] is ticket, timeout
+                )
+                self._free -= got
+                return got
+            finally:
+                self._queue.remove(ticket)
+                self._changed.notify_all()
+
+    def release(self) -> None:
+        with self._changed:
+            self._free += 1
+            self._changed.notify_all()
 
 
-def classify(texts: Sequence[str], classifier: Classifier) -> list[Prediction]:
+_slots = FairSlots(INFERENCE_SLOTS)
+
+
+def _predict(texts: list[str], classifier: Classifier, deadline: float) -> list[float]:
+    # Shortest first, so a batch pads less; the scores go back in input order.
+    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    probs = [0.0] * len(texts)
+    for start in range(0, len(texts), SLOT_BATCH):
+        batch = order[start : start + SLOT_BATCH]
+        left = deadline - time.perf_counter()
+        if left <= 0 or not _slots.acquire(timeout=min(SLOT_WAIT_SECONDS, left)):
+            raise ApiError("SERVER_BUSY")
+        try:
+            scores = classifier.predict_proba([texts[i] for i in batch])
+        finally:
+            _slots.release()
+        for i, score in zip(batch, scores, strict=True):
+            probs[i] = score
+    return probs
+
+
+def classify(
+    texts: Sequence[str], classifier: Classifier, deadline: float = float("inf")
+) -> list[Prediction]:
     """Clean with the same function used in training, score, then apply the
-    validation-tuned threshold. Text with no letters is not scored at all."""
+    validation-tuned threshold. Text with no letters is not scored at all.
+    Raises SERVER_BUSY when no slot frees up in time or `deadline` (perf_counter) passes."""
     cleaned = [clean_text(text) for text in texts]
     judge = [i for i, clean in enumerate(cleaned) if has_letters(clean)]
-    scores = _predict([cleaned[i] for i in judge], classifier) if judge else []
+    scores = _predict([cleaned[i] for i in judge], classifier, deadline) if judge else []
     probs: list[float | None] = [None] * len(texts)
     for i, prob in zip(judge, scores, strict=True):
         probs[i] = prob
@@ -69,14 +115,20 @@ def scan_response(
     time_budget_s: float = float("inf"),
     chunk_size: int = 100,
 ) -> YouTubeResponse:
-    """Score in chunks and stop at the time budget, answering with the comments scored so far."""
+    """Score in chunks and stop at the time budget, or when the server is too busy to go on,
+    answering with the chunks scored so far."""
     started = time.perf_counter()
     predictions: list[Prediction] = []
     comments = video.comments
     for start in range(0, len(comments), chunk_size):
-        if time.perf_counter() - started > time_budget_s:
+        try:
+            predictions += classify(
+                comments[start : start + chunk_size], classifier, started + time_budget_s
+            )
+        except ApiError:
+            if not predictions:
+                raise
             break
-        predictions += classify(comments[start : start + chunk_size], classifier)
     stopped_early = len(predictions) < len(comments)
     inference_ms = round((time.perf_counter() - started) * 1000)
     hate_count = sum(p.label == "hate" for p in predictions)
