@@ -14,14 +14,19 @@ All errors share one shape:
 | `INVALID_URL` | 400 | Not a YouTube video link |
 | `VIDEO_NOT_FOUND` | 404 | No public video with that id |
 | `COMMENTS_DISABLED` | 422 | The video has comments turned off |
-| `QUOTA_EXCEEDED` | 429 | The YouTube API daily quota is used up |
+| `QUOTA_EXCEEDED` | 429 | The YouTube API daily quota is used up, or the scan asks for more comments than the server's daily cap has left |
 | `YOUTUBE_NOT_CONFIGURED` | 503 | The server's YouTube API key is missing or invalid |
 | `UPSTREAM_TIMEOUT` | 504 | YouTube did not answer within 10 s |
 | `UPSTREAM_ERROR` | 502 | Any other YouTube failure |
-| `MODEL_UNAVAILABLE` | 503 | The server started without a model bundle |
-| `SERVER_BUSY` | 503 | Both inference slots stayed busy for 30 s |
+| `MODEL_UNAVAILABLE` | 503 | The server has no model bundle, or the chosen model could not be downloaded (two tries) |
+| `SERVER_BUSY` | 503 | No inference slot came free within 30 s, or the 200 s for one request ran out, before anything was scored |
+| `RATE_LIMITED` | 429 | Too many video scans from one address in a few minutes |
 | `UNKNOWN_MODEL` | 400 | `?model=` names no model on this server |
 | `MODEL_BUSY` | 503 | Another request still used the loaded model after 30 s, so the switch was refused |
+
+Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Content-Security-Policy: frame-ancestors 'none'` and
+`Referrer-Policy: strict-origin-when-cross-origin`, so no other site can show the page in a frame.
 
 ## `GET /health`
 
@@ -83,6 +88,10 @@ default 500). Accepts `watch?v=`, `youtu.be/`, `shorts/`, `embed/` and `live/` l
 
 Top-level comments are fetched by relevance, 100 per page (one quota unit each, plus one unit for
 the title). Results for the same video and limit are cached for 10 minutes (`cached: true`).
+
+`stopped_early: true` means that the time budget ran out or the server was too busy to go on; the
+answer then holds the comments scored so far. Two batches of 10 texts are scored at a time, and
+whoever asks first goes first, so a text check waits for a running batch, not for a whole scan.
 
 ## `GET /api/model-card`
 

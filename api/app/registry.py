@@ -11,6 +11,7 @@ scan would keep the old model in memory next to the new one, and two models (abo
 `wait_seconds` and then answers MODEL_BUSY; requests for the loaded model are never held up by it.
 """
 
+import logging
 import shutil
 import threading
 from collections import Counter, OrderedDict
@@ -21,6 +22,8 @@ from pathlib import Path
 
 from app.errors import ApiError
 from app.model import Classifier
+
+logger = logging.getLogger("indic_hate_api")
 
 
 @dataclass(frozen=True)
@@ -69,9 +72,14 @@ class ModelRegistry:
                     shutil.rmtree(left, ignore_errors=True)
             try:
                 self._fetch(entry.repo, entry.revision, partial)
-            except BaseException:
+            except BaseException as error:
                 shutil.rmtree(partial, ignore_errors=True)
-                raise
+                if not isinstance(error, Exception):
+                    raise
+                logger.exception("could not download %s", entry.id)
+                raise ApiError(
+                    "MODEL_UNAVAILABLE", "The model could not be downloaded. Try again in a moment."
+                ) from error
             partial.rename(target)
         return target
 

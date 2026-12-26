@@ -5,7 +5,7 @@ capped per client, and the comments scanned are capped per day."""
 import threading
 import time
 from collections import deque
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from app.errors import ApiError
 from app.schemas import YouTubeResponse
@@ -53,9 +53,9 @@ class ScanBudget:
         self._used_today = 0
         self._lock = threading.Lock()
 
-    def spend(self, client: str, comments: int) -> None:
-        """Record one uncached scan of up to `comments` comments, or raise if a limit is
-        reached."""
+    def spend(self, client: str, comments: int) -> date:
+        """Reserve one uncached scan of up to `comments` comments, or raise if a limit is
+        reached. Returns the day it counts for; `refund` gives back what was not scored."""
         now = time.monotonic()
         with self._lock:
             today = datetime.now(UTC).date()
@@ -78,3 +78,9 @@ class ScanBudget:
             self._used_today += comments
             if len(self._recent) > 10_000:
                 self._recent = {k: v for k, v in self._recent.items() if v}
+            return today
+
+    def refund(self, day: date, comments: int) -> None:
+        with self._lock:
+            if day == self._day:  # a new day started from zero, so there is nothing to give back
+                self._used_today -= comments

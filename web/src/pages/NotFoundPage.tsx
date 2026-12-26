@@ -7,7 +7,7 @@ export function NotFoundPage() {
       <p className="text-lg text-muted">
         There is nothing at this address.{' '}
         <Link to="/" className="font-medium text-accent underline underline-offset-2">
-          Go to Analyze
+          Go to Check comments
         </Link>
       </p>
     </div>

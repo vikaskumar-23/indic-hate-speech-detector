@@ -82,7 +82,9 @@ YouTube with `httpx.MockTransport` serving responses in the documented API forma
 CI (`.github/workflows/ci.yml`) runs the same checks, the metric gate
 (`python -m indic_hate_ml.metric_gate`, which compares `ml/reports/metrics.json` with the version on
 the base branch and fails if macro-F1 or any language's F1 drops by more than 0.01), and builds and
-smoke-tests the Docker image without the model.
+smoke-tests the Docker image without the model. The gate covers MuRIL v2 only, the `primary_model`
+of that file. The site's default, XLM-R v3-syn-nohx, was checked once by the go-live rule instead
+(`ml/reports/v3/golive_nohx.json`, decision 18), so CI does not notice a change in its report.
 
 ## Deploy
 
@@ -112,7 +114,8 @@ LOCAL_MODEL_DIR=../../ml/artifacts/serving python build.py
 uv run --project ../.. uvicorn server:app --port 8102
 ```
 
-The scan limits are in memory (`api/app/scan_limits.py`). Each function instance keeps its own
+The scan limits are in memory (`api/app/scan_limits.py`). A scan reserves the comments it asks for
+and gives back those it did not score, so a wrong link costs nothing from the daily cap. Each function instance keeps its own
 counts, and counts reset when an instance is recycled, so they bound usage per instance, not
 globally. They stop casual overuse; they are not a hard guarantee.
 

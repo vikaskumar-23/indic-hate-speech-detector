@@ -197,7 +197,8 @@ XLM-R v3-syn-nohx the site's default on 26 December 2026 (decision 18); MuRIL v2
 chooser. "Live" in this section means MuRIL v2, the live model when the check was run.
 
 All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",
-0.114); none of them was ever trained on. The hard probe sets stay weak for every model. Each
+0.114). Four of them are word for word in its synthetic training rows, so this shows that the
+reported mistakes are fixed, not that the model generalises (list in "Reported mistakes"). The hard probe sets stay weak for every model. Each
 model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`):
 
 | Normal probe rows flagged | Live MuRIL v2 | MuRIL v3-syn | XLM-R v3-syn | XLM-R v3-syn-nohx |
@@ -214,12 +215,29 @@ normal comments; neither is good enough on these rows (macro-F1 0.62 and 0.73 ov
 
 ## Reported mistakes
 
-Sentences people typed on the demo and reported as wrong. They are never added to training,
-validation or test data, and the threshold is never chosen on them. One of them, "teri kahani to
-mast hai re", was written into the synthetic seed s0005 before it was reported; the v3 build drops
-all four rows of that seed from training (they stay in the review batch, whose order must not
-change). They are scored before and
-after each model change, as a named list:
+Sentences people typed on the demo and reported as wrong. They are scored before and after each
+model change and the threshold is never chosen on them. **They are a regression check, not a test
+of generalising:** four of the eight are word for word in the synthetic training rows of v3-syn and
+v3-syn-nohx, labelled normal, and a fifth is there with "h" for "hai". The three "mast hai re"
+sentences are not in the training rows. `ml/tests/test_reported_sentences.py` checks this table:
+
+| Reported sentence | In the synthetic training rows |
+|---|---|
+| you killed it man | yes |
+| damn this beat is sick | yes |
+| gay couple looks so happy together | yes |
+| teri acting ne to aag laga di | yes |
+| mera kutta bahut pyara hai | no, but "mera kutta bahut pyara h" is |
+| tumhari kahani to mast hai re | no |
+| teri kahani to mast hai re | no |
+| mast hai re | no |
+
+"teri kahani to mast hai re" was also written into the synthetic seed s0005; the v3 build drops all
+four rows of that seed from training (they stay in the review batch, whose order must not change).
+The other four sentences were not dropped. This does not touch the test scores: no row of the
+validation or test files is among the synthetic rows.
+
+Scores of the v2 model on the first three reports:
 
 | Sentence | Reported | v2 served model, threshold 0.375 | v2 served model, threshold 0.575 |
 |---|---|---|---|

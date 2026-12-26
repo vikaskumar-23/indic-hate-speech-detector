@@ -5,9 +5,9 @@ import { ApiRequestError } from '../api/client'
 const HINTS: Record<string, string> = {
   INVALID_URL: 'Paste a link like youtube.com/watch?v=… or youtu.be/…',
   COMMENTS_DISABLED: 'Try a different video; this one does not allow comments.',
-  QUOTA_EXCEEDED: 'You can still check single comments in the Text tab.',
-  YOUTUBE_NOT_CONFIGURED: 'You can still check single comments in the Text tab.',
-  RATE_LIMITED: 'You can still check single comments in the Text tab.',
+  QUOTA_EXCEEDED: 'You can still check single comments under “Check your own text”.',
+  YOUTUBE_NOT_CONFIGURED: 'You can still check single comments under “Check your own text”.',
+  RATE_LIMITED: 'You can still check single comments under “Check your own text”.',
   SERVER_BUSY: 'Wait a few seconds and send the request again.',
   MODEL_BUSY: 'Or switch back to the model that is in use.',
 }
@@ -34,7 +34,7 @@ export function ErrorNotice({ error }: { error: unknown }) {
   )
 }
 
-/** Seconds after which a request is probably waiting for a sleeping server to start. */
+/** Seconds after which a text check is probably waiting: for a sleeping server or a busy one. */
 export const WAKE_HINT_AFTER_S = 5
 
 export function Loading({ children, elapsed = 0 }: { children: ReactNode; elapsed?: number }) {
@@ -46,8 +46,7 @@ export function Loading({ children, elapsed = 0 }: { children: ReactNode; elapse
       </p>
       {elapsed >= WAKE_HINT_AFTER_S && (
         <p className="pl-[26px] text-sm">
-          The demo server sleeps when nobody uses it, so the first request after a pause takes
-          longer while the model loads.
+          Either the server was asleep and is loading the model, or it is busy with other requests.
         </p>
       )}
     </div>

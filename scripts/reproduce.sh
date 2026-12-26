@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduce every report, safe to relaunch after any interruption: each stage skips work whose
+# Reproduce the v1 and v2 reports (not v3: see docs/data-v3.md), safe to relaunch after any interruption: each stage skips work whose
 # output already exists, and training resumes from its last checkpoint.
 #
 #   bash scripts/reproduce.sh                  # everything (GPU needed for training)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelsResponse } from '../api/types'
-import { defaultScores, falseFlags, isLoading, missedBy } from './models'
+import { defaultScores, falseFlags, isLoading, labelOf, missedBy } from './models'
 
 const group = (pct: number) => ({
   rows: 10,
@@ -68,4 +68,12 @@ it('knows when the chosen model is not loaded', () => {
   const models = [choice('x', xlmr, true, false), choice('m', 'muril-v2-int8-1', false, true)]
   expect(isLoading({ ...data, models }, 'x')).toBe(true)
   expect(isLoading({ ...data, models }, 'm')).toBe(false)
+})
+
+it('names the model that gave an answer, not the one chosen in the menu', () => {
+  const models = [choice('x', xlmr, true, true), choice('m', 'muril-v2-int8-1', false, false)]
+  expect(labelOf(models, 'muril-v2-int8-1')).toBe('m')
+  expect(labelOf(models, xlmr)).toBe('x')
+  expect(labelOf(models, 'gone')).toBe('the live model')
+  expect(labelOf([], xlmr)).toBe('the live model') // the list did not load
 })
