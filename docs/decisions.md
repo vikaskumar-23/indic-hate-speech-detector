@@ -249,6 +249,18 @@ from the committed reports in `ml/reports/`.
 - **Why one at a time.** Vercel's writable `/tmp` is limited and an 8-bit model is 250-290 MB (the
   exact limit was not confirmed in the current Vercel docs), so the
   registry keeps one model loaded and deletes the previous download when someone switches.
+- **Two faults the live log showed after the switch (26 December 2026).**
+  - *Memory.* The function's peak rose with every switch, from 1,082 to 1,799 MB of its 2 GB. The
+    registry took the old model out with `old, _ = popitem()`, and the name `_` kept it in memory
+    while the next one was downloaded and loaded. It is now deleted by key, and a test checks that
+    the old model is gone before the next one loads. That was not enough alone: the C allocator
+    keeps freed memory, separately for each worker thread. In a replay with 13 loads, a long scan
+    after each and four threads, the peak was 2,637 MB with the old code, 2,375 MB with the fix, and
+    1,429 MB with the fix and `malloc_trim` before each download (`deploy/vercel/server.py`).
+  - *Cold start.* One start failed with `FileNotFoundError` on `model_meta.json`: an earlier process
+    had ended during its download, `/tmp` outlived it, and the next process took the half-filled
+    folder for a finished one. A download now goes to `<id>.partial` and gets its real name only
+    when it is complete.
 - **Status.** In use since 26 December 2026 with two models (decision 18). Adding a model needs its
   bundle on the Hub and an entry in the `MODELS` value in Vercel; no code changes.
 

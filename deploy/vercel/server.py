@@ -9,6 +9,8 @@ can choose between models: the first is the default and is downloaded at a cold 
 the first time someone chooses them, one at a time (see api/app/registry.py).
 """
 
+import ctypes
+import gc
 import os
 import time
 from pathlib import Path
@@ -23,14 +25,22 @@ model_dir = HERE / "model"
 
 
 def logged_fetch(repo: str, revision: str, target: Path) -> None:
-    """Download a model; log the time and the function's peak memory so far (limit 2 GB)."""
+    """Download a model; log the time and the function's memory (limit 2 GB).
+
+    The old model is freed by now, but the C allocator keeps freed memory for later, so without
+    the trim the memory in use grows with every switch.
+    """
     import resource  # Linux only, like the function
 
+    gc.collect()
+    ctypes.CDLL("libc.so.6").malloc_trim(0)
+    held = int(Path("/proc/self/statm").read_text().split()[1]) * resource.getpagesize() / 2**20
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # KB on Linux
     started = time.perf_counter()
     fetch(repo, revision, target)
     seconds = time.perf_counter() - started
-    print(f"{target.stem} downloaded in {seconds:.1f} s; peak before {peak:.0f} MB", flush=True)
+    memory = f"{held:.0f} MB in use before it, peak {peak:.0f} MB"
+    print(f"{target.stem} downloaded in {seconds:.1f} s; {memory}", flush=True)
 
 
 if os.environ.get("MODELS"):
