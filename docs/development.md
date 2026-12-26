@@ -120,6 +120,6 @@ counts, and counts reset when an instance is recycled, so they bound usage per i
 globally. They stop casual overuse; they are not a hard guarantee.
 
 The MuRIL v2 repo is uploaded with `scripts/deploy_hf.py` and the XLM-R v3 one with
-`scripts/publish_bundle.py`. The first script also contains the original Docker
+`scripts/publish_bundle.py`; its `--card-only` option updates only the page. The first script also contains the original Docker
 Space deployment. Hugging Face now asks for a paid plan to run Docker Spaces; see decision 13 in
 `decisions.md`.
