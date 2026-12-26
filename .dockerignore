@@ -1,0 +1,14 @@
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+.git
+web/dist
+ml/data
+ml/artifacts
+ml/mlruns
+ml/notebooks
+**/tests
+*.onnx
+.env
