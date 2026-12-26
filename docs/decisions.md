@@ -330,7 +330,7 @@ from the committed reports in `ml/reports/`.
 - **Result on test**, read after the choice (`ml/reports/v3/latin_cutoff.json`). English macro-F1
   0.806 to 0.828, hate found 71.5% to 80.1%, normal comments flagged 9.8% to 14.4%. MuRIL v2 has
   0.817, 78.0% and 14.6%. Hindi and Urdu in English letters: macro-F1 0.904 to 0.903, found 84.4% to
-  88.5%, flagged 4.9% to 7.7%.
+  88.5%, flagged 4.9% to 7.6%.
 - **Limits.** The idea came from one missed sentence, and these test rows had been read twice
   before. Romanised comments pay for the English gain with more false flags. A score of 0.25 is not
   "25% likely to be hate"; it is only a place to cut.

@@ -42,7 +42,7 @@ to review; it does not remove them.
 | Hindi | 3,851 | 0.880 → 0.876 | 87.2% → 85.2% | 11.0% → 10.1% |
 | Marathi | 2,960 | 0.909 → 0.904 | 89.7% → 90.1% | 8.0% → 9.2% |
 | Bengali | 2,956 | 0.899 → 0.908 | 87.6% → 88.3% | 7.4% → 6.4% |
-| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.903 | 78.8% → 88.5% | 28.8% → 7.7% |
+| Hindi/Urdu in English letters | 4,697 | 0.733 → 0.903 | 78.8% → 88.5% | 28.8% → 7.6% |
 | Comments of 1 to 5 words | 2,745 | 0.850 → 0.900 | 84.2% → 88.7% | 14.2% → 8.8% |
 
 MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form the site runs, at cut-offs chosen on validation. XLM-R v3 flags comments in English letters from 0.25 and all others from 0.60 (`ml/reports/v3/latin_cutoff.json`).

@@ -80,10 +80,12 @@ def golive(report: dict) -> str:
     ]
     for key, name in GROUPS.items():
         a, b = before[key], now[key]
+        # Divided by 100 first, as the site does: 7.65 (7.648 in full) must show as 7.6, not 7.7.
+        flagged = [f"{side['normal_flagged_pct'] / 100:.1%}" for side in (a, b)]
         lines.append(
             f"| {name} | {b['rows']:,} | {_f(a['macro_f1'])} → {_f(b['macro_f1'])} "
             f"| {a['hate_recall']:.1%} → {b['hate_recall']:.1%} "
-            f"| {a['normal_flagged_pct']:.1f}% → {b['normal_flagged_pct']:.1f}% |"
+            f"| {flagged[0]} → {flagged[1]} |"
         )
     note = (
         "MuRIL v2 (the previous default) → XLM-R v3 (the default now), both in the 8-bit form "
