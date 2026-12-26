@@ -1,7 +1,11 @@
+import json
 import os
 from collections.abc import Callable
+from pathlib import Path
 
+import pytest
 from app.main import create_app, get_classifier
+from app.model import LATIN_THRESHOLDS
 from fastapi.testclient import TestClient
 
 from tests.support import StubClassifier
@@ -211,3 +215,36 @@ def test_predict_reports_busy_when_inference_slots_are_taken(
             service._slots.release()
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SERVER_BUSY"
+
+
+def test_only_xlmr_flags_english_letters_from_a_lower_cut_off(
+    settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.service.LATIN_THRESHOLDS", {"tuned": 0.25})
+
+    class Fixed(StubClassifier):
+        def __init__(self, version: str) -> None:
+            self.version = version
+
+        def predict_proba(self, texts):
+            return [0.3 for _ in texts]
+
+    texts = ["get out of this country", "इस देश से निकल जाओ", "এই দেশ থেকে চলে যাও", "😂"]
+    answers = {}
+    for version in ("tuned", "other"):
+        app = create_app(settings)
+        app.dependency_overrides[get_classifier] = lambda version=version: Fixed(version)
+        with TestClient(app) as client:
+            results = client.post("/api/predict", json={"texts": texts}).json()["results"]
+        answers[version] = [(r["label"], r["threshold"]) for r in results]
+    rest = [("not_hate", 0.4), ("not_hate", 0.4), ("no_text", None)]
+    assert answers["tuned"] == [("hate", 0.25), *rest]
+    assert answers["other"] == [("not_hate", 0.4), *rest]
+
+
+def test_the_served_cut_off_is_the_one_in_the_report() -> None:
+    report = json.loads(
+        (Path(__file__).parents[2] / "ml/reports/v3/latin_cutoff.json").read_text("utf-8")
+    )
+    served = report["finalists"]["xlmr"]
+    assert {served["version"]: served["latin_threshold"]} == LATIN_THRESHOLDS

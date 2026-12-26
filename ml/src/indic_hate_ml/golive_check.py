@@ -38,13 +38,14 @@ def flagged_pct(frame: pd.DataFrame, prob: np.ndarray, threshold: float) -> floa
     return round(100 * float((prob[normal] >= threshold).mean()), 2)
 
 
-def group_report(y: np.ndarray, prob: np.ndarray, threshold: float) -> dict:
+def group_report(y: np.ndarray, prob: np.ndarray, threshold: float | np.ndarray) -> dict:
+    # one threshold for all rows, or one per row (latin_cutoff.py)
     r = binary_report(y, prob, threshold)
     return {
         "rows": len(y),
         "macro_f1": round(r["macro_f1"], 4),
         "hate_recall": round(r["hate_recall"], 4),
-        "normal_flagged_pct": round(100 * float((prob[y == 0] >= threshold).mean()), 2),
+        "normal_flagged_pct": round(100 * float((prob >= threshold)[y == 0].mean()), 2),
     }
 
 

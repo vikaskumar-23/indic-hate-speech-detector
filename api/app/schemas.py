@@ -15,6 +15,9 @@ class Prediction(BaseModel):
         description="Probability of the predicted label; null when there was nothing to judge."
     )
     hate_probability: float | None
+    threshold: float | None = Field(
+        description="The cut-off this comment was judged by; it can depend on the script."
+    )
     script: Script
 
 
@@ -25,7 +28,7 @@ class PredictRequest(BaseModel):
 class PredictResponse(BaseModel):
     results: list[Prediction]
     model_version: str
-    threshold: float
+    threshold: float = Field(description="The model's own cut-off; each comment has the one used.")
 
 
 class YouTubeRequest(BaseModel):
@@ -49,7 +52,7 @@ class YouTubeResponse(BaseModel):
     summary: ScanSummary
     comments: list[Prediction]
     model_version: str
-    threshold: float
+    threshold: float = Field(description="The model's own cut-off; each comment has the one used.")
     stopped_early: bool = Field(
         False, description="Scoring stopped at the time budget; only the first comments are here."
     )

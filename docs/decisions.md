@@ -62,7 +62,8 @@ from the committed reports in `ml/reports/`.
 - **Options.** Maximise hate F1; maximise macro-F1; meet a recall target; per-language thresholds.
 - **Choice.** One threshold per model, chosen on its validation split: the best macro-F1, and among
   cut-offs within 0.002 of the best, the highest one (fewest normal comments flagged). It is then
-  frozen for the test set and serving.
+  frozen for the test set and serving. Decision 20 adds a second one to XLM-R v3,
+  for comments in English letters.
 - **History.** The first rule maximised hate-class F1. It produced low cut-offs (0.28 for MuRIL,
   0.375 for the served 8-bit model) that flagged about 12% of normal validation comments, and people
   trying the demo saw ordinary Hinglish praise flagged. Macro-F1 weighs both classes, and the near-tie
@@ -310,3 +311,29 @@ from the committed reports in `ml/reports/`.
   running batches, not for a scan, and at most two inferences run at once, as before.
 - **Consequences.** With three or more scans each one takes longer. A scan that runs out of time or
   waits 30 s for a turn answers with what it has scored (`stopped_early`).
+
+## 20. A lower cut-off for comments in English letters (XLM-R v3)
+
+- **Context.** The author typed a hateful English sentence that MuRIL v2 flagged and the default,
+  XLM-R v3, did not: it scored 0.28 against a cut-off of 0.604. That was no accident: decision 18
+  had accepted lower English recall (71.5% against 78.0%).
+- **Options.** (a) Make MuRIL v2 the default again: it flags 28.8% of normal comments in Hindi or
+  Urdu typed in English letters. (b) Lower the cut-off for every comment: Hindi, Marathi and Bengali
+  would get more false flags for a problem they do not have. (c) A separate cut-off for comments
+  mostly in English letters. The script is known exactly when a comment is served; the language is
+  not (decision 5).
+- **Choice.** (c), by the author: 0.25. The rule: the lowest cut-off, in steps of 0.05, whose share
+  of normal English validation comments flagged is not above that of MuRIL v2 (13.3%). At 0.25 it is
+  13.1%, at 0.2 it is 13.7%.
+- **Result on validation.** English hate found 70.6% to 80.8%, normal comments flagged 8.4% to
+  13.1%. Hindi and Urdu in English letters (1,500 rows): 88.1% to 91.4%, and 3.4% to 6.3%.
+- **Result on test**, read after the choice (`ml/reports/v3/latin_cutoff.json`). English macro-F1
+  0.806 to 0.828, hate found 71.5% to 80.1%, normal comments flagged 9.8% to 14.4%. MuRIL v2 has
+  0.817, 78.0% and 14.6%. Hindi and Urdu in English letters: macro-F1 0.904 to 0.903, found 84.4% to
+  88.5%, flagged 4.9% to 7.7%.
+- **Limits.** The idea came from one missed sentence, and these test rows had been read twice
+  before. Romanised comments pay for the English gain with more false flags. A score of 0.25 is not
+  "25% likely to be hate"; it is only a place to cut.
+- **Consequences.** Every answer carries the cut-off it was judged by, the page draws its mark there,
+  and flagged comments are listed first even when an unflagged one has a higher score. The value is
+  tied to the model version in `api/app/model.py`, so another model does not inherit it.

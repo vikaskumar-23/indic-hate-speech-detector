@@ -10,6 +10,8 @@ export interface Prediction {
   label: Label
   confidence: number | null
   hate_probability: number | null
+  /** The cut-off this comment was judged by; it can depend on the script. */
+  threshold: number | null
   script: Script
 }
 

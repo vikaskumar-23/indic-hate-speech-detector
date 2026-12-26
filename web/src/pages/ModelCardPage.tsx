@@ -18,7 +18,7 @@ import { ScrollRegion } from '../components/ScrollRegion'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
 import { DATA_SOURCES, familyName, modelName, ROMAN_URDU_TOXIC } from '../lib/catalog'
 import { formatCount, formatMs, formatPercent, formatScore } from '../lib/format'
-import { defaultScores, missedBy, RULE_LIMIT } from '../lib/models'
+import { defaultScores } from '../lib/models'
 
 /** A detail section, closed until asked for, so the plain answers come first. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -45,7 +45,6 @@ function QuickAnswers({ data }: { data: ModelsResponse }) {
     `${formatPercent(Math.min(...values), 0)} to ${formatPercent(Math.max(...values), 0)}`
   const list = (value: (score: GroupScore) => number) =>
     languages.map(({ name, score }) => `${name} ${pct(value(score))}`).join(', ')
-  const english = languages[0].score
   const answers = [
     {
       q: 'How often does it flag a normal comment?',
@@ -58,7 +57,7 @@ function QuickAnswers({ data }: { data: ModelsResponse }) {
       more:
         `By language: ${list((s) => s.hate_recall)}.` +
         (before
-          ? ` English got worse here: ${before.label}, the default before this one, found ${pct(before.english.hate_recall)} of hateful English comments, and ${label} finds ${pct(english.hate_recall)}.`
+          ? ` ${before.label}, the default before this one, found ${pct(before.english.hate_recall)} in English.`
           : ''),
     },
     {
@@ -70,9 +69,9 @@ function QuickAnswers({ data }: { data: ModelsResponse }) {
     },
     {
       q: 'Is it better than the model before it?',
-      a: before ? 'Not in English' : 'It is the first one',
+      a: before ? 'In most languages' : 'It is the first one',
       more: before
-        ? `My rule, written before the results, let no language lose more than ${RULE_LIMIT} macro-F1. English went from ${before.english.macro_f1.toFixed(4)} to ${english.macro_f1.toFixed(4)}, which misses the rule by ${missedBy(before.english, english)}. I made it the default anyway, as a trade-off: it flags far fewer normal comments in English and in Hindi typed in English letters.`
+        ? `Macro-F1, ${before.label} to ${label}: ${before.macroF1.map(({ name, then, now }) => `${name} ${formatScore(then)} to ${formatScore(now)}`).join(', ')}. When I first compared them English lost 0.0105, and my rule allowed 0.01. I made it the default anyway, for Hindi typed in English letters. Later I lowered its cut-off for comments in English letters, which brought English back up.`
         : 'Newer models are compared below.',
     },
   ]
@@ -435,7 +434,7 @@ function versionName(version: string, choices: ModelChoice[]): string {
   return version
 }
 
-/** The models offered and tried, each 8-bit at its own threshold, on the same rows. */
+/** The models offered and tried, each 8-bit at the cut-offs it was served with. */
 function ModelsCompared({ data }: { data: ModelsResponse | null }) {
   const versions = data ? Object.keys(data.scores) : []
   if (!data || versions.length < 2) {
@@ -446,7 +445,7 @@ function ModelsCompared({ data }: { data: ModelsResponse | null }) {
     <div className="space-y-3">
       <p className="max-w-prose">
         The same held-out comments, scored by each model in its 8-bit serving form at its own
-        cut-off chosen on validation. Each cell: the score (macro-F1), then the share of hateful
+        cut-offs, chosen on validation. Each cell: the score (macro-F1), then the share of hateful
         comments found and of normal comments flagged.
       </p>
       <ScrollRegion label="Model comparison">

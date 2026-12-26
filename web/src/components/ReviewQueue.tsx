@@ -40,12 +40,10 @@ function Score({ prob, threshold }: { prob: number; threshold: number }) {
 /** A moderator's queue: answers in words, likeliest problems first, filter by answer. */
 export function ReviewQueue({
   items,
-  threshold,
   caption,
   busy = false,
 }: {
   items: Prediction[]
-  threshold: number
   caption: string
   busy?: boolean
 }) {
@@ -100,8 +98,8 @@ export function ReviewQueue({
             </div>
             <div className="space-y-2">
               <LabelPill label={item.label} />
-              {item.hate_probability !== null && (
-                <Score prob={item.hate_probability} threshold={threshold} />
+              {item.hate_probability !== null && item.threshold !== null && (
+                <Score prob={item.hate_probability} threshold={item.threshold} />
               )}
               <span className="sr-only">
                 {ANSWER[item.label]}

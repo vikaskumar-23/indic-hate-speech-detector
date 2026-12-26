@@ -171,6 +171,12 @@ def test_scores_come_from_every_go_live_report(settings, tmp_path: Path) -> None
     with TestClient(main.create_app(settings.model_copy(update={"reports_dir": tmp_path}))) as c:
         assert sorted(c.get("/api/models").json()["scores"]) == ["live", "nohx", "v3syn"]
 
+    # the report made after a cut-off changed replaces the older scores of the same model
+    newer = {"live": side("live"), "finalists": {"xlmr": side("nohx") | {"threshold": 0.7}}}
+    (tmp_path / "v3" / "latin_cutoff.json").write_text(json.dumps(newer), "utf-8")
+    with TestClient(main.create_app(settings.model_copy(update={"reports_dir": tmp_path}))) as c:
+        assert c.get("/api/models").json()["scores"]["nohx"]["threshold"] == 0.7
+
 
 def test_a_switch_waits_until_the_loaded_model_is_free(tmp_path: Path) -> None:
     import threading

@@ -16,6 +16,10 @@ from tokenizers import Tokenizer
 
 BATCH_SIZE = 64
 
+# Cut-off for comments in English letters, by model version; every other comment, and every model
+# not listed, uses the bundle's own threshold. Chosen by ml/src/indic_hate_ml/latin_cutoff.py.
+LATIN_THRESHOLDS = {"e-xlmr-v3synnohx-s2-int8-d2d1ee87": 0.25}
+
 
 class Classifier(Protocol):
     version: str
