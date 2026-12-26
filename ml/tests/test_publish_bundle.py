@@ -45,17 +45,19 @@ def test_metadata_with_a_path_or_extra_key_is_refused(tmp_path):
 
 
 def card_text() -> str:
-    path = Path(__file__).resolve().parents[1] / "reports" / "v3" / "golive_nohx.json"
+    path = Path(__file__).resolve().parents[1] / "reports" / "v3" / "latin_cutoff.json"
     card = publish_bundle.model_card(META, json.loads(path.read_text("utf-8")), "xlmr", "base")
     return " ".join(card.split())
 
 
-def test_the_card_states_the_missed_rule_and_the_lower_english_recall():
+def test_the_card_states_both_cutoffs_the_missed_rule_and_the_english_recall():
     text = card_text()
-    assert "-0.0105 macro-F1" in text
-    assert "missed the rule by 0.0005" in text
-    assert "78.0% (previous default) and 71.5% (this model)" in text
-    assert "passed" not in text
+    assert "0.25 for comments mostly in English letters" in text
+    assert "found: 78.0% by the previous default, 80.1% by this model" in text
+    assert "0.0105 below the previous default" in text
+    assert "it missed the rule" in text
+    assert "| 28.8% | 7.6% |" in text
+    assert "checked all 14,992 English comments" in text
 
 
 def test_the_card_quotes_the_constraint_terms_and_names_no_licence_for_them():
