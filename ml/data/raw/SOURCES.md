@@ -38,6 +38,8 @@ The CONSTRAINT-2021 authors do not state terms for models trained on their data.
 - **Licence.** CC BY 4.0 is the compilers' licence for the whole collection. The terms of the 18
   datasets inside it were not checked one by one.
 - **Label.** Hateful (1) vs non-hateful (0), as defined by each underlying dataset. Kept as is.
+- **Label check.** The author, with friends, checked all 14,992 English comments. No training
+  label was changed because of that check.
 
 ## Marathi: `marathi.csv`
 
@@ -73,9 +75,10 @@ reproduces every number below (`ml/reports/data/hindi_audit.json`).
   labelled 1. Fake-news posts were also counted as hate.
 - **3,436 rows have no traceable origin.**
 - **Label review.** 200 random rows (seed 13) checked against the project's label definition in an
-  assisted first pass that the author still has to repeat:
-  **80 wrong (40%, 95% CI 33-47%)**, 37% when the 21 genuinely borderline rows are excluded. Errors
-  ran in both directions (43 false hate labels, 37 missed ones). Judgements are in
+  AI first pass. The author then checked 50 of them, with that pass's label preselected, and agreed
+  with all 50. The first pass found **80 wrong (40%, 95% CI 33-47%)**, 37% when the 21 genuinely
+  borderline rows are excluded. Errors ran in both directions (43 false hate labels, 37 missed
+  ones). Judgements are in
   `ml/data/audit/hindi_v1_judgements.csv` (row positions and text hashes only).
 
 Because the labels could not be repaired row by row, the Hindi data was rebuilt from the original

@@ -99,7 +99,7 @@ whoever asks first goes first, so a text check waits for a running batch, not fo
 
 ## `GET /api/model-card`
 
-Returns the committed reports the Model card page renders:
+Returns the committed reports the "How good is it?" page renders:
 
 ```json
 { "metrics": { … }, "parity": { … }, "split_report": { … }, "hindi_audit": { … } }

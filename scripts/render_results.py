@@ -195,7 +195,11 @@ def data_table(split: dict) -> str:
     totals, dup = split["split_totals"], split["duplicates"]
     leak = split["naive_split_counterfactual"]
     leaked = leak["exact_in_train"] + leak["normalised_in_train"]
+    english = sum(split["final_rows"]["en"].values())
     lines += [
+        "",
+        f"The author, with friends, checked all {english:,} English comments. No training label "
+        "was changed because of that check.",
         "",
         f"After cleaning and deduplication ({dup['exact_duplicate_rows']:,} exact and "
         f"{dup['normalised_duplicate_rows']:,} normalised duplicates removed, "

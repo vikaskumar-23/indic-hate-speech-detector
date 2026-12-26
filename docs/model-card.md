@@ -1,7 +1,7 @@
 # Model card: XLM-R v3 (default) and MuRIL v2
 
 The tables on this page are rendered from `ml/reports/` by `scripts/render_results.py`; CI fails if
-they drift from the reports. The app's Model card page shows the same reports.
+they drift from the reports. The site's "How good is it?" page shows the same reports.
 
 ## XLM-R v3, the site's default since 26 December 2026
 
@@ -87,6 +87,8 @@ Sources, licences and label mappings are documented in `ml/data/raw/SOURCES.md`.
 | Marathi | 14,778 | 14,676 | 29,454 |
 | Bengali | 19,784 | 9,907 | 29,691 |
 
+The author, with friends, checked all 14,992 English comments. No training label was changed because of that check.
+
 After cleaning and deduplication (580 exact and 699 normalised duplicates removed, 88 groups with conflicting labels dropped). Split 90,624 / 11,499 / 11,281. A plain random split would have leaked 203 test rows into training.
 <!-- /results:data -->
 
@@ -165,10 +167,10 @@ length, with a few short excerpts per language.
 ## Limitations
 
 - **Accuracy differs by language.** The per-language rows above are part of every report and of the
-  app's Model card page.
+  site's "How good is it?" page.
 - **Script is shown, not language.** Hindi and Marathi share Devanagari, and the app reports the
   script it sees.
-- **English is the weakest language of XLM-R v3.** It misses 28.5% of hateful English comments on the
+- **English is the weakest language of XLM-R v3.** It misses 19.9% of hateful English comments on the
   test set; MuRIL v2 misses 22.0%.
 - **MuRIL v2 did not learn Hindi or Marathi typed in English letters.** Of 12,346 Latin-script rows
   in the v2 training split, 48 are labelled Hindi and 260 Marathi, and the word "hai" appears in none
