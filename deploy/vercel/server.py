@@ -30,7 +30,7 @@ def logged_fetch(repo: str, revision: str, target: Path) -> None:
     started = time.perf_counter()
     fetch(repo, revision, target)
     seconds = time.perf_counter() - started
-    print(f"{target.name} downloaded in {seconds:.1f} s; peak before {peak:.0f} MB", flush=True)
+    print(f"{target.stem} downloaded in {seconds:.1f} s; peak before {peak:.0f} MB", flush=True)
 
 
 if os.environ.get("MODELS"):

@@ -61,12 +61,18 @@ class ModelRegistry:
             raise ApiError("MODEL_UNAVAILABLE")
         target = self._cache / entry.id
         if not target.exists():
+            # The folder gets its real name only when the download is complete: a process can be
+            # killed half-way, and the next one on the same disk must not use what is left.
+            partial = target.with_name(f"{entry.id}.partial")
+            for left in self._cache.glob("*"):  # from a killed process; /tmp has no room for both
+                if left.name not in self._loaded:
+                    shutil.rmtree(left, ignore_errors=True)
             try:
-                self._fetch(entry.repo, entry.revision, target)
+                self._fetch(entry.repo, entry.revision, partial)
             except BaseException:
-                # fetch creates the folder first: a half download must not look like a finished one
-                shutil.rmtree(target, ignore_errors=True)
+                shutil.rmtree(partial, ignore_errors=True)
                 raise
+            partial.rename(target)
         return target
 
     def get(self, model_id: str | None) -> Classifier:
@@ -103,7 +109,8 @@ class ModelRegistry:
                 self._users[model_id] += 1
                 return self._loaded[model_id]
             while len(self._loaded) >= self._max:
-                old, _ = self._loaded.popitem(last=False)
+                old = next(iter(self._loaded))
+                del self._loaded[old]  # not popitem: a name for the model would keep it in memory
                 if self._cache is not None and self.entries[old].dir is None:
                     shutil.rmtree(self._cache / old, ignore_errors=True)
             folder = self._folder(entry)

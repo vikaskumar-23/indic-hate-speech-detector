@@ -1,3 +1,4 @@
+import weakref
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,21 @@ def test_only_max_loaded_models_stay_in_memory(tmp_path: Path) -> None:
     registry.get("a")
     assert loads == ["a", "b", "a"]  # one at a time: switching back loads again
     assert [m["loaded"] for m in registry.describe()] == [True, False]
+
+
+def test_the_old_model_is_freed_before_the_new_one_loads(tmp_path: Path) -> None:
+    alive, seen = weakref.WeakSet(), []
+
+    def load(folder: Path) -> Fake:
+        seen.append(len(alive))  # models still in memory when the next one starts to load
+        model = Fake(folder)
+        alive.add(model)
+        return model
+
+    registry = ModelRegistry(entries(tmp_path), load=load)
+    for model_id in ("a", "b", "a"):
+        registry.get(model_id)
+    assert seen == [0, 0, 0]
 
 
 def test_a_hub_model_is_downloaded_once_into_the_cache(tmp_path: Path) -> None:
@@ -108,6 +124,34 @@ def test_an_interrupted_download_is_retried_next_time(tmp_path: Path) -> None:
     assert not (tmp_path / "cache" / "h").exists()  # nothing half-downloaded is left behind
     assert registry.get("h").version == "h"
     assert len(calls) == 2
+
+
+def test_a_download_cut_off_by_a_killed_process_is_not_used(tmp_path: Path) -> None:
+    class Killed(BaseException):
+        """The process dies: no clean-up code runs."""
+
+    def fetch(repo: str, revision: str, target: Path) -> None:
+        target.mkdir(parents=True)
+        (target / "model.onnx").write_text("whole")
+        if not killed:
+            killed.append(True)
+            raise Killed
+        (target / "model_meta.json").write_text("{}")
+
+    def load(folder: Path) -> Fake:
+        assert (folder / "model_meta.json").exists()
+        return Fake(folder)
+
+    killed, cache = [], tmp_path / "cache"
+    hub = ModelEntry(id="h", label="Hub model", version="h1", repo="me/model", revision="abc")
+    first = ModelRegistry([hub], load=load, fetch=fetch, cache_dir=cache)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("app.registry.shutil.rmtree", lambda *args, **kwargs: None)
+        with pytest.raises(Killed):
+            first.get("h")
+    # a new process on the same disk: it downloads again and leaves one folder
+    assert ModelRegistry([hub], load=load, fetch=fetch, cache_dir=cache).get("h").version == "h"
+    assert [folder.name for folder in cache.iterdir()] == ["h"]
 
 
 def test_scores_come_from_every_go_live_report(settings, tmp_path: Path) -> None:
