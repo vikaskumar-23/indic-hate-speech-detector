@@ -63,7 +63,7 @@ def report(frame: pd.DataFrame, prob: np.ndarray, threshold: float) -> dict:
     }
 
 
-def finalist(run: str) -> dict:
+def finalist(run: str, exclude_sources: tuple[str, ...] = ()) -> dict:
     model_dir = MODELS_DIR / run
     work = ARTIFACTS_DIR / "onnx" / run
     work.mkdir(parents=True, exist_ok=True)
@@ -79,6 +79,8 @@ def finalist(run: str) -> dict:
     sess = session(int8, SCORING_THREADS)
 
     val = load_split("v3", "val")
+    # the threshold policy of an arm may leave some validation sources out (nohx_arm.py)
+    val = val[~val["source"].isin(exclude_sources)].reset_index(drop=True)
     val_int8 = onnx_probs(sess, tok, val["text"].tolist())
     threshold = tune_threshold(val["label"].to_numpy(), val_int8)
     _, preds = load_predictions(run)

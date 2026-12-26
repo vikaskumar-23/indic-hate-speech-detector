@@ -29,6 +29,8 @@ from indic_hate_ml.select_next import CHAIN_DIR
 OLD_LANGUAGES = ("en", "hi", "mr", "bn")
 MAX_DROP = 0.01
 BOOTSTRAP = 2000
+# The rule as written in the docstring's second paragraph, up to "to decide.", for the report.
+RULE = " ".join(__doc__.split("\n\n")[2].split("to decide.")[0].split()) + " to decide."
 
 
 def flagged_pct(frame: pd.DataFrame, prob: np.ndarray, threshold: float) -> float:
@@ -158,10 +160,12 @@ def language_intervals(live: dict, new: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default="golive_check.json", help="file name in ml/reports/v3")
-    out_name = parser.parse_args().out
-    finalists = json.loads((CHAIN_DIR / "finalists.json").read_text("utf-8"))
+    parser.add_argument("--finalists", default="finalists.json", help="file name in ml/reports/v3")
+    args = parser.parse_args()
+    out_name = args.out
+    finalists = json.loads((CHAIN_DIR / args.finalists).read_text("utf-8"))
     live = score_bundle(SERVING_DIR)
-    out = {"rule": __doc__.split("\n\n")[1].replace("\n", " "), "live": live, "finalists": {}}
+    out = {"rule": RULE, "live": live, "finalists": {}}
     for model, choice in finalists.items():
         bundle = ARTIFACTS_DIR / "serving_v3" / choice["run"]
         if not (bundle / "model.onnx").exists():  # finalize failed for this model

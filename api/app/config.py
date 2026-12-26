@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     web_dist_dir: Path | None = REPO_DIR / "web" / "dist"
     youtube_api_key: str = ""
     cors_origins: list[str] = ["http://localhost:5182"]
+    # Models a visitor can choose (JSON list of {id, label, version, and dir or repo + revision});
+    # empty means the single bundle in model_dir. The first entry is the default.
+    models: list[dict] = []
+    model_cache_dir: Path = Path("/tmp/models")
+    max_loaded_models: int = 1
     onnx_threads: int = 0
     scan_cache_seconds: int = 600
     scans_per_client: int = 10

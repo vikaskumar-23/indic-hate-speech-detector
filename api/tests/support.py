@@ -50,6 +50,12 @@ class StubClassifier:
     def predict_proba(self, texts: Sequence[str]) -> list[float]:
         return [0.9 if "hate" in text.lower() else 0.1 for text in texts]
 
+    def __enter__(self):  # a route takes its model with `with`, like registry.using(...)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        pass
+
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
