@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { Prediction, YouTubeResponse } from '../api/types'
+import type { ModelChoice, ModelsResponse, Prediction, YouTubeResponse } from '../api/types'
 import { ReviewQueue } from '../components/ReviewQueue'
 import { ErrorNotice, Loading } from '../components/StatusMessages'
 import { Tabs } from '../components/Tabs'
 import { TextChecker } from '../components/TextChecker'
 import { VideoScanner } from '../components/VideoScanner'
 import { formatCount, formatSeconds } from '../lib/format'
+import { isLoading, labelOf, readsEnglishLetters } from '../lib/models'
 import { ANSWER, linesToCheck } from '../lib/queue'
 
 interface Shown {
   items: Prediction[]
+  version: string // the model that gave the answer, whatever is chosen now
   caption: string
   note?: string
   checked?: string // the text box content a text result answers
@@ -31,7 +34,7 @@ function scanCaption(scan: YouTubeResponse): string {
   return `“${scan.title}”: ${formatCount(s.total)} comments, ${time}. Not stored anywhere.`
 }
 
-function Explain() {
+function Explain({ version }: { version: string | undefined }) {
   return (
     <aside className="self-start rounded-xl border border-rule bg-surface p-5">
       <h2 className="font-semibold">What the answers mean</h2>
@@ -47,14 +50,86 @@ function Explain() {
           <dd className="text-muted">The score is below the mark.</dd>
         </div>
       </dl>
-      <p className="mt-3 text-sm text-muted">
-        The model has not learned Hindi or Marathi typed in English letters: ignore those scores.
-      </p>
+      {version && !readsEnglishLetters(version) && (
+        <p className="mt-3 text-sm text-muted">
+          This model has not learned Hindi or Marathi typed in English letters: ignore those scores.
+        </p>
+      )}
     </aside>
   )
 }
 
+/** True while an answer is awaited and the server says the chosen model is not loaded: the
+ * server holds one model at a time, so another visitor's choice may have replaced it. */
+function useModelLoading(waiting: boolean, id: string | undefined): boolean {
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    if (!waiting || !id) return
+    let current = true
+    const timer = window.setInterval(() => {
+      api.models().then(
+        (data) => current && setLoading(isLoading(data, id)),
+        () => {},
+      )
+    }, 3000)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      setLoading(false)
+    }
+  }, [waiting, id])
+  return loading
+}
+
+/** Shown only when the server offers more than one model. */
+function ModelPicker({
+  models,
+  value,
+  loading,
+  onChange,
+}: {
+  models: ModelChoice[]
+  value: string
+  loading: boolean
+  onChange: (id: string) => void
+}) {
+  if (models.length < 2) return null
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <label htmlFor="model-choice" className="font-medium">
+        Model
+      </label>
+      <select
+        id="model-choice"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="rounded-lg border border-rule bg-surface px-3 py-2 focus:border-accent"
+      >
+        {models.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.label}
+            {m.default ? ' (default)' : ''}
+          </option>
+        ))}
+      </select>
+      <span className="text-muted">
+        <span role="status">
+          {loading
+            ? `Loading ${models.find((m) => m.id === value)?.label ?? 'the model'}… usually within a minute.`
+            : 'Switching can take a minute.'}
+        </span>{' '}
+        <Link to="/model-card" className="font-medium text-accent underline underline-offset-2">
+          Compare them
+        </Link>
+      </span>
+    </div>
+  )
+}
+
 export function AnalyzePage() {
+  const [modelsData, setModelsData] = useState<ModelsResponse | null>(null)
+  const models = modelsData?.models ?? []
+  const [model, setModel] = useState<string | undefined>(undefined)
   const [examples, setExamples] = useState<Shown | 'loading' | { error: unknown }>('loading')
   const [result, setResult] = useState<Shown | null>(null)
   const [busy, setBusy] = useState(false)
@@ -66,15 +141,34 @@ export function AnalyzePage() {
   }
 
   useEffect(() => {
-    api.examples().then(
-      (data) =>
-        setExamples({
-          items: data.results,
-          caption: 'Examples written for this demo.',
-        }),
-      (error: unknown) => setExamples({ error }),
+    api.models().then(
+      (data) => setModelsData(data),
+      () => setModelsData(null),
     )
   }, [])
+
+  const chosen = models.find((m) => m.id === (model ?? models.find((d) => d.default)?.id))
+  const modelLoading = useModelLoading(
+    busy || examples === 'loading',
+    models.length > 1 ? chosen?.id : undefined,
+  )
+
+  useEffect(() => {
+    let current = true
+    api.examples(model).then(
+      (data) =>
+        current &&
+        setExamples({
+          items: data.results,
+          version: data.model_version,
+          caption: 'Examples written for this demo.',
+        }),
+      (error: unknown) => current && setExamples({ error }),
+    )
+    return () => {
+      current = false
+    }
+  }, [model])
 
   const exampleShown = typeof examples === 'object' && 'items' in examples ? examples : null
   const shown = result ?? exampleShown
@@ -93,6 +187,17 @@ export function AnalyzePage() {
         </p>
       </header>
 
+      <ModelPicker
+        models={models}
+        value={chosen?.id ?? ''}
+        loading={modelLoading}
+        onChange={(id) => {
+          setModel(id)
+          setResult(null)
+          setExamples('loading')
+        }}
+      />
+
       <div className="rounded-xl border border-rule bg-surface p-5 sm:p-6">
         <Tabs
           label="What to check"
@@ -102,10 +207,12 @@ export function AnalyzePage() {
               label: 'Scan a video',
               panel: (
                 <VideoScanner
+                  model={model}
                   onBusy={setBusy}
                   onResult={(scan) =>
                     show({
                       items: scan.comments,
+                      version: scan.model_version,
                       caption: scanCaption(scan),
                       note: scan.stopped_early
                         ? `Scoring stopped after the first ${formatCount(scan.summary.total)} comments because the server was busy or out of time. Scan fewer comments for a complete result.`
@@ -120,11 +227,13 @@ export function AnalyzePage() {
               label: 'Check your own text',
               panel: (
                 <TextChecker
+                  model={model}
                   onBusy={setBusy}
                   onTextChange={setBoxText}
                   onResult={(response, checked) =>
                     show({
                       items: response.results,
+                      version: response.model_version,
                       checked,
                       caption: 'Not stored anywhere.',
                     })
@@ -166,7 +275,7 @@ export function AnalyzePage() {
                     ? 'Scoring… these are the previous answers.'
                     : outdated
                       ? 'This answer is for your earlier text. Press Check to update it.'
-                      : shown.caption
+                      : `${shown.caption} Model: ${labelOf(models, shown.version)}.`
                 }
               />
             </div>
@@ -176,7 +285,7 @@ export function AnalyzePage() {
             <ErrorNotice error={examples.error} />
           )}
         </div>
-        <Explain />
+        <Explain version={shown?.version ?? chosen?.version} />
       </div>
     </div>
   )
