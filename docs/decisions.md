@@ -249,7 +249,8 @@ from the committed reports in `ml/reports/`.
 - **Why one at a time.** Vercel's writable `/tmp` is limited and an 8-bit model is 250-290 MB (the
   exact limit was not confirmed in the current Vercel docs), so the
   registry keeps one model loaded and deletes the previous download when someone switches.
-- **Two faults the live log showed after the switch (26 December 2026).**
+- **Faults found after the switch (26 December 2026).** The live log showed the first and the
+  last; replays of the serving code measured them.
   - *Memory.* The function's peak rose with every switch, from 1,082 to 1,799 MB of its 2 GB. The
     registry took the old model out with `old, _ = popitem()`, and the name `_` kept it in memory
     while the next one was downloaded and loaded. It is now deleted by key, and a test checks that
@@ -257,6 +258,10 @@ from the committed reports in `ml/reports/`.
     keeps freed memory, separately for each worker thread. In a replay with 13 loads, a long scan
     after each and four threads, the peak was 2,637 MB with the old code, 2,375 MB with the fix, and
     1,429 MB with the fix and `malloc_trim` before each download (`deploy/vercel/server.py`).
+  - *Two scans at once.* The API allows two, and XLM-R then peaked at 2,258 MB with long comments
+    (MuRIL v2: 1,970 MB). ONNX Runtime's memory arena keeps its largest size for good; with
+    `enable_cpu_mem_arena = False` the peak is 1,810 MB for two scans and 1,313 MB for one (1,716 MB
+    before), the scores are identical and a scan takes about 4% longer.
   - *Cold start.* One start failed with `FileNotFoundError` on `model_meta.json`: an earlier process
     had ended during its download, `/tmp` outlived it, and the next process took the half-filled
     folder for a finished one. A download now goes to `<id>.partial` and gets its real name only
