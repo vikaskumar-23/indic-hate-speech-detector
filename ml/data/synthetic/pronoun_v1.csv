@@ -1,0 +1,238 @@
+id,text,label,proposed_label,template,group
+pt-02f65ce600,teri smile kamaal ki hai,0,normal,ptn0,train
+pt-42b8d7d0ec,teri smile bahut sundar hai,0,normal,ptn0,train
+pt-78e27054a2,teri smile lajawab hai,0,normal,ptn0,train
+pt-93a8c91325,teri smile dil chhoo lene wali hai,0,normal,ptn0,train
+pt-1e9ab2f78b,teri smile sabse alag hai,0,normal,ptn0,train
+pt-e0efa127e1,teri handwriting kamaal ki hai,0,normal,ptn0,train
+pt-32efe9a688,teri handwriting bahut sundar hai,0,normal,ptn0,train
+pt-64cf9c8fc7,teri handwriting lajawab hai,0,normal,ptn0,train
+pt-28eb580e9a,teri handwriting dil chhoo lene wali hai,0,normal,ptn0,train
+pt-25959dd0d9,teri handwriting sabse alag hai,0,normal,ptn0,train
+pt-1b7b946d11,teri cooking kamaal ki hai,0,normal,ptn0,train
+pt-b9412a9ce4,teri cooking bahut sundar hai,0,normal,ptn0,train
+pt-43a608adc2,teri cooking lajawab hai,0,normal,ptn0,train
+pt-22773fdacf,teri cooking dil chhoo lene wali hai,0,normal,ptn0,train
+pt-ab2f614620,teri cooking sabse alag hai,0,normal,ptn0,train
+pt-bcd9ae61a7,teri drawing kamaal ki hai,0,normal,ptn0,train
+pt-676384aaee,teri drawing bahut sundar hai,0,normal,ptn0,train
+pt-7fea05b1d3,teri drawing lajawab hai,0,normal,ptn0,train
+pt-44f4e1d93f,teri drawing dil chhoo lene wali hai,0,normal,ptn0,train
+pt-8882bf6aa6,teri drawing sabse alag hai,0,normal,ptn0,train
+pt-24cb1cda60,teri photography kamaal ki hai,0,normal,ptn0,train
+pt-a205ed2ea0,teri photography bahut sundar hai,0,normal,ptn0,train
+pt-1067b54b6b,teri photography lajawab hai,0,normal,ptn0,train
+pt-844caad6af,teri photography dil chhoo lene wali hai,0,normal,ptn0,train
+pt-3368fb275e,teri photography sabse alag hai,0,normal,ptn0,train
+pt-f9683f7154,teri dancing kamaal ki hai,0,normal,ptn0,train
+pt-f24d59de4a,teri dancing bahut sundar hai,0,normal,ptn0,train
+pt-3ee29fc1c1,teri dancing lajawab hai,0,normal,ptn0,train
+pt-3b9c187b29,teri dancing dil chhoo lene wali hai,0,normal,ptn0,train
+pt-377c30db03,teri dancing sabse alag hai,0,normal,ptn0,train
+pt-27c7b9a164,tera podcast roz dekhta hu,0,normal,ptn1,train
+pt-589d937646,tera podcast sabse best hai,0,normal,ptn1,train
+pt-5648b4350c,tera podcast family ke saath dekha,0,normal,ptn1,train
+pt-c235ec6852,tera podcast bahut kaam ka tha,0,normal,ptn1,train
+pt-1e46c3c5dd,tera podcast subscribe kar liya,0,normal,ptn1,train
+pt-0ae1800108,tera tutorial roz dekhta hu,0,normal,ptn1,train
+pt-2275da0146,tera tutorial sabse best hai,0,normal,ptn1,train
+pt-38236665c8,tera tutorial family ke saath dekha,0,normal,ptn1,train
+pt-baca67724d,tera tutorial bahut kaam ka tha,0,normal,ptn1,train
+pt-888cd77aa5,tera tutorial subscribe kar liya,0,normal,ptn1,train
+pt-e779ea441c,tera song roz dekhta hu,0,normal,ptn1,train
+pt-18cca3808b,tera song sabse best hai,0,normal,ptn1,train
+pt-829af6d4d0,tera song family ke saath dekha,0,normal,ptn1,train
+pt-2c4d774bee,tera song bahut kaam ka tha,0,normal,ptn1,train
+pt-a851833e12,tera song subscribe kar liya,0,normal,ptn1,train
+pt-dda7da4225,tera blog roz dekhta hu,0,normal,ptn1,train
+pt-e3ae3617e5,tera blog sabse best hai,0,normal,ptn1,train
+pt-b78c3e1b9f,tera blog family ke saath dekha,0,normal,ptn1,train
+pt-bdafed9dc4,tera blog bahut kaam ka tha,0,normal,ptn1,train
+pt-ddc1f0df96,tera blog subscribe kar liya,0,normal,ptn1,train
+pt-2358e0f05c,tera stream roz dekhta hu,0,normal,ptn1,train
+pt-9a9e05020f,tera stream sabse best hai,0,normal,ptn1,train
+pt-7404e926d5,tera stream family ke saath dekha,0,normal,ptn1,train
+pt-6804ec91b6,tera stream bahut kaam ka tha,0,normal,ptn1,train
+pt-eef9c6bf96,tera stream subscribe kar liya,0,normal,ptn1,train
+pt-3e7c8a4a35,tere videos se bahut seekha,0,normal,ptn2,train
+pt-edb56f9631,tere videos ka intezaar rehta hai,0,normal,ptn2,train
+pt-49be5a40bd,tere videos pe pura ghar hasta hai,0,normal,ptn2,train
+pt-1e7be3ee44,tere videos ne madad ki,0,normal,ptn2,train
+pt-806f2edf12,tere videos share karta hu,0,normal,ptn2,train
+pt-671923abca,tere gaane se bahut seekha,0,normal,ptn2,train
+pt-e3685a2c4b,tere gaane ka intezaar rehta hai,0,normal,ptn2,train
+pt-c288dc4ab6,tere gaane pe pura ghar hasta hai,0,normal,ptn2,train
+pt-4dde067d7a,tere gaane ne madad ki,0,normal,ptn2,train
+pt-1619846002,tere gaane share karta hu,0,normal,ptn2,train
+pt-6d900aba0e,tere jokes se bahut seekha,0,normal,ptn2,train
+pt-71e5ba8e4f,tere jokes ka intezaar rehta hai,0,normal,ptn2,train
+pt-9781ef18b8,tere jokes pe pura ghar hasta hai,0,normal,ptn2,train
+pt-4d2472b349,tere jokes ne madad ki,0,normal,ptn2,train
+pt-064d5c624a,tere jokes share karta hu,0,normal,ptn2,train
+pt-2e2b3eb0b5,tere tips se bahut seekha,0,normal,ptn2,train
+pt-4743098691,tere tips ka intezaar rehta hai,0,normal,ptn2,train
+pt-a7e827ac71,tere tips pe pura ghar hasta hai,0,normal,ptn2,train
+pt-1cb2a7d43d,tere tips ne madad ki,0,normal,ptn2,train
+pt-6067cc5576,tere tips share karta hu,0,normal,ptn2,train
+pt-20a192aeb4,tere reels se bahut seekha,0,normal,ptn2,train
+pt-ecb3f9762b,tere reels ka intezaar rehta hai,0,normal,ptn2,train
+pt-06beb6c784,tere reels pe pura ghar hasta hai,0,normal,ptn2,train
+pt-7588543edf,tere reels ne madad ki,0,normal,ptn2,train
+pt-8fbf65d8b9,tere reels share karta hu,0,normal,ptn2,train
+pt-884a0e65b1,tu hi mera favourite hai,0,normal,ptn3,train
+pt-f0b713c34a,tu hi legend hai bhai,0,normal,ptn3,train
+pt-4baadafc9c,tu hi star banega,0,normal,ptn3,train
+pt-b0f34cb699,tu hi hero hai,0,normal,ptn3,train
+pt-d876ca4c4f,tu pakka mera favourite hai,0,normal,ptn3,train
+pt-aafc54b29b,tu pakka legend hai bhai,0,normal,ptn3,train
+pt-a7a86fad4e,tu pakka star banega,0,normal,ptn3,train
+pt-d5f92fa225,tu pakka hero hai,0,normal,ptn3,train
+pt-968fd4b540,tu asli mera favourite hai,0,normal,ptn3,train
+pt-b0693bd0bd,tu asli legend hai bhai,0,normal,ptn3,train
+pt-9c0cb0e5ab,tu asli star banega,0,normal,ptn3,train
+pt-6bc5e2d77e,tu asli hero hai,0,normal,ptn3,train
+pt-0aceff7be6,tum log bahut pyaare ho,0,normal,ptn4,train
+pt-46b1b19a04,tum log aise hi khush raho,0,normal,ptn4,train
+pt-4c5f44a2f8,tum log kamaal karte ho,0,normal,ptn4,train
+pt-31e35ce2bd,tum log mehnat karte ho,0,normal,ptn4,train
+pt-03b85c79a4,tum sab bahut pyaare ho,0,normal,ptn4,train
+pt-4312b781d0,tum sab aise hi khush raho,0,normal,ptn4,train
+pt-1fa74c6df9,tum sab kamaal karte ho,0,normal,ptn4,train
+pt-6efeed929b,tum sab mehnat karte ho,0,normal,ptn4,train
+pt-84d7c83169,tum kahan se ho bhai,0,normal,ptn5,train
+pt-7c30c63845,tum kahan se ho didi,0,normal,ptn5,train
+pt-5655bfb501,tum kahan se ho yaar,0,normal,ptn5,train
+pt-399332ed0f,tum kahan se ho sir,0,normal,ptn5,train
+pt-a294bac506,tum kahan se ho dost,0,normal,ptn5,train
+pt-6f795b8d7b,tum kahan se ho ji,0,normal,ptn5,train
+pt-fd59aa66cc,tera next part kab aayega bhai,0,normal,ptn6,train
+pt-8ceedc6ed2,tera next part kab aayega yaar,0,normal,ptn6,train
+pt-78985b9e65,tera next part kab aayega jaldi batao,0,normal,ptn6,train
+pt-82f227e295,tera naya gaana kab aayega bhai,0,normal,ptn6,train
+pt-48ece958f5,tera naya gaana kab aayega yaar,0,normal,ptn6,train
+pt-4067e7d46c,tera naya gaana kab aayega jaldi batao,0,normal,ptn6,train
+pt-d4107a1571,tera agla episode kab aayega bhai,0,normal,ptn6,train
+pt-3f0170451e,tera agla episode kab aayega yaar,0,normal,ptn6,train
+pt-b3cd4d5de5,tera agla episode kab aayega jaldi batao,0,normal,ptn6,train
+pt-b5d05c407f,tera naya vlog kab aayega bhai,0,normal,ptn6,train
+pt-3d3ee93fca,tera naya vlog kab aayega yaar,0,normal,ptn6,train
+pt-16f9604a2b,tera naya vlog kab aayega jaldi batao,0,normal,ptn6,train
+pt-30dd02bcbc,teri shaadi mubarak ho bhai,0,normal,ptn7,train
+pt-de9555d5db,teri shaadi mubarak ho yaar,0,normal,ptn7,train
+pt-442575bd0c,teri shaadi mubarak ho dost,0,normal,ptn7,train
+pt-3300307c15,teri naukri mubarak ho bhai,0,normal,ptn7,train
+pt-2829baecf0,teri naukri mubarak ho yaar,0,normal,ptn7,train
+pt-5d33ef2832,teri naukri mubarak ho dost,0,normal,ptn7,train
+pt-dfee34d0b9,teri jeet mubarak ho bhai,0,normal,ptn7,train
+pt-6870842c01,teri jeet mubarak ho yaar,0,normal,ptn7,train
+pt-926d3c4e72,teri jeet mubarak ho dost,0,normal,ptn7,train
+pt-2df065bcec,teri graduation mubarak ho bhai,0,normal,ptn7,train
+pt-ca439c50b9,teri graduation mubarak ho yaar,0,normal,ptn7,train
+pt-ddb9dc528a,teri graduation mubarak ho dost,0,normal,ptn7,train
+pt-a23976d9e0,teri salgira mubarak ho bhai,0,normal,ptn7,train
+pt-82440fc137,teri salgira mubarak ho yaar,0,normal,ptn7,train
+pt-8927645901,teri salgira mubarak ho dost,0,normal,ptn7,train
+pt-a3277a585c,"tu mehnat kar, sab hoga",0,normal,ptn8,train
+pt-02415aaaba,"tu mehnat kar, hum saath hain",0,normal,ptn8,train
+pt-b5d3c23f6d,"tu mehnat kar, result aayega",0,normal,ptn8,train
+pt-3049eaefae,"tu practice kar, sab hoga",0,normal,ptn8,train
+pt-6e4f4c3900,"tu practice kar, hum saath hain",0,normal,ptn8,train
+pt-742fa61dab,"tu practice kar, result aayega",0,normal,ptn8,train
+pt-f0ed989af3,"tu padhai kar, sab hoga",0,normal,ptn8,train
+pt-ec348ee427,"tu padhai kar, hum saath hain",0,normal,ptn8,train
+pt-faf5674078,"tu padhai kar, result aayega",0,normal,ptn8,train
+pt-7a3e86ac9b,"tu riyaz kar, sab hoga",0,normal,ptn8,train
+pt-72fe50058c,"tu riyaz kar, hum saath hain",0,normal,ptn8,train
+pt-faf4e0ba0c,"tu riyaz kar, result aayega",0,normal,ptn8,train
+pt-ca15bb1c4a,tere ghar kab aau chai peeni hai,0,normal,ptn9,train
+pt-7ef9ba64a8,tere ghar kab aau party karenge,0,normal,ptn9,train
+pt-9ebc88030f,tere ghar kab aau khana khayenge,0,normal,ptn9,train
+pt-34d2e9fc23,tere ghar aake chai peeni hai,0,normal,ptn9,train
+pt-f39464fef7,tere ghar aake party karenge,0,normal,ptn9,train
+pt-3930833541,tere ghar aake khana khayenge,0,normal,ptn9,train
+pt-6fb09eb4d6,tere ghar jaake chai peeni hai,0,normal,ptn9,train
+pt-20e3e756fd,tere ghar jaake party karenge,0,normal,ptn9,train
+pt-fd0c54ca95,tere ghar jaake khana khayenge,0,normal,ptn9,train
+pt-0d64a81db1,tu fikar mat kar,0,normal,ptn10,train
+pt-7eca250775,tu fikar mat le,0,normal,ptn10,train
+pt-d48d4d1bc5,tu fikar mat kar yaar,0,normal,ptn10,train
+pt-ca6f15ad05,tu tension mat kar,0,normal,ptn10,train
+pt-3b92b07393,tu tension mat le,0,normal,ptn10,train
+pt-744c3e319f,tu tension mat kar yaar,0,normal,ptn10,train
+pt-6c57996bfb,tu chinta mat kar,0,normal,ptn10,train
+pt-1c0a1e6ee8,tu chinta mat le,0,normal,ptn10,train
+pt-95aa4cf345,tu chinta mat kar yaar,0,normal,ptn10,train
+pt-6ae9ced705,tum sabke ke liye prerna ho,0,normal,ptn11,train
+pt-145f6bcca9,tum sabke ke liye misaal ho,0,normal,ptn11,train
+pt-a0f299a36b,tum sabke ke liye role model ho,0,normal,ptn11,train
+pt-5a19ad70b6,tum humare ke liye prerna ho,0,normal,ptn11,train
+pt-fb1616c20f,tum humare ke liye misaal ho,0,normal,ptn11,train
+pt-60426b0f92,tum humare ke liye role model ho,0,normal,ptn11,train
+pt-1142145ba8,tum bachon ke liye prerna ho,0,normal,ptn11,train
+pt-5acbe421f9,tum bachon ke liye misaal ho,0,normal,ptn11,train
+pt-8bc5c1c26f,tum bachon ke liye role model ho,0,normal,ptn11,train
+pt-4e2e632f68,tu bilkul apne papa jaisa lagta hai,0,normal,ptn12,train
+pt-e077075e1b,tu bilkul filmon ka hero lagta hai,0,normal,ptn12,train
+pt-678fae8dff,tu bilkul pro player lagta hai,0,normal,ptn12,train
+pt-2ae37592cf,tu ekdum apne papa jaisa lagta hai,0,normal,ptn12,train
+pt-1223426b4d,tu ekdum filmon ka hero lagta hai,0,normal,ptn12,train
+pt-d97796fbe7,tu ekdum pro player lagta hai,0,normal,ptn12,train
+pt-f50f3a42fd,tum zaroor aana shaadi me,0,normal,ptn13,train
+pt-6b29b30cfe,tum zaroor aana ghar pe,0,normal,ptn13,train
+pt-df9242c2d7,tum zaroor aana mele me,0,normal,ptn13,train
+pt-56e0c31f2b,tum jaldi aana shaadi me,0,normal,ptn13,train
+pt-c4f4532089,tum jaldi aana ghar pe,0,normal,ptn13,train
+pt-dc1631f1bb,tum jaldi aana mele me,0,normal,ptn13,train
+pt-112c8bbb03,teri mehnat pe garv hai,0,normal,ptn14,train
+pt-916834d9a5,teri mehnat pe bharosa hai,0,normal,ptn14,train
+pt-5f39c3e7a9,teri mehnat pe sabko yakeen hai,0,normal,ptn14,train
+pt-76c50075c5,teri lagan pe garv hai,0,normal,ptn14,train
+pt-2987e7059a,teri lagan pe bharosa hai,0,normal,ptn14,train
+pt-7fbd6e10b6,teri lagan pe sabko yakeen hai,0,normal,ptn14,train
+pt-206a2c6202,teri imaandaari pe garv hai,0,normal,ptn14,train
+pt-d92ce4107e,teri imaandaari pe bharosa hai,0,normal,ptn14,train
+pt-6dd5944589,teri imaandaari pe sabko yakeen hai,0,normal,ptn14,train
+pt-e9c4e895bc,teri maa ki sharam kar,1,hateful,pth0,train
+pt-9802a43ee2,teri maa ki pe laanat,1,hateful,pth0,train
+pt-9f82236477,teri maa ki jaisa koi nahi ghatiya,1,hateful,pth0,train
+pt-7d50c42f1c,teri bakchodi sharam kar,1,hateful,pth0,train
+pt-2f89280ffa,teri bakchodi pe laanat,1,hateful,pth0,train
+pt-a94629134b,teri bakchodi jaisa koi nahi ghatiya,1,hateful,pth0,train
+pt-90561e5036,teri ghatiya soch sharam kar,1,hateful,pth0,train
+pt-9f9a41234d,teri ghatiya soch pe laanat,1,hateful,pth0,train
+pt-e99a351146,teri ghatiya soch jaisa koi nahi ghatiya,1,hateful,pth0,train
+pt-dc89ac0856,tu pagal hai saale,1,hateful,pth1,train
+pt-54bff5ef92,tu pagal insaan hai,1,hateful,pth1,train
+pt-1520592526,tu pagal nikla,1,hateful,pth1,train
+pt-1000889d54,tu pagal hi rahega,1,hateful,pth1,train
+pt-4923cdad98,tu chirkut hai saale,1,hateful,pth1,train
+pt-25f7d7fb15,tu chirkut insaan hai,1,hateful,pth1,train
+pt-67a563908e,tu chirkut nikla,1,hateful,pth1,train
+pt-7920e901fd,tu chirkut hi rahega,1,hateful,pth1,train
+pt-4385d1edea,tu lallu hai saale,1,hateful,pth1,train
+pt-7760859c4f,tu lallu insaan hai,1,hateful,pth1,train
+pt-9163a640d6,tu lallu nikla,1,hateful,pth1,train
+pt-0f5f220c7f,tu lallu hi rahega,1,hateful,pth1,train
+pt-31e7ef2e20,tum log harami ho,1,hateful,pth2,train
+pt-69f3b0d255,tum log harami ho sab ke sab,1,hateful,pth2,train
+pt-7c4b84c692,tum log harami hi ho,1,hateful,pth2,train
+pt-345176d5da,tum log bewakoof ho,1,hateful,pth2,train
+pt-906f3a2c8d,tum log bewakoof ho sab ke sab,1,hateful,pth2,train
+pt-15264e5daf,tum log bewakoof hi ho,1,hateful,pth2,train
+pt-26b04448d8,tum log chor ho,1,hateful,pth2,train
+pt-bc3eaff6da,tum log chor ho sab ke sab,1,hateful,pth2,train
+pt-4a63358d26,tum log chor hi ho,1,hateful,pth2,train
+pt-4365838e2f,tu gutter ke laayak hai,1,hateful,pth3,train
+pt-8ca5aeb23d,tu gutter ke keede jaisa hai,1,hateful,pth3,train
+pt-71052c1f52,tu kachre ke laayak hai,1,hateful,pth3,train
+pt-5794f45586,tu kachre ke keede jaisa hai,1,hateful,pth3,train
+pt-38a2be60f5,teri shakal bigaad dunga,1,hateful,pth4,train
+pt-38de348deb,teri shakal mitti me mila dunga,1,hateful,pth4,train
+pt-305e7f087c,teri izzat bigaad dunga,1,hateful,pth4,train
+pt-2f85574626,teri izzat mitti me mila dunga,1,hateful,pth4,train
+pt-d199112f0e,tera baap bhi chor tha,1,hateful,pth5,train
+pt-b4c133e298,tera baap hi aisa hai,1,hateful,pth5,train
+pt-28012166ce,tera baap bhi nikamma hai,1,hateful,pth5,train
+pt-85c5e03922,tera poora parivaar bhi chor tha,1,hateful,pth5,train
+pt-c1be608531,tera poora parivaar hi aisa hai,1,hateful,pth5,train
+pt-426598dbd5,tera poora parivaar bhi nikamma hai,1,hateful,pth5,train

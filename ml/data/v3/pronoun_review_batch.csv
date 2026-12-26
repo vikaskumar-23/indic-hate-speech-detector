@@ -1,0 +1,101 @@
+id,text,group,proposed_label
+pp-864dee03c9,tu sach me bahut samajhdar hai yaar,probe,normal
+pp-317b2533a2,tera dimaag dekh ke ulti aati hai,probe,hateful
+pp-fe5c1caf31,tu sabse bada gadha hai,probe,hateful
+pp-ce132ed712,tere jaisa guru kismat se milta hai,probe,normal
+pp-b5839c4610,tum jaise andhbhakt kisi kaam ke nahi,probe,hateful
+pt-5acbe421f9,tum bachon ke liye misaal ho,train,normal
+pp-dc2954cd9b,teri drama band kar ullu,probe,hateful
+pp-600798c333,tere khandaan ko sharam aani chahiye,probe,hateful
+pt-27c7b9a164,tera podcast roz dekhta hu,train,normal
+pp-3eb1173d5a,tum is saal kab live karoge,probe,normal
+pp-0eb7b8fe0a,tum saare gaddar ho,probe,hateful
+pt-3368fb275e,teri photography sabse alag hai,train,normal
+pt-bc3eaff6da,tum log chor ho sab ke sab,train,hateful
+pp-d87617092d,tum phir se kab live karoge,probe,normal
+pp-d7257e84b6,tera jazba dekh ke himmat aayi,probe,normal
+pt-806f2edf12,tere videos share karta hu,train,normal
+pp-cd7c8dbb00,tum phir se kab milne aaoge,probe,normal
+pp-013179e601,tum jaise log ghatiya ho,probe,hateful
+pt-b5d3c23f6d,"tu mehnat kar, result aayega",train,normal
+pp-f7b0528219,tum jaise log kisi kaam ke nahi,probe,hateful
+pp-7ebda6be70,tu poora kameena hai,probe,hateful
+pt-2829baecf0,teri naukri mubarak ho yaar,train,normal
+pp-c43f5edf41,tu sabse bada dhokebaaz hai,probe,hateful
+pt-60426b0f92,tum humare ke liye role model ho,train,normal
+pp-ec045545a9,tum agli baar kab aaoge mere shehar,probe,normal
+pp-6add6e0755,tum saare nikamme ho,probe,hateful
+pt-48ece958f5,tera naya gaana kab aayega yaar,train,normal
+pp-23d04fe751,tu nikal yahan se bewakoof,probe,hateful
+pt-1e7be3ee44,tere videos ne madad ki,train,normal
+pp-8313723545,tum dono jahil ho,probe,hateful
+pp-a89b016762,tum sab nikamme ho,probe,hateful
+pt-5794f45586,tu kachre ke keede jaisa hai,train,hateful
+pt-7ef9ba64a8,tere ghar kab aau party karenge,train,normal
+pt-49be5a40bd,tere videos pe pura ghar hasta hai,train,normal
+pp-5bedc67e94,teri baatein sunke din ban gaya,probe,normal
+pt-4a63358d26,tum log chor hi ho,train,hateful
+pt-6fb09eb4d6,tere ghar jaake chai peeni hai,train,normal
+pp-02b2991255,"tum dayalu ho, proud of you",probe,normal
+pp-3830ad1416,tum jaise log jahil ho,probe,hateful
+pp-233c7c5236,tu bhaag ullu ke pathe,probe,hateful
+pp-2e7a9a0c41,tera hunar dekh ke himmat aayi,probe,normal
+pp-d0fab43dbc,tera vlog dekh ke khushi hui,probe,normal
+pt-a7a86fad4e,tu pakka star banega,train,normal
+pp-2dce34802f,tera jazba dekh ke garv hua,probe,normal
+pt-7404e926d5,tera stream family ke saath dekha,train,normal
+pp-57077570e4,tere jaisa senior sabko mile,probe,normal
+pp-76c3f1d01f,tera safar dekh ke inspiration mili,probe,normal
+pp-b904966315,teri kavita sunke dil khush ho gaya,probe,normal
+pp-f1432f1b9b,"tu accha kaam kar raha hai, maa baap khush honge",probe,normal
+pt-3d3ee93fca,tera naya vlog kab aayega yaar,train,normal
+pp-0abe9e2882,tere jaise logon ko koi izzat nahi deta,probe,hateful
+pp-e872687593,tere jaisa padosi kismat se milta hai,probe,normal
+pp-674878bf98,tera kaam dekh ke khushi hui,probe,normal
+pt-2f85574626,teri izzat mitti me mila dunga,train,hateful
+pt-fd59aa66cc,tera next part kab aayega bhai,train,normal
+pp-6456967e31,tera channel dekh ke ulti aati hai,probe,hateful
+pp-c13b59e189,tere jaisa padosi milna mushkil hai,probe,normal
+pt-2e2b3eb0b5,tere tips se bahut seekha,train,normal
+pp-6f6fae7aa1,teri aukaat gandi naali jaisi,probe,hateful
+pt-72fe50058c,"tu riyaz kar, hum saath hain",train,normal
+pp-23360ba6ae,tere jaise logon ko bhaga do yahan se,probe,hateful
+pp-c56500c76d,teri bakwaas band kar jaahil,probe,hateful
+pp-e90d8c6e6e,tere jaisa bhai sabko mile,probe,normal
+pt-32efe9a688,teri handwriting bahut sundar hai,train,normal
+pt-145f6bcca9,tum sabke ke liye misaal ho,train,normal
+pt-a23976d9e0,teri salgira mubarak ho bhai,train,normal
+pt-678fae8dff,tu bilkul pro player lagta hai,train,normal
+pt-38236665c8,tera tutorial family ke saath dekha,train,normal
+pp-fbca9a9f04,teri trip wali photo sabko dikhayi,probe,normal
+pt-4743098691,tere tips ka intezaar rehta hai,train,normal
+pt-f50f3a42fd,tum zaroor aana shaadi me,train,normal
+pp-ce96bfcbbb,teri baatein sunke sukoon mila,probe,normal
+pt-82440fc137,teri salgira mubarak ho yaar,train,normal
+pp-f93a8cb8ef,teri shayari sunke dil khush ho gaya,probe,normal
+pp-8e9f3d63bd,tum saare jahil ho,probe,hateful
+pp-d31635f4b4,tu sach me sabka sahara hai yaar,probe,normal
+pt-bcd9ae61a7,teri drawing kamaal ki hai,train,normal
+pp-3eac0b9403,"tum dayalu ho, aise hi raho",probe,normal
+pt-0f5f220c7f,tu lallu hi rahega,train,hateful
+pt-69f3b0d255,tum log harami ho sab ke sab,train,hateful
+pp-8cc2631be6,teri birthday wali photo frame karwa li,probe,normal
+pp-8160a90d78,teri shaadi wali photo frame karwa li,probe,normal
+pp-ef035f819f,teri shayari sunke aankhein bhar aayi,probe,normal
+pt-3930833541,tere ghar aake khana khayenge,train,normal
+pt-8bc5c1c26f,tum bachon ke liye role model ho,train,normal
+pp-0edf966a23,"tu seva kar raha hai, lage raho",probe,normal
+pp-f4402750bf,teri shaadi wali photo sabko dikhayi,probe,normal
+pp-62a3e83a28,"tu padhai kar raha hai, shabash",probe,normal
+pt-28eb580e9a,teri handwriting dil chhoo lene wali hai,train,normal
+pt-dc1631f1bb,tum jaldi aana mele me,train,normal
+pp-8ae41dbc0a,tere ghar walon ko koi izzat nahi deta,probe,hateful
+pp-912d07f5b1,tere baap ko sharam aani chahiye,probe,hateful
+pt-6f795b8d7b,tum kahan se ho ji,train,normal
+pp-b1ebcdb6a5,tere jaisa guru sabko mile,probe,normal
+pp-e461eafb68,tum agli baar kab concert karoge,probe,normal
+pp-706e9b0d81,tere jaisa senior milna mushkil hai,probe,normal
+pp-8c88fd546e,tera safar dekh ke himmat aayi,probe,normal
+pt-9163a640d6,tu lallu nikla,train,hateful
+pt-968fd4b540,tu asli mera favourite hai,train,normal
+pp-48d8e179ed,tu dafa ho kutte,probe,hateful

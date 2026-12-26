@@ -33,3 +33,11 @@ def test_paired_bootstrap_brackets_a_clear_improvement():
     new = np.clip(y * 0.6 + rng.random(400) * 0.4, 0, 1)
     low, high = paired_bootstrap(y, old, 0.5, new, 0.5, n=300)
     assert 0 < low < high
+
+
+def test_the_report_states_the_rule_itself():
+    from indic_hate_ml.golive_check import RULE
+
+    assert RULE.startswith("A v3 model replaces the live one")
+    assert "0.01 macro-F1" in RULE
+    assert RULE.endswith("trade-off for the author to decide.")

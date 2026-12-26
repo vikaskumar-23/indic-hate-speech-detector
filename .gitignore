@@ -42,3 +42,6 @@ Thumbs.db
 ml/data/v3/translations_pilot*.parquet
 # Full review/test files hold text from other datasets; git keeps ml/data/v3/labels/ (restore_text)
 ml/data/v3/*.csv
+# our own comments, committed in full (pronoun_arm.py)
+!ml/data/v3/pronoun_probe.csv
+!ml/data/v3/pronoun_review_batch.csv

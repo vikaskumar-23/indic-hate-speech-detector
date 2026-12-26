@@ -29,6 +29,8 @@ from indic_hate_ml.select_next import CHAIN_DIR
 OLD_LANGUAGES = ("en", "hi", "mr", "bn")
 MAX_DROP = 0.01
 BOOTSTRAP = 2000
+# The rule as written in the docstring's second paragraph, up to "to decide.", for the report.
+RULE = " ".join(__doc__.split("\n\n")[2].split("to decide.")[0].split()) + " to decide."
 
 
 def flagged_pct(frame: pd.DataFrame, prob: np.ndarray, threshold: float) -> float:
@@ -36,13 +38,14 @@ def flagged_pct(frame: pd.DataFrame, prob: np.ndarray, threshold: float) -> floa
     return round(100 * float((prob[normal] >= threshold).mean()), 2)
 
 
-def group_report(y: np.ndarray, prob: np.ndarray, threshold: float) -> dict:
+def group_report(y: np.ndarray, prob: np.ndarray, threshold: float | np.ndarray) -> dict:
+    # one threshold for all rows, or one per row (latin_cutoff.py)
     r = binary_report(y, prob, threshold)
     return {
         "rows": len(y),
         "macro_f1": round(r["macro_f1"], 4),
         "hate_recall": round(r["hate_recall"], 4),
-        "normal_flagged_pct": round(100 * float((prob[y == 0] >= threshold).mean()), 2),
+        "normal_flagged_pct": round(100 * float((prob >= threshold)[y == 0].mean()), 2),
     }
 
 
@@ -158,10 +161,12 @@ def language_intervals(live: dict, new: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default="golive_check.json", help="file name in ml/reports/v3")
-    out_name = parser.parse_args().out
-    finalists = json.loads((CHAIN_DIR / "finalists.json").read_text("utf-8"))
+    parser.add_argument("--finalists", default="finalists.json", help="file name in ml/reports/v3")
+    args = parser.parse_args()
+    out_name = args.out
+    finalists = json.loads((CHAIN_DIR / args.finalists).read_text("utf-8"))
     live = score_bundle(SERVING_DIR)
-    out = {"rule": __doc__.split("\n\n")[1].replace("\n", " "), "live": live, "finalists": {}}
+    out = {"rule": RULE, "live": live, "finalists": {}}
     for model, choice in finalists.items():
         bundle = ARTIFACTS_DIR / "serving_v3" / choice["run"]
         if not (bundle / "model.onnx").exists():  # finalize failed for this model
