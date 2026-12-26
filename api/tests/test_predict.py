@@ -99,7 +99,7 @@ def test_examples_are_our_own_comments_scored_once_by_the_model(settings) -> Non
         second = client.get("/api/examples").json()
     assert [r["text"] for r in first["results"]] == list(EXAMPLE_COMMENTS)
     assert first == second
-    assert calls == [len(EXAMPLE_COMMENTS)]  # scored once, then reused
+    assert sum(calls) == len(EXAMPLE_COMMENTS)  # scored once, then reused
     assert first["note"].startswith("Example comments written for this demo")
 
 
@@ -142,6 +142,20 @@ def test_page_is_revalidated_but_hashed_assets_are_cached_for_good(settings, tmp
             assert client.get(path).headers["cache-control"] == "no-cache"
         asset = client.get("/assets/index-abc123.js")
         assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_every_answer_has_the_security_headers(settings, tmp_path) -> None:
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>")
+    app = create_app(settings.model_copy(update={"web_dist_dir": dist}))
+    with TestClient(app) as client:
+        for path in ("/", "/api/models", "/api/nope"):
+            headers = client.get(path).headers
+            assert headers["x-content-type-options"] == "nosniff"
+            assert headers["x-frame-options"] == "DENY"
+            assert headers["content-security-policy"] == "frame-ancestors 'none'"
+            assert headers["referrer-policy"] == "strict-origin-when-cross-origin"
 
 
 def test_predict_reports_busy_when_inference_slots_are_taken(

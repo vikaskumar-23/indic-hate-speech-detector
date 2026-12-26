@@ -119,8 +119,9 @@ def test_an_interrupted_download_is_retried_next_time(tmp_path: Path) -> None:
 
     hub = ModelEntry(id="h", label="Hub model", version="h1", repo="me/model", revision="abc")
     registry = ModelRegistry([hub], load=Fake, fetch=fetch, cache_dir=tmp_path / "cache")
-    with pytest.raises(TimeoutError):
+    with pytest.raises(ApiError) as error:
         registry.get("h")
+    assert error.value.code == "MODEL_UNAVAILABLE"
     assert not (tmp_path / "cache" / "h").exists()  # nothing half-downloaded is left behind
     assert registry.get("h").version == "h"
     assert len(calls) == 2
@@ -230,3 +231,51 @@ def test_after_a_switch_the_app_keeps_no_old_model_alive(settings, tmp_path, mon
         gc.collect()
         assert first() is None  # only the registry held the default model
         assert client.get("/health").json()["model_version"] == "live"
+
+
+def _hub_app(settings, tmp_path, monkeypatch, fetch):
+    from app import main
+
+    monkeypatch.setattr(main, "OnnxClassifier", lambda folder, threads=0: Fake(folder))
+    models = [
+        {"id": n, "label": n, "version": n, "repo": "me/" + n, "revision": "abc"}
+        for n in ("live", "v3")
+    ]
+    update = {"models": models, "model_cache_dir": tmp_path / "cache"}
+    return main.create_app(settings.model_copy(update=update), fetch=fetch)
+
+
+def test_a_failed_download_answers_in_the_api_error_shape(settings, tmp_path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    broken = True
+
+    def fetch(repo: str, revision: str, target: Path) -> None:
+        if broken:
+            raise OSError("model.onnx: got 2000 of 5000 bytes")
+        target.mkdir(parents=True)
+
+    with TestClient(_hub_app(settings, tmp_path, monkeypatch, fetch)) as client:  # still starts
+        assert client.get("/health").json()["status"] == "degraded"
+        response = client.post("/api/predict", json={"texts": ["hi"]})
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "MODEL_UNAVAILABLE"
+        broken = False
+        assert client.post("/api/predict", json={"texts": ["hi"]}).status_code == 200
+        assert client.get("/health").json() == {"status": "ok", "model_version": "live"}
+
+
+def test_a_bad_request_does_not_switch_the_loaded_model(settings, tmp_path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    fetched = []
+
+    def fetch(repo: str, revision: str, target: Path) -> None:
+        fetched.append(repo)
+        target.mkdir(parents=True)
+
+    with TestClient(_hub_app(settings, tmp_path, monkeypatch, fetch)) as client:
+        bad_link = client.post("/api/youtube?model=v3", json={"url": "https://vimeo.com/1"})
+        bad_body = client.post("/api/predict?model=v3", json={"texts": []})
+    assert (bad_link.status_code, bad_body.status_code) == (400, 422)
+    assert fetched == ["me/live"]

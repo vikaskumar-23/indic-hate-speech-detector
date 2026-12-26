@@ -6,8 +6,8 @@ uv run uvicorn app.main:create_app --factory --port 8102
 import json
 import logging
 import time
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
+from contextlib import AbstractContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -76,20 +76,22 @@ def _read_json(path: Path) -> dict | None:
     return json.loads(path.read_text("utf-8")) if path.exists() else None
 
 
-def get_classifier(request: Request, model: str | None = None) -> Iterator[Classifier]:
-    """The model named by the `model` query parameter, or the default one, held for the request."""
+def get_classifier(
+    request: Request, model: str | None = None
+) -> AbstractContextManager[Classifier]:
+    """The model named by the `model` query parameter, or the default one. The route takes it with
+    `with` once its input is checked, so a bad request never replaces the loaded model."""
     registry = request.app.state.registry
     if registry is None:
         raise ApiError("MODEL_UNAVAILABLE")
-    with registry.using(model) as classifier:
-        yield classifier
+    return registry.using(model)
 
 
 def get_youtube(request: Request) -> YouTubeClient:
     return YouTubeClient(request.app.state.settings.youtube_api_key, request.app.state.http)
 
 
-ClassifierDep = Annotated[Classifier, Depends(get_classifier)]
+ClassifierDep = Annotated[AbstractContextManager[Classifier], Depends(get_classifier)]
 YouTubeDep = Annotated[YouTubeClient, Depends(get_youtube)]
 
 
@@ -101,6 +103,13 @@ class _HashedAssets(StaticFiles):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
+
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
 
 # The page itself must be revalidated, or a browser keeps an old index.html that points at
 # asset files a new deploy has removed, and shows a blank page.
@@ -125,8 +134,8 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
 
 
 def _client_id(request: Request) -> str:
-    # shortcut: trusts the first X-Forwarded-For hop (set by the Hugging Face proxy) and
-    # can be spoofed; the daily cap in ScanBudget is the hard limit on quota use.
+    # shortcut: trusts the first X-Forwarded-For hop, which a client can set itself on a host
+    # that does not overwrite it; the daily cap in ScanBudget is the hard limit on quota use.
     forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
     return forwarded or (request.client.host if request.client else "unknown")
 
@@ -153,7 +162,11 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
     # the default model is loaded at start-up, so the first request is fast; only its version is
     # kept here, because a reference would keep it in memory after a visitor switches models
     registry = app.state.registry
-    app.state.default_version = registry.get(None).version if registry else None
+    app.state.default_version = None
+    try:
+        app.state.default_version = registry.get(None).version if registry else None
+    except ApiError:  # the download failed; the next request tries again
+        logger.error("Starting without a model")
     app.state.http = httpx.Client()
     app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
     app.state.examples = None  # scored on first request, then reused
@@ -175,6 +188,12 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         allow_headers=["Content-Type"],
     )
 
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.update(_SECURITY_HEADERS)
+        return response
+
     @app.exception_handler(ApiError)
     async def api_error(_: Request, exc: ApiError) -> JSONResponse:
         return JSONResponse(exc.body(), status_code=exc.status_code)
@@ -188,33 +207,48 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
 
     @app.get("/health")
     async def health(request: Request) -> HealthResponse:
-        version = request.app.state.default_version
+        state = request.app.state
+        loaded = state.registry.describe() if state.registry else []
+        version = state.default_version or next((m["version"] for m in loaded if m["loaded"]), None)
         return HealthResponse(status="ok" if version else "degraded", model_version=version)
 
     @app.post("/api/predict")
-    def predict(body: PredictRequest, classifier: ClassifierDep) -> PredictResponse:
-        return PredictResponse(
-            results=classify(body.texts, classifier),
-            model_version=classifier.version,
-            threshold=classifier.threshold,
-        )
+    def predict(body: PredictRequest, request: Request, model: ClassifierDep) -> PredictResponse:
+        deadline = time.perf_counter() + request.app.state.settings.scan_time_budget_seconds
+        with model as classifier:
+            return PredictResponse(
+                results=classify(body.texts, classifier, deadline),
+                model_version=classifier.version,
+                threshold=classifier.threshold,
+            )
 
     @app.post("/api/youtube")
     def youtube(
-        body: YouTubeRequest, request: Request, classifier: ClassifierDep, client: YouTubeDep
+        body: YouTubeRequest, request: Request, model: ClassifierDep, client: YouTubeDep
     ) -> YouTubeResponse:
         video_id = extract_video_id(body.url)
-        cache: ScanCache = request.app.state.scan_cache
-        key = (video_id, body.max_comments, classifier.version)
-        if cached := cache.get(key):
-            return cached.model_copy(update={"cached": True})
-        request.app.state.scan_budget.spend(_client_id(request), body.max_comments)
-        started = time.perf_counter()
-        video = client.fetch(video_id, body.max_comments)
-        fetch_ms = round((time.perf_counter() - started) * 1000)
         settings: Settings = request.app.state.settings
-        budget = settings.scan_time_budget_seconds - fetch_ms / 1000
-        response = scan_response(video, classifier, fetch_ms, budget, settings.scan_chunk_size)
+        # The clock starts here: the host's limit also counts the wait for a model and the fetch.
+        deadline = time.perf_counter() + settings.scan_time_budget_seconds
+        with model as classifier:
+            cache: ScanCache = request.app.state.scan_cache
+            key = (video_id, body.max_comments, classifier.version)
+            if cached := cache.get(key):
+                return cached.model_copy(update={"cached": True})
+            budget: ScanBudget = request.app.state.scan_budget
+            day = budget.spend(_client_id(request), body.max_comments)
+            scored = 0
+            try:
+                started = time.perf_counter()
+                video = client.fetch(video_id, body.max_comments)
+                fetch_ms = round((time.perf_counter() - started) * 1000)
+                left = deadline - time.perf_counter()
+                response = scan_response(
+                    video, classifier, fetch_ms, left, settings.scan_chunk_size
+                )
+                scored = response.summary.total - response.summary.no_text_count
+            finally:
+                budget.refund(day, body.max_comments - scored)
         if not response.stopped_early:  # a partial scan is not worth keeping
             cache.put(key, response)
         logger.info(
@@ -228,17 +262,18 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         return response
 
     @app.get("/api/examples")
-    def examples(request: Request, classifier: ClassifierDep) -> dict:
-        cached = request.app.state.examples
-        if cached is None or cached["model_version"] != classifier.version:
-            cached = {
-                "results": [p.model_dump() for p in classify(EXAMPLE_COMMENTS, classifier)],
-                "model_version": classifier.version,
-                "threshold": classifier.threshold,
-                "note": EXAMPLES_NOTE,
-            }
-            request.app.state.examples = cached
-        return cached
+    def examples(request: Request, model: ClassifierDep) -> dict:
+        with model as classifier:
+            cached = request.app.state.examples
+            if cached is None or cached["model_version"] != classifier.version:
+                cached = {
+                    "results": [p.model_dump() for p in classify(EXAMPLE_COMMENTS, classifier)],
+                    "model_version": classifier.version,
+                    "threshold": classifier.threshold,
+                    "note": EXAMPLES_NOTE,
+                }
+                request.app.state.examples = cached
+            return cached
 
     @app.get("/api/model-card")
     def model_card(request: Request) -> dict:

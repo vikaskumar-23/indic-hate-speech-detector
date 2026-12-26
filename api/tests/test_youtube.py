@@ -5,6 +5,7 @@ import pytest
 from app.config import Settings
 from app.errors import ApiError
 from app.main import create_app, get_classifier, get_youtube
+from app.scan_limits import ScanBudget
 from app.youtube import extract_video_id
 from fastapi.testclient import TestClient
 
@@ -244,23 +245,65 @@ def test_fetch_parses_a_recorded_live_response() -> None:
     assert len(result.comments) == 6
 
 
-def test_daily_cap_counts_requested_comments_not_scans(settings: Settings) -> None:
+def _client(settings: Settings, handler: Callable, classifier=StubClassifier) -> TestClient:
+    app = create_app(settings)
+    app.dependency_overrides[get_classifier] = classifier
+    app.dependency_overrides[get_youtube] = lambda: youtube_client(handler)
+    return TestClient(app)
+
+
+def test_daily_cap_counts_the_comments_that_were_scored(settings: Settings) -> None:
     # Inference CPU time grows with the number of comments, so the daily cap is in comments.
     settings.comments_per_day = 600
-    app = create_app(settings)
-    app.dependency_overrides[get_classifier] = StubClassifier
-    app.dependency_overrides[get_youtube] = lambda: youtube_client(
-        _paged_handler([comment_page(["hello"])], [])
-    )
-    with TestClient(app) as client:
+    pages = [comment_page([f"comment {i}" for i in range(100)] + ["12345"])]
+    with _client(settings, _paged_handler(pages, [])) as client:
         first = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 500})
-        second = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 200})
-        third = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 100})
-    assert first.status_code == 200
-    assert second.status_code == 429
-    assert second.json()["error"]["code"] == "QUOTA_EXCEEDED"
-    assert "100" in second.json()["error"]["message"]  # says how many are left today
-    assert third.status_code == 200
+        second = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 499})
+        third = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 401})
+        fourth = client.post("/api/youtube", json={"url": VIDEO, "max_comments": 400})
+    assert [r.status_code for r in (first, second, third, fourth)] == [200, 200, 429, 200]
+    assert third.json()["error"]["code"] == "QUOTA_EXCEEDED"
+    assert "400" in third.json()["error"]["message"]  # says how many are left today
+
+
+def test_failed_scans_do_not_use_up_the_daily_cap(settings: Settings) -> None:
+    settings.comments_per_day = 1500
+    missing = lambda _: httpx.Response(200, json=fixture_json("video_missing.json"))  # noqa: E731
+    with _client(settings, missing) as client:
+        codes = [
+            client.post("/api/youtube", json={"url": VIDEO}).json()["error"]["code"]
+            for _ in range(5)
+        ]
+    assert codes == ["VIDEO_NOT_FOUND"] * 5
+
+
+def test_a_refund_after_midnight_does_not_raise_the_new_days_cap() -> None:
+    from datetime import timedelta
+
+    budget = ScanBudget(per_client=10, window_seconds=600, comments_per_day=500)
+    day = budget.spend("a", 500)
+    budget._day -= timedelta(days=1)  # the scan started yesterday
+    budget.spend("b", 100)
+    budget.refund(day - timedelta(days=1), 500)
+    with pytest.raises(ApiError):
+        budget.spend("c", 401)
+
+
+def test_the_time_budget_covers_the_whole_request(settings: Settings) -> None:
+    # The host counts its 300 s from the request, so waiting for a model must count too.
+    import time as clock
+
+    class SlowToLoad(StubClassifier):
+        def __enter__(self):
+            clock.sleep(0.2)
+            return self
+
+    settings.scan_time_budget_seconds = 0.1
+    handler = _paged_handler([comment_page(["hello"])], [])
+    with _client(settings, handler, SlowToLoad) as client:
+        response = client.post("/api/youtube", json={"url": VIDEO})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVER_BUSY"
 
 
 def test_scan_stops_scoring_before_the_time_budget_runs_out(settings: Settings) -> None:
