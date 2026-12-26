@@ -233,7 +233,7 @@ def test_predict_reports_busy_when_inference_slots_are_taken(
 def test_only_xlmr_flags_english_letters_from_a_lower_cut_off(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("app.service.LATIN_THRESHOLDS", {"tuned": 0.3})  # the score itself: equal is flagged
+    monkeypatch.setattr("app.service.LATIN_THRESHOLDS", {"tuned": 0.3})  # equal is flagged
 
     class Fixed(StubClassifier):
         def __init__(self, version: str) -> None:
