@@ -1,3 +1,4 @@
+import os
 from collections.abc import Callable
 
 from app.main import create_app, get_classifier
@@ -142,6 +143,43 @@ def test_page_is_revalidated_but_hashed_assets_are_cached_for_good(settings, tmp
             assert client.get(path).headers["cache-control"] == "no-cache"
         asset = client.get("/assets/index-abc123.js")
         assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_a_browser_with_an_old_copy_gets_the_new_page(settings, tmp_path) -> None:
+    # The host gives every file the same old date, and a new build has the same size (only the
+    # hash in the script's name changes), so neither may be used to answer "not modified".
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    index = dist / "index.html"
+    index.write_text('<script src="/assets/index-old111.js"></script>')
+    app = create_app(settings.model_copy(update={"web_dist_dir": dist}))
+    os.utime(index, (1540000000, 1540000000))
+    with TestClient(app) as client:
+        old = client.get("/")
+        index.write_text('<script src="/assets/index-new222.js"></script>')
+        os.utime(index, (1540000000, 1540000000))
+        held = {"If-Modified-Since": "Sat, 20 Oct 2018 01:46:40 GMT"}
+        if "etag" in old.headers:
+            held["If-None-Match"] = old.headers["etag"]
+        new = client.get("/", headers=held)
+    assert "last-modified" not in old.headers  # browsers guess a long lifetime from an old date
+    assert new.status_code == 200
+    assert "index-new222.js" in new.text
+    assert new.headers.get("etag") is None or new.headers["etag"] != old.headers.get("etag")
+
+
+def test_a_script_of_an_older_build_reloads_the_page(settings, tmp_path) -> None:
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>")
+    app = create_app(settings.model_copy(update={"web_dist_dir": dist}))
+    with TestClient(app) as client:
+        script = client.get("/assets/index-old111.js")
+        assert script.status_code == 200
+        assert script.headers["content-type"].startswith("text/javascript")
+        assert script.headers["cache-control"] == "no-store"
+        assert "location.reload()" in script.text
+        assert client.get("/assets/index-old111.css").status_code == 404
 
 
 def test_every_answer_has_the_security_headers(settings, tmp_path) -> None:

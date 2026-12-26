@@ -15,8 +15,9 @@ import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from app.config import Settings
 from app.errors import ApiError
@@ -95,8 +96,28 @@ ClassifierDep = Annotated[AbstractContextManager[Classifier], Depends(get_classi
 YouTubeDep = Annotated[YouTubeClient, Depends(get_youtube)]
 
 
+# Sent in place of a script that a newer build removed. Only a page from the older build asks for
+# it, and without an answer that page stays blank. The time stops a reload loop.
+_RELOAD_SCRIPT = """
+const last = Number(sessionStorage.getItem('reloaded-at'))
+if (Date.now() - last > 10000) {
+  sessionStorage.setItem('reloaded-at', String(Date.now()))
+  location.reload()
+}
+"""
+
+
 class _HashedAssets(StaticFiles):
     """Vite puts a content hash in every asset name, so a file never changes: cache it for good."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as error:
+            if error.status_code != 404 or not path.endswith(".js"):
+                raise
+            headers = {"Cache-Control": "no-store"}
+            return Response(_RELOAD_SCRIPT, media_type="text/javascript", headers=headers)
 
     def file_response(self, *args, **kwargs):
         response = super().file_response(*args, **kwargs)
@@ -116,21 +137,27 @@ _SECURITY_HEADERS = {
 _PAGE_HEADERS = {"Cache-Control": "no-cache"}
 
 
+def _page(index: Path) -> Response:
+    # Not a FileResponse: its ETag and Last-Modified come from the file's date and size. Vercel
+    # dates every file 2018 and a new build has the same size, so browsers kept the old page.
+    return Response(index.read_bytes(), media_type="text/html", headers=_PAGE_HEADERS)
+
+
 def _mount_web(app: FastAPI, dist: Path) -> None:
     app.mount("/assets", _HashedAssets(directory=dist / "assets"), name="assets")
     index = dist / "index.html"
 
     @app.get("/{path:path}", include_in_schema=False)
-    def spa(path: str) -> FileResponse:
+    def spa(path: str) -> Response:
         if path == "api" or path.startswith("api/"):
             raise ApiError("NOT_FOUND")
         try:
             file = (dist / path).resolve()
         except (OSError, ValueError):  # e.g. a NUL byte in the path
-            return FileResponse(index, headers=_PAGE_HEADERS)
+            return _page(index)
         if path and file.is_file() and file.is_relative_to(dist.resolve()):
             return FileResponse(file)
-        return FileResponse(index, headers=_PAGE_HEADERS)
+        return _page(index)
 
 
 def _client_id(request: Request) -> str:
