@@ -408,11 +408,11 @@ function DataSection({ metrics, split }: { metrics: Metrics; split: SplitReport 
 }
 
 const LIMITATIONS = [
-  'It must not ban or hide comments by itself: it only suggests what a person should look at first.',
-  'It flags insults and swearing as well as attacks on groups, because the training data mixes them.',
-  'Sarcasm, reclaimed slurs, dialects and friendly comments that sound harsh (“you killed it”) are weak spots: on hard examples written by hand it flags far more normal comments than the tables show.',
-  'MuRIL v2 cannot read Hindi typed in English letters. Neither model was tested on Marathi typed that way.',
-  'Research and non-commercial use only, because of the licences of the training data.',
+  'It suggests what a person should look at first; it must not ban or hide comments by itself.',
+  'It flags insults and swearing too, not only attacks on groups.',
+  'Sarcasm, dialects and friendly comments that sound harsh (“you killed it”) are weak spots; there it is wrong more often than the tables show.',
+  'MuRIL v2 cannot read Hindi typed in English letters; neither model was tested on Marathi typed that way.',
+  'Research and non-commercial use only.',
 ]
 
 const GROUP_NAMES: [string, string][] = [
@@ -544,15 +544,14 @@ function Card({ card, models }: { card: ModelCard; models: ModelsResponse | null
         <Section title="Data and labels">
           <DataSection metrics={metrics} split={card.split_report} />
         </Section>
+        <Section title="What it cannot do">
+          <ul className="max-w-prose list-disc space-y-1 pl-5">
+            {LIMITATIONS.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Section>
       </div>
-      <section className="space-y-3">
-        <h2 className="head-rule stretch-wide text-2xl font-semibold">What it cannot do</h2>
-        <ul className="max-w-prose list-disc space-y-2 pl-5">
-          {LIMITATIONS.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </section>
     </div>
   )
 }
