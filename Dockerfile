@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# One container for the Hugging Face Docker Space: FastAPI serves the API and the
+# One container for local runs: FastAPI serves the API and the
 # built React app. Only the API package is installed; no PyTorch in production.
 
 FROM node:24-slim AS web

@@ -11,9 +11,9 @@ teri/tera arm) in `docs/decisions.md`.
 
 | Source | What it is | Rows | Licence | Label mapping | Used for |
 |---|---|---|---|---|---|
-| Roman Urdu Toxic corpus (RUT), Hugging Face, pinned revision | Roman Urdu comments and some transliterated news | 72,771 (71,816 unique) | CC BY 4.0 | `Toxic` 1 → 1, 0 → 0 | Training (proposed) |
-| HateXplain, GitHub, pinned commit | English posts from Twitter and Gab | about 20,000 | MIT | hatespeech or offensive (majority) → 1, normal → 0 | Training (proposed) |
-| Romanised copies of v2 Hindi rows | Devanagari CONSTRAINT and MACD rows written in English letters, several spellings | to be generated | as the originals: MACD CC BY-NC-SA 4.0; the CONSTRAINT authors name no licence and allow research use only (`ml/data/raw/SOURCES.md`) | original label | Training and validation only, never test |
+| Roman Urdu Toxic corpus (RUT), Hugging Face, pinned revision | Roman Urdu comments and some transliterated news | 72,771 (71,816 unique) | CC BY 4.0 | `Toxic` 1 → 1, 0 → 0 | Training (29,634 rows, sampled as described below), validation and test |
+| HateXplain, GitHub, pinned commit | English posts from Twitter and Gab | about 20,000 | MIT | hatespeech or offensive (majority) → 1, normal → 0 | Training (15,391 rows), validation and test; not in the training data of v3-nohx and v3-syn-nohx |
+| Romanised copies of v2 Hindi rows | Devanagari CONSTRAINT and MACD rows written in English letters, several spellings | 11,998 in v3 | as the originals: MACD CC BY-NC-SA 4.0; the CONSTRAINT authors name no licence and allow research use only (`ml/data/raw/SOURCES.md`) | original label | Training and validation only, never test |
 | Synthetic rows (`ml/data/synthetic/synthetic_v1.csv`) | 558 comments written for this project from 236 seed sentences: romanised praise slang and short comments, neutral identity words, animals, teasing, condemning hate, and 81 offensive contrast rows | 558 | ours | checked by the author (rule below) | Training only |
 | RUHSOLD, GitHub, pinned commit | Roman Urdu tweets | 10,013 | MIT | task 1: 0 (abusive/offensive) → 1, 1 (normal) → 0 | Test only (held out) |
 | HateCheck, GitHub, pinned commit | English template test suite | 3,728 cases | CC BY 4.0 | hateful → 1; non-hateful kept only where it means "normal" in our definition | Test only |
@@ -162,7 +162,8 @@ Mean of 3 seeds per model, each run at its own validation threshold, on v3 valid
   English decision boundary: the tuned thresholds fell from about 0.73 and 0.70 to 0.59 and 0.54.
 - Evidence from the arms: v3-nohx (v3 without HateXplain) was the only arm whose English original
   rows went up (+0.007 and +0.008 against v2), while its selection number fell because HateXplain's
-  own validation rows count in the English group.
+  own validation rows count in the English group. (v3-rom, one of the other arms, was trained
+  without its row weights by mistake: decision 14.)
 - On the frozen v2 test, against the live 8-bit model, MuRIL v3-syn lost on both sides (recall
   0.780 to 0.749, normal flagged 14.6% to 16.3%) and XLM-R mostly on recall (0.780 to 0.707).
 
@@ -202,7 +203,13 @@ before that (decision 20, `ml/reports/v3/latin_cutoff.json`).
 All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",
 0.114). Four of them are word for word in its synthetic training rows, so this shows that the
 reported mistakes are fixed, not that the model generalises (list in "Reported mistakes"). The hard probe sets stay weak for every model. Each
-model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`):
+model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`). The sentences were scored as
+written, without the cleaning step the site runs first. Checked for MuRIL v2 and the default model:
+with cleaning, 4 and 0 of the 504 answers change. Cleaning changes 76 of the 504 texts (45 Hindi, 31
+in English letters, no English). The same holds for `probe_sets` and `romanised_test` in the
+`finalist_*.json` reports, where it changes 218 of the 1,000 romanised texts; its effect on those
+scores was not measured. The code now cleans these files first, and the saved reports were left as
+they were. The go-live and cut-off reports used cleaned text from the start.
 
 | Normal probe rows flagged | Live MuRIL v2 | MuRIL v3-syn | XLM-R v3-syn | XLM-R v3-syn-nohx |
 |---|---|---|---|---|

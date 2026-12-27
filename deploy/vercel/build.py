@@ -18,7 +18,6 @@ REPO = HERE.parents[1]
 REPORTS = (
     "metrics.json",
     "parity.json",
-    "threshold_sensitivity.json",
     "data/split_report_v2.json",
     "data/hindi_audit.json",
     "v3/golive_check.json",
@@ -33,7 +32,20 @@ def replace_tree(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "tests"))
 
 
+def check_settings() -> None:
+    """Stop before the slow steps: without these, server.py would fail at its first start."""
+    if os.environ.get("LOCAL_MODEL_DIR") or os.environ.get("MODELS"):
+        return
+    missing = [name for name in ("MODEL_REPO", "MODEL_REVISION") if not os.environ.get(name)]
+    if missing:
+        raise SystemExit(
+            f"{' and '.join(missing)} not set, so the deployment would have no model. "
+            "Set MODELS, or both MODEL_REPO and MODEL_REVISION."
+        )
+
+
 def main() -> None:
+    check_settings()
     replace_tree(REPO / "api" / "app", HERE / "app")
     replace_tree(REPO / "packages" / "indic-text" / "src" / "indic_text", HERE / "indic_text")
     shutil.rmtree(HERE / "reports", ignore_errors=True)
@@ -52,8 +64,6 @@ def main() -> None:
         model.mkdir(exist_ok=True)
         for name in MODEL_FILES:
             shutil.copy2(Path(local) / name, model / name)
-    elif not os.environ.get("MODEL_REPO"):
-        raise SystemExit("MODEL_REPO is not set, so the deployment would have no model.")
 
 
 if __name__ == "__main__":

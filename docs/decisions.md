@@ -182,10 +182,11 @@ from the committed reports in `ml/reports/`.
     [Memory and CPU](https://vercel.com/docs/functions/configuring-functions/memory), and 4 hours of
     Active CPU, 360 GB-hours of memory and 1 million invocations a month in
     [Pricing](https://vercel.com/docs/functions/usage-and-pricing); a Hobby team over a limit is
-    paused. None of these pages states the size of `/tmp`; the live function writes its 246 MB model
-    there, so at least that much is available. Linux dependencies
+    paused. None of these pages states the size of `/tmp`; the live function writes a model of up to
+    291 MB there, so at least that much is available. Linux dependencies
     measure 173 MB, so with the 250 MB model the bundle is about 430 MB.
-- **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs.
+- **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs. The files for
+  the Space were deleted on 27 December 2026.
 - **Consequences.** CPU time is metered, so scans are capped by comments per day and the default
   scan size is 100 comments (`ml/reports/scan_cost.json` has the CPU cost per scan). Limits are in
   memory per function instance (see `docs/development.md`). A cold start loads the model, so the UI
@@ -202,6 +203,19 @@ from the committed reports in `ml/reports/`.
   0.8792 and 0.8743; English -0.0047 and -0.0022) and was tuned; v3-nohx passed with a lower
   average (0.8591). Tuning picked learning rate 2e-5, 4 epochs, frozen embeddings for both models
   (`setting_decision.json`).
+- **A fault in the v3-rom runs, found on 27 December 2026.** The arm has 74,335 romanised copies of
+  Hindi comments, up to three spellings of each. The plan was that the copies of one comment share
+  a weight of one, so together they count as about 31,207 rows
+  (`ml/reports/data/split_report_v3-rom.json`). The weights were in the data, but the Transformers
+  Trainer drops columns the model does not take as input, so they never reached the loss: every copy
+  counted fully. The -0.0163 above therefore belongs to v3-rom with full-weight copies. How the arm
+  does with the weights is not known: it was not trained again.
+  - *The choice.* v3-syn was compared fairly with v3 and v3-nohx, whose rows all count once. Against
+    v3-rom it is the better arm as trained, not proven better than v3-rom as planned.
+  - *The served models.* Not affected. Every row of v3-syn and v3-syn-nohx has weight 1, and v2 has
+    no weights, so training was the same with or without this fault.
+  - *Fixed.* `train.py` now sets `remove_unused_columns=False`, and a test checks that the weights
+    arrive in the loss through the Trainer.
 - **v3-clean, a negative result** (`clean_decision.json`). The author checked 100 more training
   comments (75 the models doubted, 25 random, labels preselected) and flipped 33 of the 75 and none
   of the 25. v3-clean applied those labels, dropped the 8 unsure rows and dropped every other row
@@ -268,6 +282,10 @@ from the committed reports in `ml/reports/`.
     had ended during its download, `/tmp` outlived it, and the next process took the half-filled
     folder for a finished one. A download now goes to `<id>.partial` and gets its real name only
     when it is complete.
+- **Fault found in review (27 December 2026).** The registry held its lock during a download and
+  load, so other requests waited for the whole of it, without the 30 s limit. The lock is now free
+  meanwhile. One model loads at a time, after the old one is removed, and everyone else who needs
+  a model that is not loaded gets `MODEL_BUSY` after 30 s.
 - **Status.** In use since 26 December 2026 with two models (decision 18). Adding a model needs its
   bundle on the Hub and an entry in the `MODELS` value in Vercel; no code changes.
 

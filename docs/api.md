@@ -10,19 +10,20 @@ All errors share one shape:
 
 | Code | HTTP | When |
 |---|---|---|
-| `INVALID_REQUEST` | 422 | Body fails validation (for example more than 100 texts) |
+| `INVALID_REQUEST` | 422 | The body fails validation (for example more than 100 texts) |
 | `INVALID_URL` | 400 | Not a YouTube video link |
 | `VIDEO_NOT_FOUND` | 404 | No public video with that id |
 | `COMMENTS_DISABLED` | 422 | The video has comments turned off |
-| `QUOTA_EXCEEDED` | 429 | The YouTube API daily quota is used up, or the scan asks for more comments than the server's daily cap has left |
+| `QUOTA_EXCEEDED` | 429 | The YouTube API daily quota is used up (by YouTube's answer or the server's own count), or the scan asks for more comments than the server's daily cap has left |
 | `YOUTUBE_NOT_CONFIGURED` | 503 | The server's YouTube API key is missing or invalid |
 | `UPSTREAM_TIMEOUT` | 504 | YouTube did not answer within 10 s |
 | `UPSTREAM_ERROR` | 502 | Any other YouTube failure |
 | `MODEL_UNAVAILABLE` | 503 | The server has no model bundle, or the chosen model could not be downloaded (two tries) |
 | `SERVER_BUSY` | 503 | No inference slot came free within 30 s, or the 200 s for one request ran out, before anything was scored |
 | `RATE_LIMITED` | 429 | Too many video scans from one address in a few minutes |
+| `NOT_FOUND` | 404 | No API endpoint at this address |
 | `UNKNOWN_MODEL` | 400 | `?model=` names no model on this server |
-| `MODEL_BUSY` | 503 | Another request still used the loaded model after 30 s, so the switch was refused |
+| `MODEL_BUSY` | 503 | After 30 s, another request still used the loaded model or a model was still loading |
 
 Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
 `Content-Security-Policy: frame-ancestors 'none'` and
@@ -34,7 +35,7 @@ Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
 { "status": "ok", "model_version": "muril-v2-int8-1a2b3c4d" }
 ```
 
-`status` is `degraded` and `model_version` is `null` when no model is loaded.
+It also answers `HEAD`, which uptime monitors send. `status` is `degraded` and `model_version` is `null` when no model is loaded.
 
 ## `POST /api/predict`
 
@@ -63,6 +64,8 @@ Request: `{"texts": ["...", "..."]}`, 1 to 100 texts of up to 5,000 characters e
   (decision 20); MuRIL v2 uses one cut-off. The `threshold` next to `model_version` is the model's
   main one.
 - `confidence` is the probability of the predicted label (`hate_probability` or `1 - hate_probability`).
+- A text with no letters is not scored: `label` is `no_text`, and `confidence`, `hate_probability`
+  and `threshold` are `null`.
 - `script` is `Latin`, `Devanagari`, `Bengali` or `Other`, from Unicode ranges. It is the script, not
   the language: Hindi and Marathi share Devanagari.
 
@@ -77,7 +80,8 @@ default 500). Accepts `watch?v=`, `youtu.be/`, `shorts/`, `embed/` and `live/` l
   "title": "…",
   "summary": {
     "total": 500,
-    "hate_count": 41,
+    "no_text_count": 12,
+    "hate_count": 40,
     "hate_pct": 8.2,
     "by_script": { "Latin": 431, "Devanagari": 60, "Other": 9 },
     "fetch_ms": 2100,
@@ -86,9 +90,12 @@ default 500). Accepts `watch?v=`, `youtu.be/`, `shorts/`, `embed/` and `live/` l
   "comments": [{ "text": "…", "label": "not_hate", "confidence": 0.98, "hate_probability": 0.02, "threshold": 0.41, "script": "Latin" }],
   "model_version": "muril-v2-int8-1a2b3c4d",
   "threshold": 0.41,
+  "stopped_early": false,
   "cached": false
 }
 ```
+
+`no_text_count` counts the comments with no letters; `hate_pct` is the share of the others.
 
 Top-level comments are fetched by relevance, 100 per page (one quota unit each, plus one unit for
 the title). Results for the same video and limit are cached for 10 minutes (`cached: true`).
@@ -96,6 +103,12 @@ the title). Results for the same video and limit are cached for 10 minutes (`cac
 `stopped_early: true` means that the time budget ran out or the server was too busy to go on; the
 answer then holds the comments scored so far. Two batches of 10 texts are scored at a time, and
 whoever asks first goes first, so a text check waits for a running batch, not for a whole scan.
+
+## `GET /api/examples`
+
+The example comments of the "Check comments" page, scored by the loaded model on the first request
+and reused after that: `results`, `model_version` and `threshold` as in `/api/predict`, and `note`,
+which says that they were written for this demo.
 
 ## `GET /api/model-card`
 
@@ -132,6 +145,6 @@ or `repo` and `revision` on the Hub). At most `MAX_LOADED_MODELS` (default 1) st
 choosing another model replaces the loaded one: `/tmp` is limited and a bundle is 250 to 290 MB.
 A model is replaced only when no request is still using it, because a running scan would keep it in
 memory next to the new one (peaks of about 0.95 and 1.23 GB for 500 comments, in a 2 GB function).
-A switch waits up to 30 s and then answers `MODEL_BUSY` (503); requests for the loaded model go
-ahead meanwhile.
+A request for a model that is not loaded waits up to 30 s for its turn and then answers `MODEL_BUSY`
+(503); requests for a loaded model go ahead meanwhile.
 Without `MODELS` the server serves the single bundle in `MODEL_DIR`, as before.

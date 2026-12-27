@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 from indic_hate_ml import evaluate, predictions
 from indic_hate_ml.metrics import tune_threshold
+from indic_text import clean_text
 
 
 def test_threshold_comes_from_validation_not_test(tmp_path: Path, monkeypatch) -> None:
@@ -44,3 +45,25 @@ def test_threshold_comes_from_validation_not_test(tmp_path: Path, monkeypatch) -
     assert result["threshold"] != pytest.approx(
         tune_threshold(test["label"].to_numpy(), test["prob"].to_numpy()), abs=1e-6
     )
+
+
+def test_a_fold_run_without_test_predictions_is_skipped(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setattr(predictions, "PREDICTIONS_DIR", tmp_path)
+    scores = pd.DataFrame({"id": ["a"], "prob": [0.5]})
+    predictions.save_predictions("full", {}, {"val": scores, "test": scores})
+    predictions.save_predictions("oof-muril-v3-f0", {}, {"val": scores, "oof": scores})
+    assert evaluate.runs_with_test_predictions() == ["full"]
+    assert "oof-muril-v3-f0: skipped" in capsys.readouterr().out
+
+
+def test_the_v3_test_files_are_cleaned_like_the_training_texts(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "data" / "v3").mkdir(parents=True)
+    monkeypatch.setattr(predictions, "ML_DIR", tmp_path)
+    pd.DataFrame({"id": ["a"], "text": ["@someone  so   nice https://x.co/1"]}).to_csv(
+        tmp_path / "data" / "v3" / "everyday_test.csv", index=False
+    )
+    cleaned = predictions.load_test_file("everyday_test")["text"].tolist()
+    assert cleaned == [clean_text("@someone  so   nice https://x.co/1")]
+    assert cleaned != ["@someone  so   nice https://x.co/1"]

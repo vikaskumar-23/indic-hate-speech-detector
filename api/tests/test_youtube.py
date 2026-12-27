@@ -289,6 +289,17 @@ def test_a_refund_after_midnight_does_not_raise_the_new_days_cap() -> None:
         budget.spend("c", 401)
 
 
+def test_visitors_whose_window_has_passed_are_forgotten(monkeypatch) -> None:
+    now = [0.0]
+    monkeypatch.setattr("app.scan_limits.time.monotonic", lambda: now[0])
+    budget = ScanBudget(per_client=10, window_seconds=600, comments_per_day=100_000)
+    for i in range(10_000):
+        budget.spend(f"visitor {i}", 1)
+    now[0] = 601.0
+    budget.spend("new", 1)
+    assert list(budget._recent) == ["new"]
+
+
 def test_the_time_budget_covers_the_whole_request(settings: Settings) -> None:
     # The host counts its 300 s from the request, so waiting for a model must count too.
     import time as clock
@@ -328,3 +339,33 @@ def test_scan_stops_scoring_before_the_time_budget_runs_out(settings: Settings) 
     assert body["stopped_early"] is True
     assert 0 < body["summary"]["total"] < 100
     assert len(body["comments"]) == body["summary"]["total"]
+
+
+def test_calls_to_youtube_count_for_the_day_also_when_the_scan_fails(settings: Settings) -> None:
+    settings.youtube_units_per_day = 8
+    asked = []
+
+    def missing(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(200, json=fixture_json("video_missing.json"))
+
+    with _client(settings, missing) as client:
+        codes = [
+            client.post("/api/youtube", json={"url": VIDEO, "max_comments": 500}).json()["error"][
+                "code"
+            ]
+            for _ in range(5)
+        ]
+    # a 500-comment scan may cost 6 units; each of these used 1 and got the other 5 back
+    assert codes == ["VIDEO_NOT_FOUND"] * 3 + ["QUOTA_EXCEEDED"] * 2
+    assert len(asked) == 3
+
+
+def test_a_missing_key_uses_no_units(settings: Settings) -> None:
+    settings.youtube_units_per_day = 6
+    app = create_app(settings)
+    app.dependency_overrides[get_classifier] = StubClassifier
+    with TestClient(app) as client:
+        body = {"url": VIDEO, "max_comments": 500}
+        codes = [client.post("/api/youtube", json=body).json()["error"]["code"] for _ in range(3)]
+    assert codes == ["YOUTUBE_NOT_CONFIGURED"] * 3

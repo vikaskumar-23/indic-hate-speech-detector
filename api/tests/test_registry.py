@@ -285,3 +285,47 @@ def test_a_bad_request_does_not_switch_the_loaded_model(settings, tmp_path, monk
         bad_body = client.post("/api/predict?model=v3", json={"texts": []})
     assert (bad_link.status_code, bad_body.status_code) == (400, 422)
     assert fetched == ["me/live"]
+
+
+def test_a_slow_load_neither_blocks_the_loaded_model_nor_waits_forever(tmp_path: Path) -> None:
+    import threading
+
+    loading, finish = threading.Event(), threading.Event()
+    (tmp_path / "c").mkdir()
+    models = [*entries(tmp_path), ModelEntry(id="c", label="C", version="c", dir=tmp_path / "c")]
+    loads = []
+
+    def load(folder: Path) -> Fake:
+        loads.append(folder.name)
+        if folder.name == "b":
+            loading.set()
+            finish.wait(10)
+        return Fake(folder)
+
+    registry = ModelRegistry(models, load=load, max_loaded=2, wait_seconds=0.2)
+    registry.get("a")
+    results: dict[str, str] = {}
+
+    def ask(model_id: str) -> None:
+        try:
+            results[model_id] = registry.get(model_id).version
+        except ApiError as error:
+            results[model_id] = error.code
+
+    slow = threading.Thread(target=ask, args=("b",))
+    slow.start()
+    assert loading.wait(5)
+    others = [threading.Thread(target=ask, args=(m,)) for m in ("a", "c")]
+    for thread in others:
+        thread.start()
+    for thread in others:
+        thread.join(3)
+    during = dict(results)
+    finish.set()
+    for thread in (slow, *others):
+        thread.join(5)
+    # A is loaded, so it answers; C may not load next to B and gives up after the limit
+    assert during == {"a": "a", "c": "MODEL_BUSY"}
+    assert results["b"] == "b"
+    assert loads == ["a", "b"]
+    assert registry.get("c").version == "c"  # a later try works

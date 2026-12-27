@@ -193,7 +193,7 @@ cd web && npm ci && npm run dev             # http://localhost:5182
 
 The API needs a serving bundle in `ml/artifacts/serving/` (build it with the pipeline below or
 download `model.onnx`, `tokenizer.json` and `model_meta.json` from the Hub model repo) and, for the
-YouTube tab, `YOUTUBE_API_KEY` in `.env`.
+YouTube scan, `YOUTUBE_API_KEY` in `.env`.
 
 To reproduce the results (GPU needed for training), see
 [docs/development.md](docs/development.md): one command per step, from data download to ONNX export.
@@ -208,8 +208,9 @@ ml/                    data pipeline, audit, training, evaluation, export, metri
 api/                   FastAPI service (ONNX Runtime, YouTube client)
 web/                   React + Vite + TypeScript + Tailwind app
 deploy/vercel/         hosted demo: the same app as one Vercel Python function
-deploy/, Dockerfile    Docker image for local runs (and the original Hugging Face Space setup)
-scripts/               deployment, results rendering, scan benchmark
+deploy/, Dockerfile    Docker image for local runs
+dgx/                   SLURM scripts and the list of every training run for the GPU server
+scripts/               v1/v2 pipeline, model upload, results tables, scan cost measurements
 docs/                  architecture, decisions, development, API, model card
 ```
 

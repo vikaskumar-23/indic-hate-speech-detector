@@ -6,6 +6,7 @@ output with the split's ids in file order silently scrambled every saved predict
 Needs the `train` extra (PyTorch, Transformers); skipped in CI.
 """
 
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -20,8 +21,10 @@ from indic_hate_ml.train import (  # noqa: E402
     EncodedDataset,
     SequentialEvalTrainer,
     check_against_trainer,
+    make_compute_metrics,
     resumable,
     split_probabilities,
+    training_options,
 )
 
 WORDS = ["alpha", "beta", "gamma", "delta", "omega", "kappa", "sigma", "theta"]
@@ -138,3 +141,41 @@ def test_row_weights_scale_each_rows_share_of_the_loss(tmp_path: Path) -> None:
     first_loss = torch.nn.functional.cross_entropy(logits[:1], batch["labels"][:1])
     assert only_first.item() == pytest.approx(first_loss.item(), abs=1e-6)
     assert unweighted.item() != pytest.approx(only_first.item(), abs=1e-6)
+
+
+def _options(tmp_path: Path, train_rows: int) -> dict:
+    args = argparse.Namespace(batch_size=2, grad_accum=2, epochs=1, lr=1e-3, seed=0)
+    laptop = {"output_dir": str(tmp_path / "out"), "fp16": False, "use_cpu": True, "report_to": []}
+    return {**training_options(args, "toy", train_rows), **laptop}
+
+
+def test_row_weights_reach_the_loss_through_the_trainer(tmp_path: Path) -> None:
+    # The Trainer used to drop the weight column on the way from the dataset to compute_loss.
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", *WORDS]))
+    tokenizer = transformers.BertTokenizerFast(vocab_file=str(vocab))
+    encodings = dict(tokenizer(["alpha beta", "gamma"] * 4, truncation=True, max_length=64))
+    seen = []
+
+    class Recording(SequentialEvalTrainer):
+        def compute_loss(self, model, inputs, *args, **kwargs):
+            seen.append((model.training, inputs["weight"].tolist() if "weight" in inputs else None))
+            return super().compute_loss(model, inputs, *args, **kwargs)
+
+    trainer = Recording(
+        model=LengthModel(),
+        args=transformers.TrainingArguments(**_options(tmp_path, train_rows=8)),
+        train_dataset=EncodedDataset(encodings, [0, 1] * 4, [0.5] * 8),
+        eval_dataset=EncodedDataset(encodings, [0, 1] * 4),
+        processing_class=tokenizer,
+        data_collator=transformers.DataCollatorWithPadding(tokenizer),
+        compute_metrics=make_compute_metrics(np.array(["en"] * 8)),
+    )
+    trainer.train()  # evaluation runs too, on rows without a weight
+    assert [weights for training, weights in seen if training] == [[0.5, 0.5]] * 4
+    assert {weights for training, weights in seen if not training} == {None}
+
+
+def test_a_tiny_sample_still_evaluates_and_saves(tmp_path: Path) -> None:
+    options = _options(tmp_path, train_rows=3)
+    assert (options["eval_steps"], options["save_steps"]) == (1, 1)

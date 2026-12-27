@@ -36,16 +36,18 @@ export function PrivacyPage() {
           <li>Comments you type are sent to the server, scored and not saved.</li>
           <li>
             The result of a video scan stays in the server&rsquo;s memory and is reused for 10
-            minutes. The server&rsquo;s log notes the video&rsquo;s id and how many comments were
-            scanned and flagged, not their text.
+            minutes. It is removed when a later scan is saved or the server restarts. The
+            server&rsquo;s log notes the video&rsquo;s id and how many comments were scanned and
+            flagged, not their text.
           </li>
           <li>
             Your network address (IP) stays in the server&rsquo;s memory to limit how many videos
             one visitor scans. It is gone when the server restarts.
           </li>
           <li>
-            Your browser remembers whether you chose the light or dark theme, and for a moment that
-            it reloaded an outdated page. The site sets no cookies.
+            Your browser remembers whether you chose the light or dark theme. Until you close the
+            tab, it also remembers how far you scrolled on each page and when it last reloaded an
+            outdated page. The site sets no cookies.
           </li>
         </ul>
       </Section>

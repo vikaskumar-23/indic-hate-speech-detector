@@ -137,15 +137,18 @@ def softmax_hate(logits: np.ndarray) -> np.ndarray:
     return shifted[:, 1] / shifted.sum(axis=1)
 
 
+def onnx_logits(sess: ort.InferenceSession, batch: Batch) -> np.ndarray:
+    inputs = {node.name for node in sess.get_inputs()}  # XLM-R takes no token_type_ids
+    return sess.run(["logits"], {k: v for k, v in batch.items() if k in inputs})[0]
+
+
 def onnx_probs(sess: ort.InferenceSession, tokenizer: Tokenizer, texts: list[str]) -> np.ndarray:
     order = np.argsort([len(t) for t in texts])
     probs = np.empty(len(texts), dtype=np.float32)
-    inputs = {node.name for node in sess.get_inputs()}  # XLM-R takes no token_type_ids
     for start in range(0, len(texts), 64):
         index = order[start : start + 64]
         feeds = encode(tokenizer, [texts[i] for i in index])
-        logits = sess.run(["logits"], {k: v for k, v in feeds.items() if k in inputs})[0]
-        probs[index] = softmax_hate(logits)
+        probs[index] = softmax_hate(onnx_logits(sess, feeds))
     return probs
 
 
@@ -286,7 +289,7 @@ def run(run_name: str) -> None:
     timed = {"onnx_fp32": session(fp32_path), "onnx_int8": session(int8_path)}
     runners: dict[str, Callable[[Batch], object]] = {
         "pytorch_fp32": torch_runner,
-        **{name: (lambda batch, s=sess: s.run(["logits"], batch)) for name, sess in timed.items()},
+        **{name: (lambda batch, s=sess: onnx_logits(s, batch)) for name, sess in timed.items()},
     }
     sizes = {
         "pytorch_fp32": file_mb(model_dir / "model.safetensors"),

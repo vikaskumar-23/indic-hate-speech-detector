@@ -10,12 +10,20 @@ computed only in ``evaluate.py``.
 import json
 
 import pandas as pd
+from indic_text import clean_text
 
 from indic_hate_ml.paths import ML_DIR, PREDICTIONS_DIR, PROCESSED_DIR
 
 
 def load_split(version: str, split: str) -> pd.DataFrame:
     return pd.read_parquet(PROCESSED_DIR / version / f"{split}.parquet")
+
+
+def load_test_file(name: str) -> pd.DataFrame:
+    """A frozen v3 test file. Its texts are kept as written, so they get the cleaning step that
+    training texts and the site's comments get."""
+    frame = pd.read_csv(ML_DIR / "data" / "v3" / f"{name}.csv")
+    return frame.assign(text=frame["text"].map(clean_text))
 
 
 def eval_splits(data: str) -> dict[str, pd.DataFrame]:
@@ -30,9 +38,8 @@ def eval_splits(data: str) -> dict[str, pd.DataFrame]:
             if not data.startswith("v3"):
                 splits[f"{split}_v3"] = load_split("v3", split)
         for name in ("everyday_test", "romanised_test", "pronoun_probe"):
-            path = ML_DIR / "data" / "v3" / f"{name}.csv"
-            if path.exists():
-                splits[name] = pd.read_csv(path)
+            if (ML_DIR / "data" / "v3" / f"{name}.csv").exists():
+                splits[name] = load_test_file(name)
     return splits
 
 

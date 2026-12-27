@@ -8,11 +8,10 @@ const STYLES: Record<Label, string> = {
 }
 
 /** The answer in words. The word carries the meaning; colour only repeats it. */
-export function LabelPill({ label, size = 'md' }: { label: Label; size?: 'md' | 'lg' }) {
-  const sizing = size === 'lg' ? 'px-4 py-1 text-lg' : 'px-2.5 py-0.5 text-sm'
+export function LabelPill({ label }: { label: Label }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full font-semibold whitespace-nowrap ring-1 ring-inset ${sizing} ${STYLES[label]}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ring-1 ring-inset ${STYLES[label]}`}
     >
       {ANSWER[label]}
     </span>

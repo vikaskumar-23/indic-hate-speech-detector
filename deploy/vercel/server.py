@@ -47,7 +47,8 @@ if os.environ.get("MODELS"):
     app = create_app(Settings(**paths), fetch=logged_fetch)
 elif not (model_dir / "model.onnx").exists():
     model_dir = Path("/tmp/model")
-    if not (model_dir / "model.onnx").exists():
+    # The last file fetched, so a download cut off half-way is not taken for a complete model.
+    if not (model_dir / "model_meta.json").exists():
         started = time.perf_counter()
         fetch(os.environ["MODEL_REPO"], os.environ["MODEL_REVISION"], model_dir)
         print(f"model downloaded in {time.perf_counter() - started:.1f} s", flush=True)

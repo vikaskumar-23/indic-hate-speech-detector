@@ -27,6 +27,7 @@ from indic_hate_ml.predictions import load_split
 from indic_hate_ml.select_next import CHAIN_DIR
 
 OLD_LANGUAGES = ("en", "hi", "mr", "bn")
+CHANGED_GROUPS = ("romanised", "short_1_to_5_words")
 MAX_DROP = 0.01
 BOOTSTRAP = 2000
 # The rule as written in the docstring's second paragraph, up to "to decide.", for the report.
@@ -104,29 +105,15 @@ def score_bundle(bundle: Path) -> dict:
         "groups": groups,
         "version": meta["version"],
         "threshold": round(t, 4),
-        "normal_flagged_pct": {
-            "romanised": flagged_pct(romanised, np.concatenate([p_v3[rom], p_rom]), t),
-            "short_1_to_5_words": flagged_pct(v3[short], p_v3[short], t),
-        },
-        "rows": {"romanised": len(romanised), "short_1_to_5_words": int(short.sum())},
-        "v2_test_macro_f1": {
-            lang: round(
-                binary_report(
-                    v2.loc[v2["language"] == lang, "label"].to_numpy(),
-                    p_v2[(v2["language"] == lang).to_numpy()],
-                    t,
-                )["macro_f1"],
-                4,
-            )
-            for lang in OLD_LANGUAGES
-        },
+        "normal_flagged_pct": {k: groups[k]["normal_flagged_pct"] for k in CHANGED_GROUPS},
+        "rows": {k: groups[k]["rows"] for k in CHANGED_GROUPS},
+        "v2_test_macro_f1": {lang: groups[f"v2_test_{lang}"]["macro_f1"] for lang in OLD_LANGUAGES},
     }
 
 
 def verdict(live: dict, new: dict) -> dict:
     lower = {
-        k: new["normal_flagged_pct"][k] < live["normal_flagged_pct"][k]
-        for k in ("romanised", "short_1_to_5_words")
+        k: new["normal_flagged_pct"][k] < live["normal_flagged_pct"][k] for k in CHANGED_GROUPS
     }
     change = {
         lang: round(new["v2_test_macro_f1"][lang] - live["v2_test_macro_f1"][lang], 4)

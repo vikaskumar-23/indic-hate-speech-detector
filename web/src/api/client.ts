@@ -21,6 +21,8 @@ export class ApiRequestError extends Error {
 
 const SERVER_UNAVAILABLE =
   'The server is unavailable. It may be starting up after a quiet period; try again in a minute.'
+// The host's own limit on text checks answers before our server does, with the code '429'.
+const TOO_MANY = 'Too many requests from your network. Try again in a few minutes.'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -35,9 +37,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null)
     const error = (body as { error?: { code?: string; message?: string } } | null)?.error
-    if (error?.code && error.message) {
+    if (error?.code && error.code !== '429' && error.message) {
       throw new ApiRequestError(error.code, error.message, response.status)
     }
+    if (response.status === 429) throw new ApiRequestError('TOO_MANY', TOO_MANY, 429)
     throw new ApiRequestError('SERVER_UNAVAILABLE', SERVER_UNAVAILABLE, response.status)
   }
   return (await response.json()) as T

@@ -55,6 +55,16 @@ def _test_block(test: pd.DataFrame, threshold: float, own_version: bool = True) 
     return block
 
 
+def runs_with_test_predictions() -> list[str]:
+    runs = []
+    for run in available_runs():
+        if "test" in load_predictions(run)[1]:
+            runs.append(run)
+        else:
+            print(f"{run}: skipped, no test predictions (a --fold run saves none)")
+    return runs
+
+
 def evaluate_run(run: str) -> tuple[dict, dict[str, pd.DataFrame]]:
     meta, probs = load_predictions(run)
     data = meta["data_version"]
@@ -153,7 +163,7 @@ def plot_language_f1(models: dict[str, dict], runs: list[str], path: str) -> Non
 
 def main() -> None:
     models, scored = {}, {}
-    for run in available_runs():
+    for run in runs_with_test_predictions():
         models[run], scored[run] = evaluate_run(run)
         print(f"{run:12s} test macro-F1 {models[run]['test']['overall']['macro_f1']:.4f}")
     comparison = [r for r in models if models[r]["data_version"] == COMPARISON_VERSION]

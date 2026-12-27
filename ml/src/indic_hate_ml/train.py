@@ -153,6 +153,41 @@ def check_against_trainer(recomputed: float, trainer_best: float, tolerance: flo
         )
 
 
+def training_options(args: argparse.Namespace, run: str, train_rows: int) -> dict:
+    steps_per_epoch = math.ceil(train_rows / (args.batch_size * args.grad_accum))
+    twice_per_epoch = max(1, steps_per_epoch // 2)  # a tiny --limit has one step per epoch
+    return {
+        "output_dir": str(ARTIFACTS_DIR / "checkpoints" / run),
+        "num_train_epochs": args.epochs,
+        "learning_rate": args.lr,
+        "weight_decay": 0.01,
+        "warmup_steps": 0.06,
+        "per_device_train_batch_size": args.batch_size,
+        "per_device_eval_batch_size": 64,
+        "gradient_accumulation_steps": args.grad_accum,
+        "fp16": True,
+        "train_sampling_strategy": "group_by_length",
+        # By default the Trainer drops every column the model's forward does not name, and with it
+        # the row weights that compute_loss needs.
+        "remove_unused_columns": False,
+        "eval_strategy": "steps",
+        "eval_steps": twice_per_epoch,
+        # Full checkpoints (with optimizer state) at every evaluation, keeping the best and the
+        # latest, so a run cut off by a restart resumes where it stopped.
+        "save_strategy": "steps",
+        "save_steps": twice_per_epoch,
+        "save_total_limit": 2,
+        "metric_for_best_model": "selection",
+        "greater_is_better": True,
+        "load_best_model_at_end": True,
+        "logging_steps": 100,
+        "report_to": ["mlflow"],
+        "run_name": run,
+        "seed": args.seed,
+        "dataloader_num_workers": 0,
+    }
+
+
 def train(args: argparse.Namespace) -> None:
     run = args.run_name or f"{args.model}-{args.data}"
     set_seed(args.seed)
@@ -188,35 +223,8 @@ def train(args: argparse.Namespace) -> None:
     # The token embedding matrix is most of each model's parameters (151M of 237M
     # for MuRIL); freezing it saves ~2 GB of gradient and Adam state on a 6 GB GPU.
     model.base_model.embeddings.word_embeddings.weight.requires_grad_(args.train_embeddings)
-    steps_per_epoch = math.ceil(len(datasets["train"]) / (args.batch_size * args.grad_accum))
     checkpoint_dir = ARTIFACTS_DIR / "checkpoints" / run
-    training_args = TrainingArguments(
-        output_dir=str(checkpoint_dir),
-        num_train_epochs=args.epochs,
-        learning_rate=args.lr,
-        weight_decay=0.01,
-        warmup_steps=0.06,
-        per_device_train_batch_size=args.batch_size,
-        per_device_eval_batch_size=64,
-        gradient_accumulation_steps=args.grad_accum,
-        fp16=True,
-        train_sampling_strategy="group_by_length",
-        eval_strategy="steps",
-        eval_steps=steps_per_epoch // 2,
-        # Full checkpoints (with optimizer state) at every evaluation, keeping the best and the
-        # latest, so a run cut off by a restart resumes where it stopped.
-        save_strategy="steps",
-        save_steps=steps_per_epoch // 2,
-        save_total_limit=2,
-        metric_for_best_model="selection",
-        greater_is_better=True,
-        load_best_model_at_end=True,
-        logging_steps=100,
-        report_to=["mlflow"],
-        run_name=run,
-        seed=args.seed,
-        dataloader_num_workers=0,
-    )
+    training_args = TrainingArguments(**training_options(args, run, len(datasets["train"])))
     # Downloads and tokenisation happen above, so the shared GPU is held only while training.
     with gpu_lock():
         setup_mlflow()

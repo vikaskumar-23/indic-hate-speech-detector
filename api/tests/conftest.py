@@ -11,11 +11,15 @@ from tests.support import Handler, StubClassifier, youtube_client
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
+def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
+    # The test app never reads the developer's own .env or MODELS.
+    monkeypatch.delenv("MODELS", raising=False)
     reports = tmp_path / "reports"
     (reports / "data").mkdir(parents=True)
     (reports / "metrics.json").write_text(json.dumps({"primary_model": "muril-v2"}))
-    return Settings(model_dir=tmp_path / "no-model", reports_dir=reports, web_dist_dir=None)
+    return Settings(
+        _env_file=None, model_dir=tmp_path / "no-model", reports_dir=reports, web_dist_dir=None
+    )
 
 
 @pytest.fixture

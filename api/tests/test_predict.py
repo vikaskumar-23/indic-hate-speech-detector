@@ -197,6 +197,9 @@ def test_a_link_checker_that_sends_head_gets_the_page(settings, tmp_path) -> Non
             assert answer.status_code == 200, path
             assert answer.content == b""
         assert client.head("/api/nope").status_code == 404
+        health = client.head("/health")  # the API's own answer, not the page
+        assert health.status_code == 200
+        assert health.headers["content-type"] == "application/json"
 
 
 def test_every_answer_has_the_security_headers(settings, tmp_path) -> None:
@@ -261,3 +264,14 @@ def test_the_served_cut_off_is_the_one_in_the_report() -> None:
     )
     served = report["finalists"]["xlmr"]
     assert {served["version"]: served["latin_threshold"]} == LATIN_THRESHOLDS
+
+
+def test_a_new_export_without_its_cut_off_is_reported(caplog) -> None:
+    from app.model import warn_if_cut_off_is_lost
+
+    served = next(iter(LATIN_THRESHOLDS))
+    warn_if_cut_off_is_lost(served)
+    warn_if_cut_off_is_lost("muril-v2-int8-38e951f0")  # never had one
+    assert not caplog.records
+    warn_if_cut_off_is_lost(served.rsplit("-", 1)[0] + "-00000000")
+    assert "has no cut-off for English letters" in caplog.text
