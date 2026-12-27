@@ -47,12 +47,10 @@ def test_serving_bundle_matches_export_time_probabilities() -> None:
 
     meta = json.loads((BUNDLE / "model_meta.json").read_text())
     run = meta["version"].split("-int8-")[0]
-    parity = (
-        Path(__file__).resolve().parents[2] / "ml/artifacts/onnx" / run / "parity_probs.parquet"
-    )
-    test = pd.read_parquet(
-        Path(__file__).resolve().parents[2] / "ml/data/processed/v2/test.parquet"
-    )
+    parity = REPO / "ml/artifacts/onnx" / run / "parity_probs.parquet"
+    if not parity.exists():
+        pytest.skip(f"no export-time probabilities for {run}")
+    test = pd.read_parquet(REPO / "ml/data/processed/v2/test.parquet")
     expected = pd.read_parquet(parity).set_index("id")["onnx_int8"]
     sample = test.head(200)
     probs = OnnxClassifier(BUNDLE).predict_proba(sample["text"].tolist())

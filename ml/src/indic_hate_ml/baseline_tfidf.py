@@ -8,7 +8,7 @@ the decision threshold itself is tuned later in ``evaluate.py`` like every model
 
 The fitted vectorizer and model are saved as one scikit-learn pipeline in
 ``ml/artifacts/models/tfidf-<data>/`` with the validation threshold (decision 5), so the API can
-serve the baseline before any transformer exists (rebuild guide, steps 05 and 06).
+serve the baseline before any transformer exists.
 """
 
 import argparse
