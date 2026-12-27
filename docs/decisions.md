@@ -185,7 +185,8 @@ from the committed reports in `ml/reports/`.
     paused. None of these pages states the size of `/tmp`; the live function writes its 246 MB model
     there, so at least that much is available. Linux dependencies
     measure 173 MB, so with the 250 MB model the bundle is about 430 MB.
-- **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs.
+- **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs. The files for
+  the Space were deleted on 27 December 2026.
 - **Consequences.** CPU time is metered, so scans are capped by comments per day and the default
   scan size is 100 comments (`ml/reports/scan_cost.json` has the CPU cost per scan). Limits are in
   memory per function instance (see `docs/development.md`). A cold start loads the model, so the UI

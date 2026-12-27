@@ -1,7 +1,7 @@
 """Download the serving bundle from the Hugging Face Hub.
 
 The Vercel function (deploy/vercel/server.py) calls ``fetch`` at a cold start; ``main`` is the
-same download for the Docker image kept for reference (deploy/space). Reads MODEL_REPO and
+same download for the Docker image (for local runs). Reads MODEL_REPO and
 MODEL_REVISION (a commit id, so a new model is never mixed with an old one) and, for a private
 repo, a token. With MODEL_REPO empty ``main`` does nothing, so CI can build without the model.
 """

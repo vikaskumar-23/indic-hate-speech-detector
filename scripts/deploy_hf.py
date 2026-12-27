@@ -1,13 +1,9 @@
-"""Publish the serving bundle to the Hugging Face Hub and deploy the Docker Space.
+"""Publish the MuRIL v2 serving bundle to the Hugging Face Hub.
 
-    uv run python scripts/deploy_hf.py --secrets-file ../.secrets.env [--model-only]
+    uv run python scripts/deploy_hf.py --secrets-file ../.secrets.env
 
-Needs HF_TOKEN (write access) and, for the YouTube scanner, YOUTUBE_API_KEY, read
-from the environment or the secrets file. Secret values are never printed.
-
---model-only uploads the model and prints the MODEL_REPO / MODEL_REVISION pair that the
-Vercel build pins (deploy/vercel). Hugging Face now asks for a paid plan to run Docker
-Spaces, so the Space part is kept for reference (decision 13 in docs/decisions.md).
+Needs HF_TOKEN (write access), read from the environment or the secrets file. It is never
+printed. Prints the MODEL_REPO / MODEL_REVISION pair that the Vercel build pins (deploy/vercel).
 A new model repo is created private; downloading it without a token needs it public.
 """
 
@@ -15,7 +11,6 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
@@ -24,33 +19,17 @@ from publish_bundle import CONSTRAINT_TERMS
 
 REPO = Path(__file__).resolve().parents[1]
 MODEL_REPO_NAME = "indic-hate-speech-muril-onnx"
-SPACE_NAME = "indic-hate-speech-detector"
 SERVING_FILES = ("model.onnx", "tokenizer.json", "model_meta.json")
-SPACE_PATHS = (
-    "Dockerfile",
-    ".dockerignore",
-    "pyproject.toml",
-    "uv.lock",
-    ".python-version",
-    "packages/indic-text",
-    "api/pyproject.toml",
-    "api/app",
-    "ml/pyproject.toml",
-    "ml/reports",
-    "deploy/fetch_model.py",
-    "web",
-)
-SKIP_PARTS = {"tests"}
 
 
-def load_secrets(path: Path | None) -> dict[str, str]:
-    values = {k: os.environ.get(k, "") for k in ("HF_TOKEN", "YOUTUBE_API_KEY")}
-    if path and path.exists():
+def load_token(path: Path | None) -> str:
+    token = os.environ.get("HF_TOKEN", "")
+    if not token and path and path.exists():
         for line in path.read_text("utf-8").splitlines():
             key, sep, value = line.partition("=")
-            if sep and key.strip() in values and not values[key.strip()]:
-                values[key.strip()] = value.strip()
-    return values
+            if sep and key.strip() == "HF_TOKEN":
+                token = value.strip()
+    return token
 
 
 def model_card(user: str) -> str:
@@ -113,36 +92,14 @@ rebuilt from other sources before this model was trained.
 """
 
 
-def stage_space(target: Path) -> None:
-    """Copy only git-tracked serving files, so local files such as .env never reach the Space."""
-    tracked = subprocess.run(
-        ["git", "ls-files", "--", *SPACE_PATHS],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    for relative in tracked:
-        if SKIP_PARTS & set(Path(relative).parts):
-            continue
-        (target / relative).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(REPO / relative, target / relative)
-    shutil.copy2(REPO / "deploy/space/README.md", target / "README.md")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--secrets-file", type=Path)
-    parser.add_argument(
-        "--model-only",
-        action="store_true",
-        help="upload the model and print the revision to pin (MODEL_REVISION); no Space",
-    )
     args = parser.parse_args()
-    secrets = load_secrets(args.secrets_file)
-    if not secrets["HF_TOKEN"]:
-        raise SystemExit("HF_TOKEN is empty; add a write token before deploying.")
-    api = HfApi(token=secrets["HF_TOKEN"])
+    token = load_token(args.secrets_file)
+    if not token:
+        raise SystemExit("HF_TOKEN is empty; add a write token before uploading.")
+    api = HfApi(token=token)
     user = api.whoami()["name"]
 
     model_repo = f"{user}/{MODEL_REPO_NAME}"
@@ -159,29 +116,7 @@ def main() -> None:
             repo_id=model_repo, folder_path=staging, commit_message="Upload model"
         )
     print(f"model: https://huggingface.co/{model_repo} (revision {commit.oid[:8]})")
-    if args.model_only:
-        print(f"MODEL_REPO={model_repo}\nMODEL_REVISION={commit.oid}")
-        return
-
-    space_repo = f"{user}/{SPACE_NAME}"
-    api.create_repo(space_repo, repo_type="space", space_sdk="docker", private=False, exist_ok=True)
-    api.add_space_variable(space_repo, "MODEL_REPO", model_repo)
-    api.add_space_variable(space_repo, "MODEL_REVISION", commit.oid)
-    if secrets["YOUTUBE_API_KEY"]:
-        api.add_space_secret(space_repo, "YOUTUBE_API_KEY", secrets["YOUTUBE_API_KEY"])
-    else:
-        print("YOUTUBE_API_KEY is empty; the YouTube tab will report that it is not configured.")
-    with tempfile.TemporaryDirectory() as tmp:
-        stage_space(Path(tmp))
-        api.upload_folder(
-            repo_id=space_repo,
-            repo_type="space",
-            folder_path=tmp,
-            commit_message="Deploy serving code",
-            delete_patterns=["api/**", "web/**", "packages/**", "ml/**", "deploy/**"],
-        )
-    print(f"space: https://huggingface.co/spaces/{space_repo}")
-    print(f"app:   https://{user.lower()}-{SPACE_NAME}.hf.space")
+    print(f"MODEL_REPO={model_repo}\nMODEL_REVISION={commit.oid}")
 
 
 if __name__ == "__main__":

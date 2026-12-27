@@ -208,6 +208,14 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         "split_report": _read_json(reports / "data" / "split_report_v2.json"),
         "hindi_audit": _read_json(reports / "data" / "hindi_audit.json"),
     }
+    # Scores for the model chooser: one report per v3 data arm, then the one with the cut-off
+    # served now, which replaces the older scores of the same model.
+    scores = {}
+    for name in ("golive_check.json", "golive_nohx.json", "latin_cutoff.json"):
+        comparison = _read_json(reports / "v3" / name)
+        for side in [comparison["live"], *comparison["finalists"].values()] if comparison else []:
+            if "groups" in side:
+                scores[side["version"]] = {"threshold": side["threshold"], **side["groups"]}
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -312,16 +320,6 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         """The models to choose from, and their scores on the same held-out rows when the
         comparison report exists (each 8-bit model at the cut-offs it is served with)."""
         registry = request.app.state.registry
-        scores = {}
-        # one report per v3 data arm, then the one with the cut-off served now, which replaces
-        # the older scores of the same model
-        for name in ("golive_check.json", "golive_nohx.json", "latin_cutoff.json"):
-            comparison = _read_json(settings.reports_dir / "v3" / name)
-            for side in (
-                [comparison["live"], *comparison["finalists"].values()] if comparison else []
-            ):
-                if "groups" in side:
-                    scores[side["version"]] = {"threshold": side["threshold"], **side["groups"]}
         return {"models": registry.describe() if registry else [], "scores": scores}
 
     dist = settings.web_dist_dir

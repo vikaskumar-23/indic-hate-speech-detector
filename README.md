@@ -208,7 +208,7 @@ ml/                    data pipeline, audit, training, evaluation, export, metri
 api/                   FastAPI service (ONNX Runtime, YouTube client)
 web/                   React + Vite + TypeScript + Tailwind app
 deploy/vercel/         hosted demo: the same app as one Vercel Python function
-deploy/, Dockerfile    Docker image for local runs (and the original Hugging Face Space setup)
+deploy/, Dockerfile    Docker image for local runs
 scripts/               deployment, results rendering, scan benchmark
 docs/                  architecture, decisions, development, API, model card
 ```
