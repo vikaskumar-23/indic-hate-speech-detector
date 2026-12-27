@@ -119,3 +119,6 @@ changes.
 The API also serves the built website. Any path that is not an API route or a file answers with
 `index.html`, for `GET` and for `HEAD`: link checkers and uptime monitors send `HEAD`, and a refusal
 makes a working site look dead to them.
+
+Both pages keep room for what is still loading (the models, the example answers, the reports), so
+nothing moves under the reader when it arrives. A page opened from a link starts at its top.
