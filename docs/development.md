@@ -45,6 +45,10 @@ Data v3 and its experiments (all choices on validation, rules in `select_next.py
 uv run python -m indic_hate_ml.review_set               # frozen probe and romanised test sets
 uv run python -m indic_hate_ml.prepare_v3               # v3, then --arm v3-rom / v3-syn / ...
 uv run python -m indic_hate_ml.restore_text             # full review files from ml/data/v3/labels
+# on the DGX, after the runs in dgx/runs/ that each step needs:
+uv run --no-sync python -m indic_hate_ml.select_next arms       # -> v3/arm_decision.json; then settings, finalists
+uv run --no-sync python -m indic_hate_ml.select_next rom-weights-verdict  # -> v3/rom_weights_decision.json
+uv run --no-sync python -m indic_hate_ml.score_probes <bundle>  # -> v3/probe_sets_cleaned.json
 ```
 
 The chained DGX jobs (`dgx/train_grid.sbatch` with `PRE_STEP`, `dgx/finalize.sbatch`) choose the
@@ -84,7 +88,8 @@ CI (`.github/workflows/ci.yml`) runs the same checks, the metric gate
 the base branch and fails if macro-F1 or any language's F1 drops by more than 0.01), and builds and
 smoke-tests the Docker image without the model. The gate covers MuRIL v2 only, the `primary_model`
 of that file. The site's default, XLM-R v3-syn-nohx, was checked once by the go-live rule instead
-(`ml/reports/v3/golive_nohx.json`, decision 18; `latin_cutoff.json` for the cut-offs used now), so CI does not notice a change in its report.
+(`ml/reports/v3/golive_nohx.json`, decision 18; `latin_cutoff.json` for
+the cut-offs used now), so CI does not notice a change in its report.
 
 ## Deploy
 
@@ -101,8 +106,8 @@ the API and the built React app, exactly as in the Docker image. The Vercel proj
 
 Project environment variables: `MODELS`, a JSON list of the models offered, the default first, each
 with the full Hub commit of its files (format in `api.md`); `MODEL_REPO` and `MODEL_REVISION`, the
-single model served when `MODELS` is missing (without `MODELS`, the build stops unless both are set); and
-`YOUTUBE_API_KEY` (encrypted, server-side only; the web bundle never sees it). `COMMENTS_PER_DAY`
+single model served when `MODELS` is missing (without `MODELS`, the build stops unless both are
+set); and `YOUTUBE_API_KEY` (encrypted, server-side only; the web bundle never sees it). `COMMENTS_PER_DAY`
 caps scanning to protect the plan's CPU time (see `ml/reports/scan_cost.json` for the cost per
 scan).
 

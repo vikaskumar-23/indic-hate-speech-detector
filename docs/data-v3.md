@@ -11,9 +11,9 @@ teri/tera arm) in `docs/decisions.md`.
 
 | Source | What it is | Rows | Licence | Label mapping | Used for |
 |---|---|---|---|---|---|
-| Roman Urdu Toxic corpus (RUT), Hugging Face, pinned revision | Roman Urdu comments and some transliterated news | 72,771 (71,816 unique) | CC BY 4.0 | `Toxic` 1 → 1, 0 → 0 | Training (proposed) |
-| HateXplain, GitHub, pinned commit | English posts from Twitter and Gab | about 20,000 | MIT | hatespeech or offensive (majority) → 1, normal → 0 | Training (proposed) |
-| Romanised copies of v2 Hindi rows | Devanagari CONSTRAINT and MACD rows written in English letters, several spellings | to be generated | as the originals: MACD CC BY-NC-SA 4.0; the CONSTRAINT authors name no licence and allow research use only (`ml/data/raw/SOURCES.md`) | original label | Training and validation only, never test |
+| Roman Urdu Toxic corpus (RUT), Hugging Face, pinned revision | Roman Urdu comments and some transliterated news | 72,771 (71,816 unique) | CC BY 4.0 | `Toxic` 1 → 1, 0 → 0 | Training (29,634 rows, sampled as described below), validation and test |
+| HateXplain, GitHub, pinned commit | English posts from Twitter and Gab | about 20,000 | MIT | hatespeech or offensive (majority) → 1, normal → 0 | Training (15,391 rows), validation and test; not in the training data of v3-nohx and v3-syn-nohx |
+| Romanised copies of v2 Hindi rows | Devanagari CONSTRAINT and MACD rows written in English letters, several spellings | 11,998 in v3 | as the originals: MACD CC BY-NC-SA 4.0; the CONSTRAINT authors name no licence and allow research use only (`ml/data/raw/SOURCES.md`) | original label | Training and validation only, never test |
 | Synthetic rows (`ml/data/synthetic/synthetic_v1.csv`) | 558 comments written for this project from 236 seed sentences: romanised praise slang and short comments, neutral identity words, animals, teasing, condemning hate, and 81 offensive contrast rows | 558 | ours | checked by the author (rule below) | Training only |
 | RUHSOLD, GitHub, pinned commit | Roman Urdu tweets | 10,013 | MIT | task 1: 0 (abusive/offensive) → 1, 1 (normal) → 0 | Test only (held out) |
 | HateCheck, GitHub, pinned commit | English template test suite | 3,728 cases | CC BY 4.0 | hateful → 1; non-hateful kept only where it means "normal" in our definition | Test only |

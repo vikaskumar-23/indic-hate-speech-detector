@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Reproduce the v1 and v2 reports (not v3: see docs/data-v3.md), safe to relaunch after any interruption: each stage skips work whose
-# output already exists, and training resumes from its last checkpoint.
+# Reproduce the v1 and v2 reports (not v3: see docs/data-v3.md). Safe to relaunch after any
+# interruption: each stage skips work whose output already exists, and training resumes from its last checkpoint.
 #
 #   bash scripts/reproduce.sh                  # everything (GPU needed for training)
 #   bash scripts/reproduce.sh --skip-training  # data, baselines, evaluation, export, docs

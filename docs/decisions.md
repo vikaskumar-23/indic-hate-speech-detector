@@ -182,8 +182,8 @@ from the committed reports in `ml/reports/`.
     [Memory and CPU](https://vercel.com/docs/functions/configuring-functions/memory), and 4 hours of
     Active CPU, 360 GB-hours of memory and 1 million invocations a month in
     [Pricing](https://vercel.com/docs/functions/usage-and-pricing); a Hobby team over a limit is
-    paused. None of these pages states the size of `/tmp`; the live function writes its 246 MB model
-    there, so at least that much is available. Linux dependencies
+    paused. None of these pages states the size of `/tmp`; the live function writes a model of up to
+    291 MB there, so at least that much is available. Linux dependencies
     measure 173 MB, so with the 250 MB model the bundle is about 430 MB.
 - **Choice.** Vercel (`deploy/vercel/`), keeping the Dockerfile for local runs. The files for
   the Space were deleted on 27 December 2026.

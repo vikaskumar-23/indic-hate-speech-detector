@@ -67,10 +67,13 @@ FastAPI serves the built app from the same origin).
    split, and a text gets the same split in every version.
 3. Each model script writes P(hate) for the validation and test rows (`predictions.py` defines the
    contract). A v1 model also scores the v2 test split, which the Hindi before/after comparison needs.
-4. `evaluate.py` is the only place metrics are computed: it tunes one threshold per model on its
+4. `evaluate.py` writes every v1 and v2 number (`ml/reports/metrics.json`): it tunes one threshold per model on its
    validation split, then reports test metrics overall and by language, source and script.
-5. `export_onnx.py` exports the deployed model, quantizes it, measures parity and latency, and
-   writes the serving bundle.
+5. `export_onnx.py` exports MuRIL v2, quantizes it, measures parity and latency, and writes the
+   serving bundle.
+6. The v3 models have their own steps: `select_next.py` and `nohx_arm.py` choose on validation,
+   `finalize_v3.py` exports the finalists, and `golive_check.py` and `latin_cutoff.py` score the
+   8-bit models. Their reports are in `ml/reports/v3/`.
 
 ## Request flow: scanning a YouTube video
 
@@ -95,7 +98,7 @@ sequenceDiagram
       Y-->>A: comments + nextPageToken
     end
     A->>A: clean_text and detect_script for each comment
-    A->>M: batches of 64, sorted by length
+    A->>M: batches of 10, shortest first
     M-->>A: P(hate)
     A->>A: apply the cut-off for its script, build the summary
     A->>C: store
@@ -110,9 +113,9 @@ the message plus a hint.
 
 The YouTube API's developer policies ask for a link to YouTube's terms and an open privacy page. The
 line under the scan form and `/privacy` (`web/src/pages/PrivacyPage.tsx`) cover both. That page
-states what the server keeps: a scan result in memory, reused for 10 minutes and removed when a later scan is saved, the visitor's address in memory
-for the scan limit, and a log line with the video id and counts. Change the page when one of these
-changes.
+states what the server keeps: a scan result in memory, reused for 10 minutes and removed when a later scan
+is saved, the visitor's address in memory for the scan limit, and a log line with the video id and
+counts. Change the page when one of these changes.
 
 ## Pages
 

@@ -10,7 +10,7 @@ All errors share one shape:
 
 | Code | HTTP | When |
 |---|---|---|
-| `INVALID_REQUEST` | 422 | Body fails validation (for example more than 100 texts) |
+| `INVALID_REQUEST` | 422 | The body fails validation (for example more than 100 texts) |
 | `INVALID_URL` | 400 | Not a YouTube video link |
 | `VIDEO_NOT_FOUND` | 404 | No public video with that id |
 | `COMMENTS_DISABLED` | 422 | The video has comments turned off |
@@ -21,6 +21,7 @@ All errors share one shape:
 | `MODEL_UNAVAILABLE` | 503 | The server has no model bundle, or the chosen model could not be downloaded (two tries) |
 | `SERVER_BUSY` | 503 | No inference slot came free within 30 s, or the 200 s for one request ran out, before anything was scored |
 | `RATE_LIMITED` | 429 | Too many video scans from one address in a few minutes |
+| `NOT_FOUND` | 404 | No API endpoint at this address |
 | `UNKNOWN_MODEL` | 400 | `?model=` names no model on this server |
 | `MODEL_BUSY` | 503 | After 30 s, another request still used the loaded model or a model was still loading |
 
@@ -34,7 +35,7 @@ Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
 { "status": "ok", "model_version": "muril-v2-int8-1a2b3c4d" }
 ```
 
-`status` is `degraded` and `model_version` is `null` when no model is loaded.
+It also answers `HEAD`, which uptime monitors send. `status` is `degraded` and `model_version` is `null` when no model is loaded.
 
 ## `POST /api/predict`
 
@@ -63,6 +64,8 @@ Request: `{"texts": ["...", "..."]}`, 1 to 100 texts of up to 5,000 characters e
   (decision 20); MuRIL v2 uses one cut-off. The `threshold` next to `model_version` is the model's
   main one.
 - `confidence` is the probability of the predicted label (`hate_probability` or `1 - hate_probability`).
+- A text with no letters is not scored: `label` is `no_text`, and `confidence`, `hate_probability`
+  and `threshold` are `null`.
 - `script` is `Latin`, `Devanagari`, `Bengali` or `Other`, from Unicode ranges. It is the script, not
   the language: Hindi and Marathi share Devanagari.
 
@@ -77,7 +80,8 @@ default 500). Accepts `watch?v=`, `youtu.be/`, `shorts/`, `embed/` and `live/` l
   "title": "…",
   "summary": {
     "total": 500,
-    "hate_count": 41,
+    "no_text_count": 12,
+    "hate_count": 40,
     "hate_pct": 8.2,
     "by_script": { "Latin": 431, "Devanagari": 60, "Other": 9 },
     "fetch_ms": 2100,
@@ -86,9 +90,12 @@ default 500). Accepts `watch?v=`, `youtu.be/`, `shorts/`, `embed/` and `live/` l
   "comments": [{ "text": "…", "label": "not_hate", "confidence": 0.98, "hate_probability": 0.02, "threshold": 0.41, "script": "Latin" }],
   "model_version": "muril-v2-int8-1a2b3c4d",
   "threshold": 0.41,
+  "stopped_early": false,
   "cached": false
 }
 ```
+
+`no_text_count` counts the comments with no letters; `hate_pct` is the share of the others.
 
 Top-level comments are fetched by relevance, 100 per page (one quota unit each, plus one unit for
 the title). Results for the same video and limit are cached for 10 minutes (`cached: true`).
@@ -96,6 +103,12 @@ the title). Results for the same video and limit are cached for 10 minutes (`cac
 `stopped_early: true` means that the time budget ran out or the server was too busy to go on; the
 answer then holds the comments scored so far. Two batches of 10 texts are scored at a time, and
 whoever asks first goes first, so a text check waits for a running batch, not for a whole scan.
+
+## `GET /api/examples`
+
+The example comments of the "Check comments" page, scored by the loaded model on the first request
+and reused after that: `results`, `model_version` and `threshold` as in `/api/predict`, and `note`,
+which says that they were written for this demo.
 
 ## `GET /api/model-card`
 
