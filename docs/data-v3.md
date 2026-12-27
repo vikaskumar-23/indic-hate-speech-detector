@@ -162,8 +162,9 @@ Mean of 3 seeds per model, each run at its own validation threshold, on v3 valid
   English decision boundary: the tuned thresholds fell from about 0.73 and 0.70 to 0.59 and 0.54.
 - Evidence from the arms: v3-nohx (v3 without HateXplain) was the only arm whose English original
   rows went up (+0.007 and +0.008 against v2), while its selection number fell because HateXplain's
-  own validation rows count in the English group. (v3-rom, one of the other arms, was trained
-  without its row weights by mistake: decision 14.)
+  own validation rows count in the English group. (v3-rom, one of the other arms, was first
+  trained without its row weights by mistake. With them, its English loss for XLM-R shrank from
+  0.0163 to 0.0029: decision 14.)
 - On the frozen v2 test, against the live 8-bit model, MuRIL v3-syn lost on both sides (recall
   0.780 to 0.749, normal flagged 14.6% to 16.3%) and XLM-R mostly on recall (0.780 to 0.707).
 
@@ -207,9 +208,17 @@ model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`). The sent
 written, without the cleaning step the site runs first. Checked for MuRIL v2 and the default model:
 with cleaning, 4 and 0 of the 504 answers change. Cleaning changes 76 of the 504 texts (45 Hindi, 31
 in English letters, no English). The same holds for `probe_sets` and `romanised_test` in the
-`finalist_*.json` reports, where it changes 218 of the 1,000 romanised texts; its effect on those
-scores was not measured. The code now cleans these files first, and the saved reports were left as
-they were. The go-live and cut-off reports used cleaned text from the start.
+`finalist_*.json` reports, where it changes 218 of the 1,000 romanised texts. The go-live and cut-off
+reports used cleaned text from the start.
+
+All four models were scored again on the cleaned texts (`ml/reports/v3/probe_sets_cleaned.json`; the
+older reports were left as they were). Over all 504 probe rows only MuRIL v3-syn moves: macro-F1
+0.707 to 0.702, normal rows flagged 44.8% to 45.2%, hate recall 87.7% to 87.3%. The largest change in
+one group is its Hindi macro-F1, 0.652 to 0.640. On the 1,000 romanised texts macro-F1 moves by at
+most 0.003: MuRIL v3-syn 0.860 to 0.863, XLM-R v3-syn 0.866 to 0.865, XLM-R v3-syn-nohx 0.855 to
+0.856. MuRIL v2, which the finalist reports do not cover, gets 0.702. The table below has the first
+scores. With cleaned text four cells change: MuRIL v2 flags 56.0% (Hindi) and 44.0% (English
+letters), MuRIL v3-syn flags 54.8% (Hindi) and has a recall of 87.3%.
 
 | Normal probe rows flagged | Live MuRIL v2 | MuRIL v3-syn | XLM-R v3-syn | XLM-R v3-syn-nohx |
 |---|---|---|---|---|

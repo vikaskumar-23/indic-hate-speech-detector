@@ -117,6 +117,11 @@ states what the server keeps: a scan result in memory, reused for 10 minutes and
 is saved, the visitor's address in memory for the scan limit, and a log line with the video id and
 counts. Change the page when one of these changes.
 
+ONNX Runtime 1.32 reports its use to Microsoft unless it is told not to: facts about the machine, the
+model file and the run times, not the comments (its own `Privacy.md`). `api/app/__init__.py` sets
+`ORT_DISABLE_TELEMETRY=1` before the library loads, so the API sends none of this however it is
+started. `api/tests/test_telemetry.py` checks the order.
+
 ## Pages
 
 The API also serves the built website. Any path that is not an API route or a file answers with

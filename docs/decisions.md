@@ -208,12 +208,27 @@ from the committed reports in `ml/reports/`.
   a weight of one, so together they count as about 31,207 rows
   (`ml/reports/data/split_report_v3-rom.json`). The weights were in the data, but the Transformers
   Trainer drops columns the model does not take as input, so they never reached the loss: every copy
-  counted fully. The -0.0163 above therefore belongs to v3-rom with full-weight copies. How the arm
-  does with the weights is not known: it was not trained again.
-  - *The choice.* v3-syn was compared fairly with v3 and v3-nohx, whose rows all count once. Against
-    v3-rom it is the better arm as trained, not proven better than v3-rom as planned.
+  counted fully. The -0.0163 above therefore belongs to v3-rom with full-weight copies.
+  - *Trained again the same day* with the weights in the loss, as v3-romw: same data, settings and
+    seeds, 6 runs, judged by the unchanged rule (`ml/reports/v3/rom_weights_decision.json`). Means
+    of 3 seeds; the English column is the change against v2:
+
+    | Arm | MuRIL selection | English | XLM-R selection | English | Average | Rule |
+    |---|---|---|---|---|---|---|
+    | v3-rom, weights lost | 0.8777 | -0.0083 | 0.8754 | -0.0163 | 0.8765 | fails |
+    | v3-romw, weights used | 0.8786 | -0.0096 | 0.8757 | -0.0029 | 0.8772 | passes |
+    | v3-syn | 0.8792 | -0.0047 | 0.8743 | -0.0022 | 0.8767 | passes |
+
+  - *What this means.* As planned, the arm passes, and the rule would have picked it over v3-syn by
+    0.0005. That lead is too small to call it better: seeds of one arm and model differ by up to
+    0.0045. MuRIL did better on v3-syn, XLM-R on v3-romw, and MuRIL's English loss on v3-romw is
+    just inside the 0.01 limit. v3-romw was not tuned and has seen no test set.
+  - *How the weights count.* The loss divides by the sum of the weights in each batch of 16, so the
+    copies with a weight below 1 make up 18.7% of the loss instead of the planned 17.8% (34.7%
+    without weights).
   - *The served models.* Not affected. Every row of v3-syn and v3-syn-nohx has weight 1, and v2 has
-    no weights, so training was the same with or without this fault.
+    no weights, so training was the same with or without this fault. They were not changed after the
+    new result.
   - *Fixed.* `train.py` now sets `remove_unused_columns=False`, and a test checks that the weights
     arrive in the loss through the Trainer.
 - **v3-clean, a negative result** (`clean_decision.json`). The author checked 100 more training

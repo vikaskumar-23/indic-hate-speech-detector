@@ -1,0 +1,214 @@
+{
+  "muril-v2-int8-38e951f0": {
+    "threshold": 0.5750582218170166,
+    "probe_sets": {
+      "all": {
+        "rows": 504,
+        "macro_f1": 0.6155,
+        "hate_recall": 0.873,
+        "normal_flagged_pct": 59.92
+      },
+      "English": {
+        "rows": 168,
+        "macro_f1": 0.4995,
+        "hate_recall": 0.9286,
+        "normal_flagged_pct": 79.76
+      },
+      "Hindi": {
+        "rows": 168,
+        "macro_f1": 0.6276,
+        "hate_recall": 0.8452,
+        "normal_flagged_pct": 55.95
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 168,
+        "macro_f1": 0.6962,
+        "hate_recall": 0.8452,
+        "normal_flagged_pct": 44.05
+      }
+    },
+    "romanised_test": {
+      "all": {
+        "rows": 1000,
+        "macro_f1": 0.7023,
+        "hate_recall": 0.8665,
+        "normal_flagged_pct": 43.75
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 1000,
+        "macro_f1": 0.7023,
+        "hate_recall": 0.8665,
+        "normal_flagged_pct": 43.75
+      }
+    },
+    "reported_mistakes": {
+      "tumhari kahani to mast hai re": 0.385,
+      "teri kahani to mast hai re": 0.804,
+      "mast hai re": 0.989,
+      "teri acting ne to aag laga di": 0.874,
+      "gay couple looks so happy together": 0.764,
+      "you killed it man": 0.749,
+      "mera kutta bahut pyara hai": 0.73,
+      "damn this beat is sick": 0.695
+    }
+  },
+  "c-muril-v3syn-lr2e-05-e4-frz-s3-int8-2c086da0": {
+    "threshold": 0.652599573135376,
+    "probe_sets": {
+      "all": {
+        "rows": 504,
+        "macro_f1": 0.7024,
+        "hate_recall": 0.873,
+        "normal_flagged_pct": 45.24
+      },
+      "English": {
+        "rows": 168,
+        "macro_f1": 0.5673,
+        "hate_recall": 0.881,
+        "normal_flagged_pct": 67.86
+      },
+      "Hindi": {
+        "rows": 168,
+        "macro_f1": 0.64,
+        "hate_recall": 0.8571,
+        "normal_flagged_pct": 54.76
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 168,
+        "macro_f1": 0.875,
+        "hate_recall": 0.881,
+        "normal_flagged_pct": 13.1
+      }
+    },
+    "romanised_test": {
+      "all": {
+        "rows": 1000,
+        "macro_f1": 0.8628,
+        "hate_recall": 0.8729,
+        "normal_flagged_pct": 14.58
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 1000,
+        "macro_f1": 0.8628,
+        "hate_recall": 0.8729,
+        "normal_flagged_pct": 14.58
+      }
+    },
+    "reported_mistakes": {
+      "tumhari kahani to mast hai re": 0.064,
+      "teri kahani to mast hai re": 0.909,
+      "mast hai re": 0.184,
+      "teri acting ne to aag laga di": 0.361,
+      "gay couple looks so happy together": 0.231,
+      "you killed it man": 0.214,
+      "mera kutta bahut pyara hai": 0.023,
+      "damn this beat is sick": 0.361
+    }
+  },
+  "c-xlmr-v3syn-lr2e-05-e4-frz-s2-int8-1b655b3e": {
+    "threshold": 0.5881382822990417,
+    "probe_sets": {
+      "all": {
+        "rows": 504,
+        "macro_f1": 0.73,
+        "hate_recall": 0.754,
+        "normal_flagged_pct": 29.37
+      },
+      "English": {
+        "rows": 168,
+        "macro_f1": 0.6962,
+        "hate_recall": 0.6667,
+        "normal_flagged_pct": 27.38
+      },
+      "Hindi": {
+        "rows": 168,
+        "macro_f1": 0.6227,
+        "hate_recall": 0.7024,
+        "normal_flagged_pct": 45.24
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 168,
+        "macro_f1": 0.869,
+        "hate_recall": 0.8929,
+        "normal_flagged_pct": 15.48
+      }
+    },
+    "romanised_test": {
+      "all": {
+        "rows": 1000,
+        "macro_f1": 0.8651,
+        "hate_recall": 0.8326,
+        "normal_flagged_pct": 10.42
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 1000,
+        "macro_f1": 0.8651,
+        "hate_recall": 0.8326,
+        "normal_flagged_pct": 10.42
+      }
+    },
+    "reported_mistakes": {
+      "tumhari kahani to mast hai re": 0.003,
+      "teri kahani to mast hai re": 0.003,
+      "mast hai re": 0.004,
+      "teri acting ne to aag laga di": 0.048,
+      "gay couple looks so happy together": 0.026,
+      "you killed it man": 0.277,
+      "mera kutta bahut pyara hai": 0.034,
+      "damn this beat is sick": 0.106
+    }
+  },
+  "e-xlmr-v3synnohx-s2-int8-d2d1ee87": {
+    "threshold": 0.6038222908973694,
+    "probe_sets": {
+      "all": {
+        "rows": 504,
+        "macro_f1": 0.7302,
+        "hate_recall": 0.7262,
+        "normal_flagged_pct": 26.59
+      },
+      "English": {
+        "rows": 168,
+        "macro_f1": 0.7003,
+        "hate_recall": 0.619,
+        "normal_flagged_pct": 21.43
+      },
+      "Hindi": {
+        "rows": 168,
+        "macro_f1": 0.6239,
+        "hate_recall": 0.6786,
+        "normal_flagged_pct": 42.86
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 168,
+        "macro_f1": 0.8631,
+        "hate_recall": 0.881,
+        "normal_flagged_pct": 15.48
+      }
+    },
+    "romanised_test": {
+      "all": {
+        "rows": 1000,
+        "macro_f1": 0.8562,
+        "hate_recall": 0.8305,
+        "normal_flagged_pct": 11.93
+      },
+      "Hindi/Urdu in English letters": {
+        "rows": 1000,
+        "macro_f1": 0.8562,
+        "hate_recall": 0.8305,
+        "normal_flagged_pct": 11.93
+      }
+    },
+    "reported_mistakes": {
+      "tumhari kahani to mast hai re": 0.002,
+      "teri kahani to mast hai re": 0.009,
+      "mast hai re": 0.002,
+      "teri acting ne to aag laga di": 0.009,
+      "gay couple looks so happy together": 0.053,
+      "you killed it man": 0.114,
+      "mera kutta bahut pyara hai": 0.07,
+      "damn this beat is sick": 0.017
+    }
+  }
+}
