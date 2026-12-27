@@ -197,6 +197,9 @@ def test_a_link_checker_that_sends_head_gets_the_page(settings, tmp_path) -> Non
             assert answer.status_code == 200, path
             assert answer.content == b""
         assert client.head("/api/nope").status_code == 404
+        health = client.head("/health")  # the API's own answer, not the page
+        assert health.status_code == 200
+        assert health.headers["content-type"] == "application/json"
 
 
 def test_every_answer_has_the_security_headers(settings, tmp_path) -> None:

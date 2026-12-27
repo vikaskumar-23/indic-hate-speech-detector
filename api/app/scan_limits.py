@@ -77,7 +77,8 @@ class ScanBudget:
             recent.append(now)
             self._used_today += comments
             if len(self._recent) > 10_000:
-                self._recent = {k: v for k, v in self._recent.items() if v}
+                oldest = now - self.window
+                self._recent = {k: v for k, v in self._recent.items() if v[-1] > oldest}
             return today
 
     def refund(self, day: date, comments: int) -> None:

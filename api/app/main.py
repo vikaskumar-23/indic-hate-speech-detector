@@ -207,7 +207,6 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         "parity": _read_json(reports / "parity.json"),
         "split_report": _read_json(reports / "data" / "split_report_v2.json"),
         "hindi_audit": _read_json(reports / "data" / "hindi_audit.json"),
-        "threshold_sensitivity": _read_json(reports / "threshold_sensitivity.json"),
     }
     app.add_middleware(
         CORSMiddleware,
@@ -233,6 +232,7 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
         )
         return JSONResponse(ApiError("INVALID_REQUEST", details).body(), status_code=422)
 
+    @app.head("/health", include_in_schema=False)  # uptime monitors ask with HEAD
     @app.get("/health")
     async def health(request: Request) -> HealthResponse:
         state = request.app.state

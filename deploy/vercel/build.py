@@ -18,7 +18,6 @@ REPO = HERE.parents[1]
 REPORTS = (
     "metrics.json",
     "parity.json",
-    "threshold_sensitivity.json",
     "data/split_report_v2.json",
     "data/hindi_audit.json",
     "v3/golive_check.json",

@@ -136,7 +136,10 @@ export function AnalyzePage() {
   const [model, setModel] = useState<string | undefined>(undefined)
   const [examples, setExamples] = useState<Shown | 'loading' | { error: unknown }>('loading')
   const [result, setResult] = useState<Shown | null>(null)
-  const [busy, setBusy] = useState(false)
+  // A count, because a text check can end while a video scan is still running.
+  const [running, setRunning] = useState(0)
+  const busy = running > 0
+  const onBusy = (started: boolean) => setRunning((n) => n + (started ? 1 : -1))
   const [boxText, setBoxText] = useState('')
   const [message, setMessage] = useState('')
   const show = (next: Shown) => {
@@ -212,7 +215,7 @@ export function AnalyzePage() {
               panel: (
                 <VideoScanner
                   model={model}
-                  onBusy={setBusy}
+                  onBusy={onBusy}
                   onResult={(scan) =>
                     show({
                       items: scan.comments,
@@ -232,7 +235,7 @@ export function AnalyzePage() {
               panel: (
                 <TextChecker
                   model={model}
-                  onBusy={setBusy}
+                  onBusy={onBusy}
                   onTextChange={setBoxText}
                   onResult={(response, checked) =>
                     show({

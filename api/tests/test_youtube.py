@@ -289,6 +289,17 @@ def test_a_refund_after_midnight_does_not_raise_the_new_days_cap() -> None:
         budget.spend("c", 401)
 
 
+def test_visitors_whose_window_has_passed_are_forgotten(monkeypatch) -> None:
+    now = [0.0]
+    monkeypatch.setattr("app.scan_limits.time.monotonic", lambda: now[0])
+    budget = ScanBudget(per_client=10, window_seconds=600, comments_per_day=100_000)
+    for i in range(10_000):
+        budget.spend(f"visitor {i}", 1)
+    now[0] = 601.0
+    budget.spend("new", 1)
+    assert list(budget._recent) == ["new"]
+
+
 def test_the_time_budget_covers_the_whole_request(settings: Settings) -> None:
     # The host counts its 300 s from the request, so waiting for a model must count too.
     import time as clock

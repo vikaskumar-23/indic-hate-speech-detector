@@ -11,8 +11,16 @@ const SCRIPT_WORDS: Record<Prediction['script'], string> = {
   Other: 'No letters found',
 }
 
-function Score({ prob, threshold }: { prob: number; threshold: number }) {
-  const flagged = prob >= threshold
+// `flagged` comes from the answer: the score is rounded, so it can look equal to the cut-off.
+function Score({
+  prob,
+  threshold,
+  flagged,
+}: {
+  prob: number
+  threshold: number
+  flagged: boolean
+}) {
   return (
     <div className="w-full">
       <div
@@ -99,7 +107,11 @@ export function ReviewQueue({
             <div className="space-y-2">
               <LabelPill label={item.label} />
               {item.hate_probability !== null && item.threshold !== null && (
-                <Score prob={item.hate_probability} threshold={item.threshold} />
+                <Score
+                  prob={item.hate_probability}
+                  threshold={item.threshold}
+                  flagged={item.label === 'hate'}
+                />
               )}
               <span className="sr-only">
                 {ANSWER[item.label]}

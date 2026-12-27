@@ -202,7 +202,9 @@ before that (decision 20, `ml/reports/v3/latin_cutoff.json`).
 All eight reported sentences now score under 0.12 with this model (highest: "you killed it man",
 0.114). Four of them are word for word in its synthetic training rows, so this shows that the
 reported mistakes are fixed, not that the model generalises (list in "Reported mistakes"). The hard probe sets stay weak for every model. Each
-model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`):
+model at its own threshold (`ml/reports/v3/probe_sets_by_bundle.json`). The sentences were scored as
+written, without the cleaning step the site runs first. Checked for MuRIL v2 and the default model:
+with cleaning, 4 and 0 of the 504 answers change.
 
 | Normal probe rows flagged | Live MuRIL v2 | MuRIL v3-syn | XLM-R v3-syn | XLM-R v3-syn-nohx |
 |---|---|---|---|---|

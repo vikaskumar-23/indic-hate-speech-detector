@@ -36,8 +36,9 @@ export function PrivacyPage() {
           <li>Comments you type are sent to the server, scored and not saved.</li>
           <li>
             The result of a video scan stays in the server&rsquo;s memory and is reused for 10
-            minutes. The server&rsquo;s log notes the video&rsquo;s id and how many comments were
-            scanned and flagged, not their text.
+            minutes. It is removed when a later scan is saved or the server restarts. The
+            server&rsquo;s log notes the video&rsquo;s id and how many comments were scanned and
+            flagged, not their text.
           </li>
           <li>
             Your network address (IP) stays in the server&rsquo;s memory to limit how many videos
