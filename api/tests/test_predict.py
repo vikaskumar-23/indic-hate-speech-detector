@@ -186,6 +186,19 @@ def test_a_script_of_an_older_build_reloads_the_page(settings, tmp_path) -> None
         assert client.get("/assets/index-old111.css").status_code == 404
 
 
+def test_a_link_checker_that_sends_head_gets_the_page(settings, tmp_path) -> None:
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<div id=root></div>")
+    app = create_app(settings.model_copy(update={"web_dist_dir": dist}))
+    with TestClient(app) as client:
+        for path in ("/", "/model-card"):
+            answer = client.head(path)
+            assert answer.status_code == 200, path
+            assert answer.content == b""
+        assert client.head("/api/nope").status_code == 404
+
+
 def test_every_answer_has_the_security_headers(settings, tmp_path) -> None:
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
@@ -220,7 +233,7 @@ def test_predict_reports_busy_when_inference_slots_are_taken(
 def test_only_xlmr_flags_english_letters_from_a_lower_cut_off(
     settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("app.service.LATIN_THRESHOLDS", {"tuned": 0.25})
+    monkeypatch.setattr("app.service.LATIN_THRESHOLDS", {"tuned": 0.3})  # equal is flagged
 
     class Fixed(StubClassifier):
         def __init__(self, version: str) -> None:
@@ -238,7 +251,7 @@ def test_only_xlmr_flags_english_letters_from_a_lower_cut_off(
             results = client.post("/api/predict", json={"texts": texts}).json()["results"]
         answers[version] = [(r["label"], r["threshold"]) for r in results]
     rest = [("not_hate", 0.4), ("not_hate", 0.4), ("no_text", None)]
-    assert answers["tuned"] == [("hate", 0.25), *rest]
+    assert answers["tuned"] == [("hate", 0.3), *rest]
     assert answers["other"] == [("not_hate", 0.4), *rest]
 
 

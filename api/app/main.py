@@ -147,7 +147,8 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
     app.mount("/assets", _HashedAssets(directory=dist / "assets"), name="assets")
     index = dist / "index.html"
 
-    @app.get("/{path:path}", include_in_schema=False)
+    # HEAD too: link checkers and uptime monitors ask with it, and a 405 looks like a dead page.
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def spa(path: str) -> Response:
         if path == "api" or path.startswith("api/"):
             raise ApiError("NOT_FOUND")
