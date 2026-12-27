@@ -88,3 +88,14 @@ def test_clean_must_beat_its_own_arm_for_both_models():
     verdict = clean_verdict(runs, "v3-rom")
     assert verdict["beats_base"] == {"muril": True, "xlmr": False}
     assert verdict["passes"] is False
+
+
+def test_the_weighted_arm_is_scored_by_the_same_rule_and_not_mixed_with_the_old_one():
+    runs = phase_a(rom_en=0.79)
+    for model in ("muril", "xlmr"):
+        for seed in (1, 2, 3):
+            runs[f"b-{model}-v3romw-s{seed}"] = score(0.879, en=0.805)
+    decision = choose_arms(runs, arms=("v3-rom", "v3-romw"))
+    assert decision["arms"]["v3-rom"]["models"]["muril"]["seeds"] == 3
+    assert decision["arms"]["v3-rom"]["passes"] is False
+    assert decision["chosen"] == ["v3-romw"]

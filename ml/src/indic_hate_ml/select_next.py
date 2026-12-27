@@ -5,6 +5,7 @@
     uv run python -m indic_hate_ml.select_next finalists  # after phase C -> finalists.json
     uv run python -m indic_hate_ml.select_next clean      # build v3-clean -> its run lists
     uv run python -m indic_hate_ml.select_next clean-verdict  # after its runs -> decision
+    uv run python -m indic_hate_ml.select_next rom-weights-verdict  # v3-rom with its row weights
 
 Every decision uses v3 VALIDATION only (compare_runs.run_scores); no test set is read here. Each
 command writes its output once and does nothing if it already exists, so a re-queued job can run
@@ -39,6 +40,11 @@ with the default setting (the one every arm used), 3 seeds, both models. It pass
 models, its mean selection number is higher than the same arm's mean without cleaning and no
 original language group is more than 0.01 below the same model's v2 mean. It is reported as its
 own comparison; it never changes the finalists of the tuning chain.
+
+ROM WEIGHTS (written 2026-12-27, before any score of these runs existed). The v3-rom runs trained
+without their row weights (decision 14). v3-romw is the same arm, same setting and same seeds with
+the weights in the loss. The ARMS rule is applied to it unchanged, next to v3-rom and v3-syn. It is
+reported as its own comparison; it never changes the finalists or the served models.
 """
 
 import argparse
@@ -56,7 +62,8 @@ from indic_hate_ml.predictions import available_runs, load_predictions, load_spl
 RUNS_DIR = ML_DIR.parent / "dgx" / "runs"
 CHAIN_DIR = REPORTS_DIR / "v3"
 ARMS = ("v3", "v3-rom", "v3-syn", "v3-nohx")
-ARM_PREFIX = {"v3": "a", "v3-rom": "b", "v3-syn": "b", "v3-nohx": "b", "v3-clean": "b"}
+OTHER_ARMS = ("v3-rom", "v3-romw", "v3-syn", "v3-nohx", "v3-clean")
+ARM_PREFIX = {"v3": "a"} | dict.fromkeys(OTHER_ARMS, "b")
 MODELS = ("muril", "xlmr")
 ORIGINAL_GROUPS = ("english_original_rows", "hi", "mr", "bn")
 MAX_DROP = 0.01
@@ -272,7 +279,10 @@ def _clean_plan() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["arms", "settings", "finalists", "clean", "clean-verdict"])
+    parser.add_argument(
+        "step",
+        choices=["arms", "settings", "finalists", "clean", "clean-verdict", "rom-weights-verdict"],
+    )
     parser.add_argument("--dry-run", action="store_true", help="print the decision, write nothing")
     args = parser.parse_args()
     if args.dry_run:
@@ -295,6 +305,14 @@ def main() -> None:
         _write_once(CHAIN_DIR / "clean_decision.json", json.dumps(verdict, indent=2) + "\n")
         print(json.dumps({"passes": verdict["passes"]}))
         prune_models(("b-muril-v3clean", "b-xlmr-v3clean"), keep=set())
+        return
+    if args.step == "rom-weights-verdict":
+        decision = choose_arms(_scores(("a-", "b-")), arms=("v3-rom", "v3-romw", "v3-syn"))
+        models = decision["arms"].get("v3-romw", {}).get("models", {})
+        if [m["seeds"] for m in models.values()] != [3, 3]:
+            raise SystemExit("the v3-romw runs are not finished")
+        _write_once(CHAIN_DIR / "rom_weights_decision.json", json.dumps(decision, indent=2) + "\n")
+        print(json.dumps({"chosen": decision["chosen"]}))
         return
     if args.step == "arms":
         if (CHAIN_DIR / "arm_decision.json").exists():

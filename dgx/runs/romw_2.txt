@@ -1,0 +1,3 @@
+# Arm v3-rom again with its row weights in the loss (decision 14): the runs of arm_v3rom.txt, new names.
+b-muril-v3romw-s2 --model muril --data v3-rom --seed 2
+b-xlmr-v3romw-s3 --model xlmr --data v3-rom --seed 3
