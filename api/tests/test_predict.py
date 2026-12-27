@@ -264,3 +264,14 @@ def test_the_served_cut_off_is_the_one_in_the_report() -> None:
     )
     served = report["finalists"]["xlmr"]
     assert {served["version"]: served["latin_threshold"]} == LATIN_THRESHOLDS
+
+
+def test_a_new_export_without_its_cut_off_is_reported(caplog) -> None:
+    from app.model import warn_if_cut_off_is_lost
+
+    served = next(iter(LATIN_THRESHOLDS))
+    warn_if_cut_off_is_lost(served)
+    warn_if_cut_off_is_lost("muril-v2-int8-38e951f0")  # never had one
+    assert not caplog.records
+    warn_if_cut_off_is_lost(served.rsplit("-", 1)[0] + "-00000000")
+    assert "has no cut-off for English letters" in caplog.text

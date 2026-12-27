@@ -12,7 +12,13 @@ torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 pytest.importorskip("onnxruntime")
 
-from indic_hate_ml.export_onnx import export_fp32, onnx_probs, session  # noqa: E402
+from indic_hate_ml.export_onnx import (  # noqa: E402
+    encode,
+    export_fp32,
+    onnx_logits,
+    onnx_probs,
+    session,
+)
 from tokenizers import Tokenizer, models, pre_tokenizers  # noqa: E402
 
 WORDS = ["[PAD]", "[UNK]", "you", "are", "nice", "vermin", "a", "short", "example", "text"]
@@ -57,3 +63,12 @@ def test_a_model_without_token_type_ids_exports_and_matches_pytorch(tmp_path: Pa
     expected = torch.softmax(logits, dim=1)[:, 1].numpy()
     assert got == pytest.approx(expected, abs=1e-4)
     assert np.all((got >= 0) & (got <= 1))
+
+
+def test_one_batch_with_token_type_ids_runs_on_a_graph_without_them(tmp_path: Path) -> None:
+    # The timing steps of export_onnx.py and benchmark_latency.py run these batches.
+    model, tokenizer, raw = _xlmr_like()
+    export_fp32(model, tokenizer, tmp_path / "model.onnx")
+    batch = encode(raw, ["you are nice"])
+    assert "token_type_ids" in batch
+    assert onnx_logits(session(tmp_path / "model.onnx", threads=1), batch).shape == (1, 2)

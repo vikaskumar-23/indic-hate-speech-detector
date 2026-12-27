@@ -75,8 +75,10 @@ class YouTubeClient:
     def __init__(self, api_key: str, http: httpx.Client) -> None:
         self.api_key = api_key
         self.http = http
+        self.calls = 0  # each one costs a unit of the daily quota, also when it fails
 
     def _get(self, resource: str, params: dict[str, str | int]) -> dict:
+        self.calls += 1
         try:
             response = self.http.get(
                 f"{API_BASE}/{resource}",

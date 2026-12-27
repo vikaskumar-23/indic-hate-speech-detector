@@ -162,8 +162,8 @@ def _mount_web(app: FastAPI, dist: Path) -> None:
 
 
 def _client_id(request: Request) -> str:
-    # shortcut: trusts the first X-Forwarded-For hop, which a client can set itself on a host
-    # that does not overwrite it; the daily cap in ScanBudget is the hard limit on quota use.
+    # shortcut: trusts the first X-Forwarded-For hop. Vercel overwrites the header; on a host that
+    # does not, a client can make it up, and only the daily caps in ScanBudget still limit it.
     forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
     return forwarded or (request.client.host if request.client else "unknown")
 
@@ -199,7 +199,10 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
     app.state.scan_cache = ScanCache(settings.scan_cache_seconds)
     app.state.examples = None  # scored on first request, then reused
     app.state.scan_budget = ScanBudget(
-        settings.scans_per_client, settings.scan_window_seconds, settings.comments_per_day
+        settings.scans_per_client,
+        settings.scan_window_seconds,
+        settings.comments_per_day,
+        settings.youtube_units_per_day,
     )
     reports = settings.reports_dir
     app.state.model_card = {
@@ -284,7 +287,9 @@ def create_app(settings: Settings | None = None, fetch=None) -> FastAPI:
                 )
                 scored = response.summary.total - response.summary.no_text_count
             finally:
-                budget.refund(day, body.max_comments - scored)
+                # a failed scan gives its comments back, but not the API calls it made
+                unused = budget.units(body.max_comments) - client.calls
+                budget.refund(day, body.max_comments - scored, unused)
         if not response.stopped_early:  # a partial scan is not worth keeping
             cache.put(key, response)
         logger.info(

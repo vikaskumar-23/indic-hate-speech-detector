@@ -7,8 +7,11 @@ memory; on Vercel that is one, because /tmp (where downloads go) is limited and 
 
 A model is replaced only when no request is using it (`using` counts them): otherwise a running
 scan would keep the old model in memory next to the new one, and two models (about 0.95 and
-1.23 GB at the peak of a 500-comment scan) do not fit in a 2 GB function. A switch waits up to
-`wait_seconds` and then answers MODEL_BUSY; requests for the loaded model are never held up by it.
+1.23 GB at the peak of a 500-comment scan) do not fit in a 2 GB function.
+
+One request at a time downloads and loads a model, after the model it replaces is freed. The lock
+is not held meanwhile, so requests for a model that is loaded go ahead. Every other request waits
+up to `wait_seconds` and then answers MODEL_BUSY.
 """
 
 import logging
@@ -53,7 +56,8 @@ class ModelRegistry:
         self._load, self._fetch, self._cache = load, fetch, cache_dir
         self._max = max_loaded
         self._loaded: OrderedDict[str, Classifier] = OrderedDict()
-        self._lock = threading.Condition()  # notified whenever a request stops using a model
+        self._lock = threading.Condition()  # notified when a request stops using or loading a model
+        self._loading = False
         self._users: Counter[str] = Counter()
         self._wait = wait_seconds
 
@@ -106,9 +110,10 @@ class ModelRegistry:
             raise ApiError("UNKNOWN_MODEL")
         with self._lock:
 
-            def ready() -> bool:  # loaded already, or the models it would replace are idle
+            def ready() -> bool:  # loaded already, or free to load: nothing else is loading
                 evict = list(self._loaded)[: max(0, len(self._loaded) - self._max + 1)]
-                return model_id in self._loaded or not any(self._users[m] for m in evict)
+                idle = not self._loading and not any(self._users[m] for m in evict)
+                return model_id in self._loaded or idle
 
             if not self._lock.wait_for(ready, timeout=self._wait):
                 raise ApiError("MODEL_BUSY")
@@ -121,6 +126,8 @@ class ModelRegistry:
                 del self._loaded[old]  # not popitem: a name for the model would keep it in memory
                 if self._cache is not None and self.entries[old].dir is None:
                     shutil.rmtree(self._cache / old, ignore_errors=True)
+            self._loading = True
+        try:
             folder = self._folder(entry)
             try:
                 classifier = self._load(folder)
@@ -128,9 +135,14 @@ class ModelRegistry:
                 if entry.dir is None:  # a broken download is fetched again next time
                     shutil.rmtree(folder, ignore_errors=True)
                 raise
-            self._loaded[model_id] = classifier
-            self._users[model_id] += 1
+            with self._lock:
+                self._loaded[model_id] = classifier
+                self._users[model_id] += 1
             return classifier
+        finally:
+            with self._lock:
+                self._loading = False
+                self._lock.notify_all()
 
     def describe(self) -> list[dict]:
         return [

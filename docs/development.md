@@ -101,7 +101,7 @@ the API and the built React app, exactly as in the Docker image. The Vercel proj
 
 Project environment variables: `MODELS`, a JSON list of the models offered, the default first, each
 with the full Hub commit of its files (format in `api.md`); `MODEL_REPO` and `MODEL_REVISION`, the
-single model served when `MODELS` is missing (the build still checks `MODEL_REPO`); and
+single model served when `MODELS` is missing (without `MODELS`, the build stops unless both are set); and
 `YOUTUBE_API_KEY` (encrypted, server-side only; the web bundle never sees it). `COMMENTS_PER_DAY`
 caps scanning to protect the plan's CPU time (see `ml/reports/scan_cost.json` for the cost per
 scan).
@@ -115,9 +115,12 @@ uv run --project ../.. uvicorn server:app --port 8102
 ```
 
 The scan limits are in memory (`api/app/scan_limits.py`). A scan reserves the comments it asks for
-and gives back those it did not score, so a wrong link costs nothing from the daily cap. Each function instance keeps its own
-counts, and counts reset when an instance is recycled, so they bound usage per instance, not
-globally. They stop casual overuse; they are not a hard guarantee.
+and gives back those it did not score, so a wrong link costs nothing from the daily comments cap.
+Calls to YouTube are counted too, one unit each and at most 6 per scan, against the 10,000 units a
+day that YouTube allows (`YOUTUBE_UNITS_PER_DAY`). Those are not given back when a scan fails,
+because YouTube has already charged them. Each function instance keeps its own counts, and counts
+reset when an instance is recycled, so they bound usage per instance, not globally. They stop casual
+overuse; they are not a hard guarantee.
 
 Text checks (`/api/predict`) have no limit in the code. One request can hold 100 comments, about 13
 seconds of CPU time, so a loop could use up the month and pause the site. A rule in the Vercel

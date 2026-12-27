@@ -14,7 +14,7 @@ All errors share one shape:
 | `INVALID_URL` | 400 | Not a YouTube video link |
 | `VIDEO_NOT_FOUND` | 404 | No public video with that id |
 | `COMMENTS_DISABLED` | 422 | The video has comments turned off |
-| `QUOTA_EXCEEDED` | 429 | The YouTube API daily quota is used up, or the scan asks for more comments than the server's daily cap has left |
+| `QUOTA_EXCEEDED` | 429 | The YouTube API daily quota is used up (by YouTube's answer or the server's own count), or the scan asks for more comments than the server's daily cap has left |
 | `YOUTUBE_NOT_CONFIGURED` | 503 | The server's YouTube API key is missing or invalid |
 | `UPSTREAM_TIMEOUT` | 504 | YouTube did not answer within 10 s |
 | `UPSTREAM_ERROR` | 502 | Any other YouTube failure |
@@ -22,7 +22,7 @@ All errors share one shape:
 | `SERVER_BUSY` | 503 | No inference slot came free within 30 s, or the 200 s for one request ran out, before anything was scored |
 | `RATE_LIMITED` | 429 | Too many video scans from one address in a few minutes |
 | `UNKNOWN_MODEL` | 400 | `?model=` names no model on this server |
-| `MODEL_BUSY` | 503 | Another request still used the loaded model after 30 s, so the switch was refused |
+| `MODEL_BUSY` | 503 | After 30 s, another request still used the loaded model or a model was still loading |
 
 Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
 `Content-Security-Policy: frame-ancestors 'none'` and
@@ -132,6 +132,6 @@ or `repo` and `revision` on the Hub). At most `MAX_LOADED_MODELS` (default 1) st
 choosing another model replaces the loaded one: `/tmp` is limited and a bundle is 250 to 290 MB.
 A model is replaced only when no request is still using it, because a running scan would keep it in
 memory next to the new one (peaks of about 0.95 and 1.23 GB for 500 comments, in a 2 GB function).
-A switch waits up to 30 s and then answers `MODEL_BUSY` (503); requests for the loaded model go
-ahead meanwhile.
+A request for a model that is not loaded waits up to 30 s for its turn and then answers `MODEL_BUSY`
+(503); requests for a loaded model go ahead meanwhile.
 Without `MODELS` the server serves the single bundle in `MODEL_DIR`, as before.

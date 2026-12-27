@@ -19,7 +19,14 @@ import psutil
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from indic_hate_ml.export_onnx import THREADS, encode, latency, serving_tokenizer, session
+from indic_hate_ml.export_onnx import (
+    THREADS,
+    encode,
+    latency,
+    onnx_logits,
+    serving_tokenizer,
+    session,
+)
 from indic_hate_ml.gpu_lock import gpu_lock
 from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR, REPORTS_DIR
 from indic_hate_ml.predictions import load_split
@@ -108,7 +115,7 @@ def run(run_name: str) -> None:
         "onnx_int8": session(work / "model_int8_weight_only.onnx"),
     }
     runners = {"pytorch_fp32": torch_runner} | {
-        name: (lambda batch, s=sess: s.run(["logits"], batch)) for name, sess in sessions.items()
+        name: (lambda batch, s=sess: onnx_logits(s, batch)) for name, sess in sessions.items()
     }
 
     with gpu_lock(poll_seconds=60):

@@ -11,11 +11,9 @@ import argparse
 import json
 from pathlib import Path
 
-import pandas as pd
-
 from indic_hate_ml.export_onnx import SCORING_THREADS, onnx_probs, serving_tokenizer, session
 from indic_hate_ml.finalize_v3 import REPORTED_MISTAKES, report
-from indic_hate_ml.paths import ML_DIR
+from indic_hate_ml.predictions import load_test_file
 from indic_hate_ml.select_next import CHAIN_DIR
 
 
@@ -24,7 +22,7 @@ def score(bundle: Path) -> dict:
     tok = serving_tokenizer(bundle / "tokenizer.json", meta["pad_id"], meta["pad_token"])
     sess = session(bundle / "model.onnx", SCORING_THREADS)
     t = meta["threshold"]
-    probes = pd.read_csv(ML_DIR / "data" / "v3" / "everyday_test.csv")
+    probes = load_test_file("everyday_test")
     prob = onnx_probs(sess, tok, probes["text"].tolist())
     groups = {"all": report(probes, prob, t)}
     for group, sub in probes.groupby("group"):

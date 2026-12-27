@@ -36,8 +36,13 @@ from indic_hate_ml.export_onnx import (
     write_bundle,
 )
 from indic_hate_ml.metrics import THRESHOLD_RULE, binary_report, tune_threshold
-from indic_hate_ml.paths import ARTIFACTS_DIR, ML_DIR, MODELS_DIR
-from indic_hate_ml.predictions import available_runs, load_predictions, load_split
+from indic_hate_ml.paths import ARTIFACTS_DIR, MODELS_DIR
+from indic_hate_ml.predictions import (
+    available_runs,
+    load_predictions,
+    load_split,
+    load_test_file,
+)
 from indic_hate_ml.select_next import CHAIN_DIR
 
 REPORTED_MISTAKES = (
@@ -92,8 +97,8 @@ def finalist(run: str, exclude_sources: tuple[str, ...] = ()) -> dict:
     tests = {
         "v2_test": load_split("v2", "test"),
         "v3_test": load_split("v3", "test"),
-        "probe_sets": pd.read_csv(ML_DIR / "data" / "v3" / "everyday_test.csv"),
-        "romanised_test": pd.read_csv(ML_DIR / "data" / "v3" / "romanised_test.csv"),
+        "probe_sets": load_test_file("everyday_test"),
+        "romanised_test": load_test_file("romanised_test"),
     }
     results = {}
     for name, frame in tests.items():
