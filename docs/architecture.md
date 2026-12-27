@@ -110,7 +110,7 @@ the message plus a hint.
 
 The YouTube API's developer policies ask for a link to YouTube's terms and an open privacy page. The
 line under the scan form and `/privacy` (`web/src/pages/PrivacyPage.tsx`) cover both. That page
-states what the server keeps: a scan result in memory for 10 minutes, the visitor's address in memory
+states what the server keeps: a scan result in memory, reused for 10 minutes, the visitor's address in memory
 for the scan limit, and a log line with the video id and counts. Change the page when one of these
 changes.
 

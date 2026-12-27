@@ -44,8 +44,9 @@ export function PrivacyPage() {
             one visitor scans. It is gone when the server restarts.
           </li>
           <li>
-            Your browser remembers whether you chose the light or dark theme, and for a moment that
-            it reloaded an outdated page. The site sets no cookies.
+            Your browser remembers whether you chose the light or dark theme. Until you close the
+            tab, it also remembers how far you scrolled on each page and when it last reloaded an
+            outdated page. The site sets no cookies.
           </li>
         </ul>
       </Section>
