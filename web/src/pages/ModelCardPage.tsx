@@ -571,7 +571,10 @@ export function ModelCardPage() {
         Bengali. I didn&rsquo;t find a ready tool that did all four, so I built one.
       </p>
       {(state.status === 'loading' || (state.status === 'ready' && models === undefined)) && (
-        <Loading>Loading the evaluation report…</Loading>
+        // As tall as the screen, so the footer is not pushed away when the report arrives.
+        <div className="min-h-screen">
+          <Loading>Loading the evaluation report…</Loading>
+        </div>
       )}
       {state.status === 'error' && <ErrorNotice error={state.error} />}
       {state.status === 'ready' && models !== undefined && (
