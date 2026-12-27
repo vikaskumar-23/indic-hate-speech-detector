@@ -107,3 +107,15 @@ sequenceDiagram
 YouTube errors (invalid link, video not found, comments disabled, quota exhausted, timeouts, missing
 key) become `{"error": {"code", "message"}}` responses with a matching HTTP status; the UI shows
 the message plus a hint.
+
+The YouTube API's developer policies ask for a link to YouTube's terms and an open privacy page. The
+line under the scan form and `/privacy` (`web/src/pages/PrivacyPage.tsx`) cover both. That page
+states what the server keeps: a scan result in memory for 10 minutes, the visitor's address in memory
+for the scan limit, and a log line with the video id and counts. Change the page when one of these
+changes.
+
+## Pages
+
+The API also serves the built website. Any path that is not an API route or a file answers with
+`index.html`, for `GET` and for `HEAD`: link checkers and uptime monitors send `HEAD`, and a refusal
+makes a working site look dead to them.

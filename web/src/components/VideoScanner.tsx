@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { YouTubeResponse } from '../api/types'
 import { useElapsedSeconds } from '../lib/useElapsedSeconds'
+import { ExternalLink, YOUTUBE_TERMS } from './ExternalLink'
 import { ErrorNotice, Loading } from './StatusMessages'
 
 /** Scans the top comments of a public video. Nothing is stored: the result lives in this tab. */
@@ -72,6 +74,15 @@ export function VideoScanner({
           Scan video
         </button>
       </div>
+      <p className="text-sm text-muted">
+        By scanning you agree to the{' '}
+        <ExternalLink href={YOUTUBE_TERMS}>YouTube Terms of Service</ExternalLink> and to this
+        site&rsquo;s{' '}
+        <Link to="/privacy" className="font-medium text-accent underline underline-offset-2">
+          terms and privacy
+        </Link>
+        . The scores are this site&rsquo;s own, not from YouTube.
+      </p>
       <div aria-live="polite">
         {state === 'loading' && (
           <Loading>
