@@ -11,8 +11,10 @@ describe('withModel', () => {
 describe('a refusal by the host', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('tells the visitor to wait when the host answers 429 without our error format', async () => {
-    vi.stubGlobal('fetch', async () => new Response('Too Many Requests', { status: 429 }))
+  it('tells the visitor to wait when the host refuses a text check', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ error: { code: '429', message: 'Too Many Requests' } }, { status: 429 }),
+    )
     await expect(api.predict(['hello'])).rejects.toMatchObject({
       message: 'Too many requests from your network. Try again in a few minutes.',
     })

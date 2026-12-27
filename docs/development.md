@@ -120,10 +120,10 @@ counts, and counts reset when an instance is recycled, so they bound usage per i
 globally. They stop casual overuse; they are not a hard guarantee.
 
 Text checks (`/api/predict`) have no limit in the code. One request can hold 100 comments, about 13
-seconds of CPU time, so a loop could use up the month and pause the site. Limit them in the Vercel
-dashboard: project > Firewall > a custom rule for the path `/api/predict`, rate limit 40 requests per
-10 minutes per IP address. The free plan includes one such rule. The page tells the visitor to wait
-when the rule answers 429.
+seconds of CPU time, so a loop could use up the month and pause the site. A rule in the Vercel
+dashboard (project > Firewall) limits them: path `/api/predict`, 40 requests per 10 minutes per IP
+address. The free plan includes one such rule. It was tested on the live site on 27 December 2026.
+The page tells the visitor to wait when the rule answers 429.
 
 The MuRIL v2 repo is uploaded with `scripts/deploy_hf.py` and the XLM-R v3 one with
 `scripts/publish_bundle.py`; its `--card-only` option updates only the page.
