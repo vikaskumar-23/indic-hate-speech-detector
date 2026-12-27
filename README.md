@@ -25,6 +25,8 @@ to review; it does not remove them.
   shown as "Nothing to check".
 - **YouTube scan:** paste a video link; up to 500 top comments are fetched with the YouTube Data API
   and scored, then listed with the likeliest problems first; you can filter the list by answer.
+  Nothing is stored in a database; the site's "Terms and privacy" page says what is kept and for how
+  long, and links YouTube's terms and Google's privacy policy.
 - **Model chooser:** score with XLM-R v3 or MuRIL v2. The server holds one at a time, so switching
   loads the other first.
 - **How good is it?** The models side by side, the baseline comparison, the Hindi before/after result,

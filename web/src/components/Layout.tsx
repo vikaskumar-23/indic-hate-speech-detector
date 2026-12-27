@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { ThemeToggle } from './ThemeToggle'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -42,9 +42,13 @@ export function Layout() {
       </main>
       <footer className="border-t border-rule">
         <p className="mx-auto max-w-6xl px-5 py-6 text-sm text-muted">
-          Built by Vikas Kumar. Scores are a guide for human moderators, not verdicts about people.
+          Built by Vikas Kumar. Scores are a guide for human moderators, not verdicts about people.{' '}
+          <Link to="/privacy" className="font-medium text-accent underline underline-offset-2">
+            Terms and privacy
+          </Link>
         </p>
       </footer>
+      <ScrollRestoration />
     </div>
   )
 }
