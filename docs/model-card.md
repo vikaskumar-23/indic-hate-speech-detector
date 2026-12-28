@@ -1,7 +1,7 @@
 # Model card: XLM-R v3 (default) and MuRIL v2
 
-The tables on this page are rendered from `ml/reports/` by `scripts/render_results.py`; CI fails if
-they drift from the reports. The site's "How good is it?" page shows the same reports.
+The tables on this page are rendered from `ml/reports/` by `scripts/render_results.py`; run it with
+`--check` to see if they are out of date. The site's "How good is it?" page shows the same reports.
 
 ## XLM-R v3, the site's default since 26 December 2026
 

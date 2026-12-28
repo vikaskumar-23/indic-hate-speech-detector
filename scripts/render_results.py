@@ -1,7 +1,7 @@
 """Render the results tables in README.md and docs/model-card.md from ml/reports/.
 
     uv run python scripts/render_results.py          # rewrite the tables
-    uv run python scripts/render_results.py --check  # exit 1 if they are out of date (CI)
+    uv run python scripts/render_results.py --check  # exit 1 if they are out of date
 
 Each table lives between ``<!-- results:NAME -->`` and ``<!-- /results:NAME -->``
 markers, so documented numbers cannot drift from the committed reports.
